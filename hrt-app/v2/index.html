@@ -72,7 +72,7 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
       <a href="#" style="color: #ffffff; font-size: 16px; text-align: center; padding: 6px">Log in</a>
     </div></template>
   </nav>
-  <main style="flex: 999 1 560px; min-width: 0; padding: 36px 40px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; background: #ffffff">
+  <main style="flex: 999 1 560px; min-width: 0; padding: 36px 80px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; background: #ffffff">
     <div class="hrt-center" style="max-width: 1200px; width: 100%; margin: 0 auto; container-type: inline-size; display: flex; flex-direction: column; gap: 24px">
       <template data-if="backBar"><button type="button" onClick="{{ pgBack }}" style="font: inherit; font-weight: 600; font-size: 16px; color: #1b2430; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0; font-size: 15px; color: #4a5563; align-self: flex-start">‹ Back to {{ backLabel }}</button></template>
       <div style="{{ askRowSt }}">
@@ -91,7 +91,7 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
         <button type="submit" style="flex: none; font: inherit; font-weight: 700; font-size: 18px; height: 52px; padding: 0 26px; border-radius: 99px; border: 0; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; cursor: pointer; box-shadow: 0 4px 12px rgba(217,112,64,0.28)">Go</button>
       </form>
       </div>
-      <div style="{{ photoColSt }}"><img src="./img/scottie-cutout.png" alt="Scottie" style="display: block; width: 100%; height: auto"><span style="margin-top: 1px; line-height: 1.1; display: flex; align-items: center; gap: 5px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px; color: #d97040; white-space: nowrap">Ask Scottie<span style="font-family: Inter, sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: #1b2430; background: linear-gradient(135deg, #f5c75a, #d97040); padding: 2px 5px; border-radius: 5px">AI</span></span></div>
+      <div style="{{ photoColSt }}"><span style="{{ bubbleSt }}">Ask Scottie<span style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: #1a1204; background: linear-gradient(135deg, #f5c75a, #d97040); padding: 3px 5px 2px; border-radius: 5px">AI</span></span><div style="{{ avWrapSt }}"><div style="position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #f5c75a, #d97040)"><img src="./img/scottie-cutout.png" alt="Scottie" style="position: absolute; left: 50%; top: 7%; width: 145%; transform: translateX(-50%)"></div><span style="{{ avBadgeSt }}">AI</span></div></div>
       </div>
       <template data-if="show_start">
         <section style="border: 2px solid #d97040; border-radius: 20px; padding: 26px 30px; display: flex; flex-direction: column; gap: 6px; background: #ffffff">
@@ -739,9 +739,12 @@ class Component extends DCLogic {
     [0, 1, 2, 3].forEach((i) => { v['cbOpen_' + i] = this.state.cbEdit === i; v['cbT_' + i] = () => this.setState({ cbEdit: this.state.cbEdit === i ? null : i }); });
     [0, 1, 2, 3].forEach((i) => { v['balOpen_' + i] = this.state.balEdit === i; v['balT_' + i] = () => this.setState({ balEdit: this.state.balEdit === i ? null : i }); });
     const _d = new Date(); const _p = (n) => String(n).padStart(2, '0'); const _iso = (d) => d.getFullYear() + '-' + _p(d.getMonth() + 1) + '-' + _p(d.getDate());
-    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; gap: 18px; align-items: flex-start; ' + (onPage ? '' : 'margin: 12px 0 24px'));
-    v.leftColSt = 'flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: ' + (onPage ? '14px' : '48px');
-    v.photoColSt = 'flex: 0 0 19%; display: flex; flex-direction: column; align-items: center' + (onPage ? '' : '; align-self: flex-end');
+    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; gap: 18px; align-items: stretch; background: linear-gradient(135deg, #fdf8f0, #fbeee2); border: 1px solid #f0d9c4; border-radius: 24px; padding: 28px 28px 0 36px; box-shadow: 0 2px 10px rgba(27,36,48,0.05); ' + (onPage ? '' : 'margin: 4px 0 16px'));
+    v.leftColSt = 'flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 28px; gap: ' + (onPage ? '14px' : '40px');
+    v.photoColSt = 'flex: 0 0 19%; max-width: 240px; position: relative; padding-top: 50px; padding-bottom: 26px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center' + (onPage ? '; flex-basis: 170px' : '');
+    v.avWrapSt = 'position: relative; flex: none; border-radius: 50%; border: 5px solid #ffffff; box-shadow: 0 10px 28px rgba(27,36,48,0.18); width: ' + (onPage ? '112px; height: 112px' : '160px; height: 160px');
+    v.avBadgeSt = 'position: absolute; right: ' + (onPage ? '-2px; bottom: 2px; width: 30px; height: 30px; font-size: 11px' : '2px; bottom: 6px; width: 38px; height: 38px; font-size: 13px') + '; border-radius: 50%; background: #1b2430; border: 3px solid #ffffff; color: #f5c75a; font-weight: 800; display: flex; align-items: center; justify-content: center; box-sizing: border-box';
+    v.bubbleSt = 'position: absolute; top: 0; ' + (onPage ? 'right: 22%; ' : 'right: 48%; ') + 'display: flex; align-items: center; gap: 6px; background: #1b2430; color: #ffffff; border: 1.5px solid #f2b84b; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-weight: 700; font-size: 16px; line-height: 1.1; white-space: nowrap; box-shadow: 0 6px 18px rgba(16,32,54,0.25); z-index: 1';
     v.wfToday = _iso(_d); const _m = new Date(_d); _m.setDate(_m.getDate() + 365); v.wfMax = _iso(_m);
     // TOOLS-NEWS-START
     const isTools = nav === 'tools'; const isNews = nav === 'news'; v.isCoach = nav === 'coach'; const isHelp = nav === 'help';
