@@ -19,7 +19,10 @@ section[style*="--rule: block"][style*="--sv: sepD"]{margin-top:58px}
 section[style*="--rule: block"][style*="--sv: sepD"]::before{display:none}
 section[style*="--rule: block"][style*="--sv: sepE"]{margin-top:56px}
 section[style*="--rule: block"][style*="--sv: sepE"]::before{left:-100vw;right:-100vw;top:calc(-48px - var(--bw));height:12px;border-bottom:5px solid #e8b25a}
-section[style*="--sv: sepF"]{border-top:15px solid #1b2430 !important}
+section[style*="--sv: sepF"]:not(:has(> div[style*="margin: -22px -24px 0"])){border-top:15px solid #1b2430 !important}
+/* Tiles that open with a photo banner: no navy bar, the photo is the top edge */
+section:not([style*="--sv"]):has(> div[style*="margin: -22px -24px 0"]){border-top:1px solid #e4e0da !important}
+div[style*="margin: -22px -24px 0"]{border-radius:18px 18px 0 0}
 section[style*="--rule: block"][style*="--sv: sepF"]{margin-top:34px}
 section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
 /* Wide screens: center stretches to 1200px; tile rows spread out; long text stays readable */
