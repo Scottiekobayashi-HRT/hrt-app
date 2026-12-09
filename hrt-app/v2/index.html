@@ -825,9 +825,11 @@ class Component extends DCLogic {
     const cpi = this.state.calPg !== undefined ? this.state.calPg : (asub === 1 ? 1 : 0);
     let _mst = '';
     try { const _m = document.cookie.match(/(?:^|; )_ms-mid=([^;]+)/); if (_m) _mst = '?mst=' + _m[1]; } catch (e) {}
-    const CAL_TOP = 0; /* px of the calendar's own title banner to hide; set from Scottie's screenshot */
-    v.calFrameSt = 'position: absolute; top: ' + (-CAL_TOP) + 'px; left: -248px; width: calc(100% + 248px); height: calc(100% + ' + CAL_TOP + 'px); border: 0';
+    const CAL_TOPS = [172, 172, 172]; /* px of the calendar's own title banner to hide, per tab (Calendar, Search, Explorer). 172 measured from Scottie's Dec 9 screenshot of Deals Calendar */
+
     v.calSrc = isAtmosP && hasCal ? 'https://hrt-calendar-pro.pages.dev/' + CALP[cpi] + _mst : 'about:blank';
+    const CAL_TOP = CAL_TOPS[cpi] || 0;
+    v.calFrameSt = 'position: absolute; top: ' + (-CAL_TOP) + 'px; left: -248px; width: calc(100% + 248px); height: calc(100% + ' + CAL_TOP + 'px); border: 0';
     CALP.forEach((x, i) => {
       v['calTo_' + i] = () => this.setState({ calPg: i });
       v['calTab_' + i] = 'font: inherit; font-size: 14px; font-weight: 700; border-radius: 99px; padding: 7px 14px; cursor: pointer; ' + (cpi === i ? 'background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; border: 0' : 'background: transparent; color: #ffffff; border: 0');
