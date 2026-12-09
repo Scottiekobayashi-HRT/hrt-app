@@ -825,7 +825,7 @@ class Component extends DCLogic {
     const cpi = this.state.calPg !== undefined ? this.state.calPg : (asub === 1 ? 1 : 0);
     let _mst = '';
     try { const _m = document.cookie.match(/(?:^|; )_ms-mid=([^;]+)/); if (_m) _mst = '?mst=' + _m[1]; } catch (e) {}
-    const CAL_TOPS = [172, 172, 172]; /* px of the calendar's own title banner to hide, per tab (Calendar, Search, Explorer). 172 measured from Scottie's Dec 9 screenshot of Deals Calendar */
+    const CAL_TOPS = [172, 148, 172]; /* Search trimmed less: 172 cut into its content (Scottie, Dec 9) */ const _unused_ = 0; /* px of the calendar's own title banner to hide, per tab (Calendar, Search, Explorer). 172 measured from Scottie's Dec 9 screenshot of Deals Calendar */
 
     v.calSrc = isAtmosP && hasCal ? 'https://hrt-calendar-pro.pages.dev/' + CALP[cpi] + _mst : 'about:blank';
     const CAL_TOP = CAL_TOPS[cpi] || 0;
