@@ -19,7 +19,7 @@ section[style*="--rule: block"][style*="--sv: sepD"]{margin-top:58px}
 section[style*="--rule: block"][style*="--sv: sepD"]::before{display:none}
 section[style*="--rule: block"][style*="--sv: sepE"]{margin-top:56px}
 section[style*="--rule: block"][style*="--sv: sepE"]::before{left:-100vw;right:-100vw;top:calc(-48px - var(--bw));height:12px;border-bottom:5px solid #e8b25a}
-section[style*="--sv: sepF"][style*="--bw: 1px"]{border-top:15px solid #1b2430 !important}
+section[style*="--sv: sepF"]{border-top:15px solid #1b2430 !important}
 section[style*="--rule: block"][style*="--sv: sepF"]{margin-top:34px}
 section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
 /* Wide screens: center stretches to 1200px; tile rows spread out; long text stays readable */
@@ -72,7 +72,7 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
       <a href="#" style="color: #ffffff; font-size: 16px; text-align: center; padding: 6px">Log in</a>
     </div></template>
   </nav>
-  <main style="flex: 999 1 560px; min-width: 0; padding: 36px 160px 56px 80px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; background: #ffffff">
+  <main style="flex: 999 1 560px; min-width: 0; padding: 36px 80px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; background: #ffffff">
     <div class="hrt-center" style="max-width: 1200px; width: 100%; margin: 0; container-type: inline-size; display: flex; flex-direction: column; gap: 24px">
       <template data-if="backBar"><button type="button" onClick="{{ pgBack }}" style="font: inherit; font-weight: 600; font-size: 16px; color: #1b2430; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0; font-size: 15px; color: #4a5563; align-self: flex-start">‹ Back to {{ backLabel }}</button></template>
       <div style="{{ askRowSt }}">
@@ -692,13 +692,13 @@ class Component extends DCLogic {
     ['atmos', 'fares', 'transfers', 'stays', 'welcome'].forEach((k) => {
       const picked = dhi === k;
       const order = (picked && k !== 'welcome') ? 1 : dbase[k];
-      const bg = picked ? 'background: #fdf1ea; ' : 'background: ' + dalt[k] + '; ';
-      const bd = picked ? 'border: 3px solid #d97040; box-shadow: 0 0 0 6px rgba(217,112,64,0.18)' : 'border: 1px solid #e4e0da';
+      const bg = picked ? 'background: #f3f7fb; ' : 'background: ' + dalt[k] + '; ';
+      const bd = picked ? 'border: 2px solid #f2b84b; box-shadow: 0 8px 22px rgba(242,184,75,0.28)' : 'border: 1px solid #e4e0da';
       v['pick_' + k] = picked;
       v['sec_' + k] = 'order: ' + order + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + bg + bd;
     });
     ['japan', 'mainland', 'global'].forEach((k, i) => {
-      v['rg_' + k] = 'order: ' + (dreg === k ? 0 : i + 1) + '; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; ' + (dreg === k ? 'border: 3px solid #d97040; background: #fdf1ea' : 'border: 1px solid #e4e0da; background: #ffffff') + (fl !== '3x3' ? '; padding: 10px; gap: 10px' : '');
+      v['rg_' + k] = 'order: ' + (dreg === k ? 0 : i + 1) + '; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; ' + (dreg === k ? 'border: 2px solid #f2b84b; background: #f3f7fb' : 'border: 1px solid #e4e0da; background: #ffffff') + (fl !== '3x3' ? '; padding: 10px; gap: 10px' : '');
     });
     v.notPro = viewer !== 'pro';
     const WF = 'Hey Scottie, I want to go to NYC on Oct 1 in economy. Find me the flights and prioritize my options by lowest points and fastest journey. I have 125,000 in Chase and 82,000 in Atmos. Give me step-by-step on how to book.';
@@ -725,7 +725,7 @@ class Component extends DCLogic {
     ['cards', 'points', 'renew', 'credits'].forEach((k) => {
       const order = (hi === k && k !== 'cards') ? 2 : base[k];
       v['pick_' + k] = hi === k;
-      v['sec_' + k] = 'order: ' + order + '; display: flex; flex-direction: column; gap: 10px; border-radius: 20px; padding: 22px 24px; ' + (hi === k ? 'border: 3px solid #d97040; background: #fdf1ea; box-shadow: 0 0 0 6px rgba(217,112,64,0.15)' : 'border: 1px solid #e4e0da; background: ' + calt[k]);
+      v['sec_' + k] = 'order: ' + order + '; display: flex; flex-direction: column; gap: 10px; border-radius: 20px; padding: 22px 24px; ' + (hi === k ? 'border: 2px solid #f2b84b; background: #f3f7fb; box-shadow: 0 8px 22px rgba(242,184,75,0.28)' : 'border: 1px solid #e4e0da; background: ' + calt[k]);
     });
     const RSEC = { 0: 'have', 1: 'tp', 2: 'tool', 3: 'cal', 4: 'wf', 5: 'ways', 6: 'ways' };
     const rhi = isRedeem && this.state.sub !== null && this.state.sub !== undefined ? RSEC[this.state.sub] : null;
@@ -735,7 +735,7 @@ class Component extends DCLogic {
     Object.keys(rbase).forEach((k) => {
       const pk = rhi === k;
       v['rpick_' + k] = pk;
-      v['rsec_' + k] = 'order: ' + rord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 3px solid #d97040; background: #fdf1ea; box-shadow: 0 0 0 6px rgba(217,112,64,0.18)' : 'border: 1px solid #e4e0da; background: ' + ralt[k]);
+      v['rsec_' + k] = 'order: ' + rord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 2px solid #f2b84b; background: #f3f7fb; box-shadow: 0 8px 22px rgba(242,184,75,0.28)' : 'border: 1px solid #e4e0da; background: ' + ralt[k]);
     });
     v.rgShow = this.state.rgShow !== undefined ? !!this.state.rgShow : false;
     v.rgGo = () => this.setState({ rgShow: true });
@@ -760,7 +760,7 @@ class Component extends DCLogic {
       keys.forEach((k) => {
         const pk = hiKey === k;
         v[pref + 'pick_' + k] = pk;
-        v[pref + 'sec_' + k] = 'order: ' + ord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 3px solid #d97040; background: #fdf1ea; box-shadow: 0 0 0 6px rgba(217,112,64,0.18)' : 'border: 1px solid #e4e0da; background: ' + alt[k]);
+        v[pref + 'sec_' + k] = 'order: ' + ord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 2px solid #f2b84b; background: #f3f7fb; box-shadow: 0 8px 22px rgba(242,184,75,0.28)' : 'border: 1px solid #e4e0da; background: ' + alt[k]);
       });
     };
     const TK = ['find', 'cal', 'lounge', 'tp', 'val', 'resy', 'bilt', 'all'];
@@ -781,7 +781,7 @@ class Component extends DCLogic {
     Object.keys(bbase).forEach((k) => {
       const pk = bhi === k;
       v['bpick_' + k] = pk;
-      v['bsec_' + k] = 'order: ' + bord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 3px solid #d97040; background: #fdf1ea; box-shadow: 0 0 0 6px rgba(217,112,64,0.18)' : 'border: 1px solid #e4e0da; background: ' + balt[k]);
+      v['bsec_' + k] = 'order: ' + bord[k] + '; display: flex; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; ' + (pk ? 'border: 2px solid #f2b84b; background: #f3f7fb; box-shadow: 0 8px 22px rgba(242,184,75,0.28)' : 'border: 1px solid #e4e0da; background: ' + balt[k]);
     });
     const spc = this.state.spCat !== undefined ? this.state.spCat : 10;
     const SPQ = ["Hey Scottie, I&#39;m at a restaurant. Which card should I use?", "Hey Scottie, I&#39;m at the grocery store. Which card should I use?", "Hey Scottie, I&#39;m booking a flight. Which card should I use?", "Hey Scottie, I&#39;m booking a hotel. Which card should I use?", "Hey Scottie, I&#39;m renting a car. Which card should I use?", "Hey Scottie, I&#39;m pumping gas. Which card should I use?", "Hey Scottie, I&#39;m buying office supplies. Which card should I use?", "Hey Scottie, I&#39;m paying my phone bill. Which card should I use?", "Hey Scottie, I&#39;m paying for streaming. Which card should I use?", "Hey Scottie, I&#39;m buying ads for my business. Which card should I use?", "Hey Scottie, I just walked into a hardware store. Which of my cards should I use?"];
