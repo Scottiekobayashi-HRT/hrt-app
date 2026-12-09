@@ -23,7 +23,7 @@ section[style*="--sv: sepF"]:not(:has(> div[style*="margin: -22px -24px 0"])){bo
 /* Tiles that open with a photo banner: no navy bar, the photo is the top edge */
 section:not([style*="--sv"]):has(> div[style*="margin: -22px -24px 0"]){border-top:1px solid #e4e0da !important}
 div[style*="margin: -22px -24px 0"]{border-radius:18px 18px 0 0}
-section[style*="--rule: block"][style*="--sv: sepF"]{margin-top:34px}
+section[style*="--rule: block"][style*="--sv: sepF"]{margin-top:34px}section[style^="order: 1;"][style*="--sv: sepF"]{margin-top:0}
 section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
 /* Wide screens: center stretches to 1200px; tile rows spread out; long text stays readable */
 @container (min-width: 1000px){.hrt-g4{grid-template-columns:repeat(4,minmax(0,1fr)) !important}.hrt-g3{grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
@@ -963,7 +963,8 @@ window.mountDC(Component, document.getElementById('tpl'), document.getElementByI
 (function(){
   var CSS=".hrt-nav,.hrt-sb,.pop-strip,.topbar,.hrt-tabbar,.hrt-navback,.asc-fab,.asc-pop,.hrt-boot,.hrt-gate{display:none!important}"+
           "html:not(#v2x) body .hrt-app{display:block!important;grid-template-columns:1fr!important}.hrt-main{margin:0!important;padding-top:0!important;max-width:none!important}"+
-          "html,body{background:#fff!important}#v-lounges .hero.slim,#v-resy .hero.slim,#v-kamaaina .hero.slim,#v-status .hero.slim,#v-communities .hero.slim{display:none!important}#v-lounges .content,#v-resy .content,#v-kamaaina .content{padding-top:0!important}";
+          "html,body{background:#fff!important}#v-lounges .hero.slim,#v-resy .hero.slim,#v-kamaaina .hero.slim,#v-status .hero.slim,#v-communities .hero.slim{display:none!important}#v-lounges .content,#v-resy .content{padding:0 0 24px!important}#v-lounges .content>.card,#v-resy .content>.card{border:0!important;border-radius:0!important;box-shadow:none!important}"+
+          "html:not(#v2x) body .hrt-app{background:#fff!important}#v-kamaaina .content{padding:20px 24px 34px!important}#v-kamaaina .card{box-shadow:none!important;border:1px solid #e4e0da!important}";
   function fix(f){ try{ var d=f.contentDocument; if(!d||!d.head||d.getElementById('v2embed')) return; var st=d.createElement('style'); st.id='v2embed'; st.textContent=CSS; d.head.appendChild(st); }catch(e){} }
   document.addEventListener('load',function(e){ if(e.target&&e.target.tagName==='IFRAME') fix(e.target); },true);
   setInterval(function(){ var fs=document.querySelectorAll('iframe'); for(var i=0;i<fs.length;i++) fix(fs[i]); },1000);
