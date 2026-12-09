@@ -5,7 +5,14 @@
    Atmos Rewards lets members pick ONE way to earn flight points per calendar
    year: distance, price, or segments. Selections opened 1 Oct 2026 for flights
    from 1 Jan 2027, and the choice can only be changed once a year. Members who
-   do nothing stay on distance.
+   joined before 2027 and do nothing stay on distance; members who join from
+   1 Jan 2027 start on price paid.
+
+   Huakaʻi by Hawaiian (added Dec 9 2026, from Scottie's blog post
+   atmos-rewards-choose-how-you-earn-hawaii): from 1 Jan 2027 Huakaʻi members get
+   a 50% bonus on points and status points for Neighbor Island flights under all
+   three choices (so a segment pays 750, not 500). Free for Hawaii residents.
+   The calculator asks about it when the traveller flies inter-island.
 
    For Hawaii residents that default is usually wrong. An HNL-OGG hop is about
    100 miles each way, so a round trip earns 200 points by distance and 1,000
@@ -44,6 +51,7 @@
   ];
   var CARD_CAP = 10000; /* above this, monthly card spend stops being advice */
   var PER_MILE = 1, PER_DOLLAR = 5, PER_SEGMENT = 500;
+  var HUAKAI = 1.5; /* Neighbor Island flights for Huakaʻi members, from 1 Jan 2027 */
   var CARDS = {
     none:   { label: "None",   per: 0, anniversary: 0 },
     ascent: { label: "Ascent", per: 3, anniversary: 0 },
@@ -113,6 +121,7 @@
     card: "ascent",
     spend: 1500,
     current: "none",
+    huakai: "yes",
     advanced: false,
     legs: JSON.parse(JSON.stringify(LEGS))
   };
@@ -131,17 +140,19 @@
   function nextTier(p) { for (var i = 0; i < TIERS.length; i++) if (p < TIERS[i].pts) return TIERS[i]; return null; }
 
   /* ---------- the maths ---------- */
-  function compute() {
+  function compute(huakaiOverride) {
     var p = presetFor(state.preset);
+    var hk = huakaiOverride !== undefined ? huakaiOverride : state.huakai === "yes";
     var b = 1 + bonusFor(state.current);
     var total = Math.max(0, +state.trips || 0);
     var miles = 0, dollars = 0, segments = 0;
     Object.keys(p.mix).forEach(function (k) {
       var n = total * p.mix[k];
       var L = state.legs[k];
-      miles    += n * (Math.max(0, +L.miles || 0) * 2);
-      dollars  += n * Math.max(0, +L.fare || 0);
-      segments += n * Math.max(0, +L.segs || 0);
+      var x = (k === "island" && hk) ? HUAKAI : 1;
+      miles    += n * (Math.max(0, +L.miles || 0) * 2) * x;
+      dollars  += n * Math.max(0, +L.fare || 0) * x;
+      segments += n * Math.max(0, +L.segs || 0) * x;
     });
     var c = CARDS[state.card] || CARDS.none;
     var cardPts = (c.per ? (Math.max(0, +state.spend || 0) * 12) / c.per : 0) + c.anniversary;
@@ -181,7 +192,12 @@
     { value: "summit", label: "Atmos Summit", sub: "1 per $2, plus 10,000 on your card anniversary" }
   ];
 
-  function steps() { var s = ["preset", "trips", "card"]; if (state.card !== "none") s.push("spend"); return s; }
+  function fliesIsland() { return !!presetFor(state.preset).mix.island; }
+  function steps() { var s = ["preset"]; if (fliesIsland()) s.push("huakai"); s.push("trips", "card"); if (state.card !== "none") s.push("spend"); return s; }
+  var HUAKAI_OPTS = [
+    { value: "yes", label: "Yes, I'm in Huakaʻi", sub: "50% more on inter-island flights from Jan 1 2027" },
+    { value: "no", label: "Not yet", sub: "It's free for Hawaii residents" }
+  ];
   function go(i) {
     if (i >= steps().length) state.done = true; else { state.step = Math.max(0, i); state.done = false; }
     paint();
@@ -198,10 +214,11 @@
     var list = steps(), i = Math.min(state.step, list.length - 1), key = list[i], q;
     if (key === "preset") q = { title: "How do you mostly fly?", hint: "Pick the closest. You can fine tune it later.",
       options: PRESETS.map(function (p) { return { value: p.key, label: p.name, sub: p.blurb, icon: ICONS[p.key] }; }) };
+    if (key === "huakai") q = { title: "Are you signed up for Huakaʻi by Hawaiian?", hint: "Hawaiian's free program for Hawaii residents. From Jan 1 2027 it adds 50% to the points and status points you earn on inter-island flights, whichever way you choose.", options: HUAKAI_OPTS };
     if (key === "trips") q = { title: "How many round trips a year?", hint: "Paid flights on Alaska or Hawaiian. Count there and back as one.", options: TRIP_OPTS };
     if (key === "card") q = { title: "Do you have an Atmos credit card?", hint: "Card spending earns status points too, whichever way you choose.", options: CARD_OPTS };
     if (key === "spend") q = { title: "How much do you put on it?", hint: "Roughly, per month.", options: SPEND_OPTS };
-    var cur = state.ans[key] ? (key === "preset" ? state.preset : key === "trips" ? state.trips : key === "card" ? state.card : state.spend) : null;
+    var cur = state.ans[key] ? (key === "preset" ? state.preset : key === "huakai" ? state.huakai : key === "trips" ? state.trips : key === "card" ? state.card : state.spend) : null;
     return Q.question({ n: i + 1, total: list.length, title: q.title, hint: q.hint, options: q.options, current: cur,
       onPick: function (v) { pick(key, v); }, onBack: i > 0 ? function () { go(i - 1); } : null });
   }
@@ -220,6 +237,10 @@
     why.push(reached ? "That is enough for Atmos " + reached.name + (nxt ? ", and " + fmt(nxt.pts - r.best.total) + " short of " + nxt.name + "." : ", the top tier.")
                      : "That is " + fmt(TIERS[0].pts - r.best.total) + " short of Silver, the first elite tier at 20,000.");
     if (r.cardPts > 0) why.push(fmt(r.cardPts) + " of those come from your card, the same whichever way you choose.");
+    if (fliesIsland()) {
+      if (state.huakai === "yes") why.push("Includes your Huakaʻi bonus: 50% more on inter-island flights.");
+      else { var withHk = compute(true).best; why.push("Join Huakaʻi by Hawaiian (free for Hawaii residents) and this grows to about " + fmt(withHk.total) + " a year " + withHk.verb + "."); }
+    }
     h.appendChild(Q.whyList(why));
     var how = el("p", "ap-hhow", "To choose: sign in to Atmos Rewards and open Choose how you earn. It applies to flights from Jan 1 2027, and you can change it once a year.");
     h.appendChild(how);
@@ -299,12 +320,12 @@
 
   function answerChips() {
     var cardLab = { none: "None", ascent: "Ascent", summit: "Summit" };
-    var list = [
-      { label: "Flying", value: presetFor(state.preset).name, onEdit: function () { go(0); } },
-      { label: "Trips", value: fmt(state.trips) + " a year", onEdit: function () { go(1); } },
-      { label: "Card", value: cardLab[state.card], onEdit: function () { go(2); } }
-    ];
-    if (state.card !== "none") list.push({ label: "Spend", value: "$" + fmt(state.spend) + "/mo", onEdit: function () { go(3); } });
+    var at = function (k) { return steps().indexOf(k); };
+    var list = [{ label: "Flying", value: presetFor(state.preset).name, onEdit: function () { go(at("preset")); } }];
+    if (fliesIsland()) list.push({ label: "Huakaʻi", value: state.huakai === "yes" ? "Yes" : "Not yet", onEdit: function () { go(at("huakai")); } });
+    list.push({ label: "Trips", value: fmt(state.trips) + " a year", onEdit: function () { go(at("trips")); } });
+    list.push({ label: "Card", value: cardLab[state.card], onEdit: function () { go(at("card")); } });
+    if (state.card !== "none") list.push({ label: "Spend", value: "$" + fmt(state.spend) + "/mo", onEdit: function () { go(at("spend")); } });
     return Q.answers(list, function () { state.ans = {}; go(0); });
   }
 
@@ -446,6 +467,8 @@
      "Yes, on all three choices, and only status points. By distance you earn on the miles flown. By segments you earn the full 500 per segment. By price you earn 1 status point for every 20 points you redeem."],
     ["Does credit card spend really count?",
      "Yes, and it is the one part your earning choice does not change. The Ascent and business cards earn 1 status point per $3 spent, and the Summit card earns 1 per $2 plus a 10,000 point bonus on your card anniversary."],
+    ["What is Huakaʻi by Hawaiian, and does it change my choice?",
+     "Huakaʻi is Hawaiian's free program for Hawaii residents. From Jan 1 2027 it adds 50% to the points and status points you earn on Neighbor Island flights, under all three choices, so an inter-island segment pays 750 instead of 500. Because it boosts all three the same way, it rarely changes which choice wins, but it makes inter-island flying worth a lot more."],
     ["Does having status help me earn faster?",
      "Yes. Silver adds 25%, Gold 50%, Platinum 100% and Titanium 150%, and those bonuses apply across all three earning choices."],
     ["Is there anything that earns nothing?",
