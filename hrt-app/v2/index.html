@@ -26,6 +26,16 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
 @container (min-width: 1000px){.hrt-g4{grid-template-columns:repeat(4,minmax(0,1fr)) !important}.hrt-g3{grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
 .hrt-center p{max-width:72ch}
 .hrt-center p[style*="text-align: center"]{margin-left:auto;margin-right:auto}
+/* Ask banner on inner pages: one slim bar */
+div[style*="--slim: 1"] form{padding:4px 4px 4px 20px !important;box-shadow:none !important}
+div[style*="--slim: 1"] form input{font-size:17px !important;padding:8px 0 !important}
+div[style*="--slim: 1"] form button{height:42px !important}
+div[style*="--slim: 1"] form button[type="button"]{width:42px !important}
+div[style*="--slim: 1"] p{text-align:left !important;font-size:15px !important;margin-left:4px !important}
+/* Home ask box a little shorter */
+div[style*="padding: 18px 24px 0 30px"] form input{padding:8px 0 !important}
+div[style*="padding: 18px 24px 0 30px"] form button{height:46px !important}
+div[style*="padding: 18px 24px 0 30px"] form button[type="button"]{width:46px !important}
 </style>
 </head><body><template id="tpl">
 <div style="background: #f6f4f1; font-family: Inter, system-ui, sans-serif; color: #1b2430; font-size: 18px; line-height: 1.5; display: flex; flex-direction: column">
@@ -79,8 +89,8 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
       <div style="{{ leftColSt }}">
       <template data-if="notCards">
       <div style="display: flex; flex-direction: column; gap: 4px; text-align: center">
-        <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 46px; line-height: 1.1; letter-spacing: -1px">{{ greet }}</h1>
-        <p style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 600; font-size: 26px; line-height: 1.25; color: #3a4452">What would you like to do today?</p>
+        <h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 36px; line-height: 1.1; letter-spacing: -1px">{{ greet }}</h1>
+        <p style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 600; font-size: 21px; line-height: 1.25; color: #3a4452">What would you like to do today?</p>
       </div>
       </template>
       <template data-if="isCards"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about your cards? Ask here. Or ask me anything else.</p></template><template data-if="isRedeem"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Ask anything, or pick a way to redeem below.</p></template><template data-if="isDeals"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about deals? Ask here. Or ask me anything else.</p></template><template data-if="isTools"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about a tool? Ask here. Or ask me anything else.</p></template><template data-if="isNews"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about the news? Ask here. Or ask me anything else.</p></template><template data-if="isHelp"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about HRT? Ask here. Or ask me anything else.</p></template><template data-if="isBuild"><p style="margin: 0; text-align: center; font-size: 18px; color: #4a5563">Questions about building points? Ask here. Or ask me anything else.</p></template>
@@ -316,8 +326,7 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
       </section>
       <section style="{{ tsec_lounge }}">
         <template data-if="tpick_lounge"><span style="align-self: flex-start; background: #1b2430; color: #ffffff; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 4px 12px; border-radius: 99px">You asked to see this</span></template>
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap"><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 24px; color: #1b2430">HNL Lounge Map</h2></div>
-        <p style="margin: 0; font-size: 16px; color: #4a5563">Every lounge at Honolulu airport, who gets in and what it&#39;s like.</p>
+        <div style="position: relative; overflow: hidden; border-radius: 20px; padding: 28px 30px; min-height: 160px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.75) 45%, rgba(20,32,46,0.3) 100%), linear-gradient(180deg, rgba(20,32,46,0) 40%, rgba(20,32,46,0.55) 100%), url(&quot;https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/b3017d69-9c62-4d52-9714-0c39f1cadff7/michelle-spollen-dC2FsjoXsPQ-unsplash+%281%29.jpg?content-type=image%2Fjpeg&quot;) center 60% / cover no-repeat, #14202e"><span style="font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #f5c75a">Hawaii tools</span><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 32px; line-height: 1.1; color: #ffffff">HNL <span style="color: #f2a057">Lounge Map</span></h2><span style="font-size: 16px; line-height: 1.5; color: #d6e0ea; max-width: 62ch">Every lounge at Honolulu airport, who gets in, and what it&#39;s like. Tap a lounge to see where it is, or pick the cards and status you have to see which lounges open for you.</span></div>
         <iframe src="{{ toolSrc_lounges }}" title="HNL Lounge Map" loading="lazy" style="display: block; width: 100%; height: 760px; border: 1px solid #e4e0da; border-radius: 16px; background: #ffffff"></iframe><a href="#" onClick="{{ goP_lounges }}" style="align-self: flex-start; font-size: 15px; font-weight: 700; color: #1b2430">Open the HNL Lounge Map on its own page &rsaquo;</a>
       </section>
       <section style="{{ tsec_tp }}">
@@ -350,7 +359,7 @@ section[style*="--rule: block"][style*="--sv: sepF"]::before{display:none}
       </section>
       </div></template>
       <template data-if="pg_live"><div style="display: flex; flex-direction: column; gap: 18px">
-      <div style="display: flex; flex-direction: column; gap: 6px"><button type="button" onClick="{{ pgBack }}" style="font: inherit; font-weight: 600; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0; font-size: 15px; color: #4a5563; align-self: flex-start">&lsaquo; Back to {{ pgFromLabel }}</button><h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 36px">{{ liveTitle }}</h1><span style="font-size: 17px; color: #4a5563">{{ liveSub }}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><button type="button" onClick="{{ pgBack }}" style="font: inherit; font-weight: 600; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0; font-size: 15px; color: #4a5563; align-self: flex-start">&lsaquo; Back to {{ pgFromLabel }}</button><template data-if="livePlain"><h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 36px">{{ liveTitle }}</h1><span style="font-size: 17px; color: #4a5563">{{ liveSub }}</span></template></div><template data-if="liveLounge"><div style="position: relative; overflow: hidden; border-radius: 20px; padding: 34px 36px; min-height: 190px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.75) 45%, rgba(20,32,46,0.3) 100%), linear-gradient(180deg, rgba(20,32,46,0) 40%, rgba(20,32,46,0.55) 100%), url(&quot;https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/b3017d69-9c62-4d52-9714-0c39f1cadff7/michelle-spollen-dC2FsjoXsPQ-unsplash+%281%29.jpg?content-type=image%2Fjpeg&quot;) center 60% / cover no-repeat, #14202e"><span style="font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #f5c75a">Hawaii tools</span><h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 40px; line-height: 1.1; color: #ffffff">HNL <span style="color: #f2a057">Lounge Map</span></h1><span style="font-size: 17px; line-height: 1.5; color: #d6e0ea; max-width: 62ch">Every lounge at Honolulu airport, who gets in, and what it&#39;s like. Tap a lounge to see where it is, or pick the cards and status you have to see which lounges open for you.</span></div></template>
       <iframe src="{{ liveSrc }}" title="{{ liveTitle }}" style="display: block; width: 100%; height: calc(100vh - 150px); min-height: 760px; border: 1px solid #e4e0da; border-radius: 16px; background: #ffffff"></iframe>
       </div></template>
       <template data-if="pg_wallet"><div style="display: flex; flex-direction: column; gap: 22px">
@@ -743,12 +752,12 @@ class Component extends DCLogic {
     [0, 1, 2, 3].forEach((i) => { v['cbOpen_' + i] = this.state.cbEdit === i; v['cbT_' + i] = () => this.setState({ cbEdit: this.state.cbEdit === i ? null : i }); });
     [0, 1, 2, 3].forEach((i) => { v['balOpen_' + i] = this.state.balEdit === i; v['balT_' + i] = () => this.setState({ balEdit: this.state.balEdit === i ? null : i }); });
     const _d = new Date(); const _p = (n) => String(n).padStart(2, '0'); const _iso = (d) => d.getFullYear() + '-' + _p(d.getMonth() + 1) + '-' + _p(d.getDate());
-    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; gap: 18px; align-items: stretch; background: linear-gradient(135deg, #fdf8f0, #fbeee2); border: 1px solid #f0d9c4; border-radius: 24px; padding: 28px 28px 0 36px; box-shadow: 0 2px 10px rgba(27,36,48,0.05); ' + (onPage ? '' : 'margin: 4px 0 16px'));
-    v.leftColSt = 'flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 28px; gap: ' + (onPage ? '14px' : '40px');
-    v.photoColSt = 'flex: 0 0 19%; max-width: 240px; position: relative; padding-top: 50px; padding-bottom: 26px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center' + (onPage ? '; flex-basis: 170px' : '');
-    v.avWrapSt = 'position: relative; flex: none; border-radius: 50%; border: 5px solid #ffffff; box-shadow: 0 10px 28px rgba(27,36,48,0.18); width: ' + (onPage ? '112px; height: 112px' : '160px; height: 160px');
-    v.avBadgeSt = 'position: absolute; right: ' + (onPage ? '-2px; bottom: 2px; width: 30px; height: 30px; font-size: 11px' : '2px; bottom: 6px; width: 38px; height: 38px; font-size: 13px') + '; border-radius: 50%; background: #1b2430; border: 3px solid #ffffff; color: #f5c75a; font-weight: 800; display: flex; align-items: center; justify-content: center; box-sizing: border-box';
-    v.bubbleSt = 'position: absolute; top: 0; ' + (onPage ? 'right: 22%; ' : 'right: 48%; ') + 'display: flex; align-items: center; gap: 6px; background: #1b2430; color: #ffffff; border: 1.5px solid #f2b84b; border-radius: 16px 16px 4px 16px; padding: 8px 14px; font-weight: 700; font-size: 16px; line-height: 1.1; white-space: nowrap; box-shadow: 0 6px 18px rgba(16,32,54,0.25); z-index: 1';
+    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; align-items: stretch; background: linear-gradient(135deg, #fdf8f0, #fbeee2); border: 1px solid #f0d9c4; box-shadow: 0 2px 10px rgba(27,36,48,0.05); ' + (onPage ? '--slim: 1; gap: 14px; align-items: center; border-radius: 18px; padding: 10px 14px 10px 12px' : 'gap: 18px; border-radius: 22px; padding: 18px 24px 0 30px; margin: 0 0 8px'));
+    v.leftColSt = 'flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; ' + (onPage ? 'gap: 6px' : 'gap: 18px; padding-bottom: 20px');
+    v.photoColSt = onPage ? 'order: -1; flex: none; display: flex; align-items: center' : 'flex: 0 0 16%; max-width: 200px; position: relative; padding-top: 42px; padding-bottom: 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center';
+    v.avWrapSt = 'position: relative; flex: none; border-radius: 50%; border: ' + (onPage ? '3px' : '4px') + ' solid #ffffff; box-shadow: 0 8px 22px rgba(27,36,48,0.18); width: ' + (onPage ? '58px; height: 58px' : '118px; height: 118px');
+    v.avBadgeSt = 'position: absolute; right: ' + (onPage ? '-5px; bottom: -3px; width: 22px; height: 22px; font-size: 8px; border-width: 2px' : '-2px; bottom: 2px; width: 32px; height: 32px; font-size: 11px') + '; border-radius: 50%; background: #1b2430; border: 3px solid #ffffff; color: #f5c75a; font-weight: 800; display: flex; align-items: center; justify-content: center; box-sizing: border-box';
+    v.bubbleSt = onPage ? 'display: none' : 'position: absolute; top: 0; right: 50%; display: flex; align-items: center; gap: 6px; background: #1b2430; color: #ffffff; border: 1.5px solid #f2b84b; border-radius: 16px 16px 4px 16px; padding: 7px 12px; font-weight: 700; font-size: 15px; line-height: 1.1; white-space: nowrap; box-shadow: 0 6px 18px rgba(16,32,54,0.25); z-index: 1';
     v.wfToday = _iso(_d); const _m = new Date(_d); _m.setDate(_m.getDate() + 365); v.wfMax = _iso(_m);
     // TOOLS-NEWS-START
     const isTools = nav === 'tools'; const isNews = nav === 'news'; v.isCoach = nav === 'coach'; const isHelp = nav === 'help';
@@ -863,7 +872,7 @@ class Component extends DCLogic {
     const _host = (typeof location !== 'undefined' && /(hrt-app\.pages\.dev|^localhost|^127\.)/.test(location.hostname)) ? '/' : 'https://memberstack-sandbox.hrt-app.pages.dev/';
     Object.keys(LIVE).forEach((k) => { v['toolSrc_' + k] = _host + '?embed=1#' + LIVE[k][0]; });
     const _lv = LIVE[this.state.pg];
-    v.pg_live = !!_lv; v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
+    v.pg_live = !!_lv; v.liveLounge = this.state.pg === 'lounges'; v.livePlain = !!_lv && this.state.pg !== 'lounges'; v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
 
     PAGES.forEach((k) => { v['pg_' + k] = this.state.pg === k; v['goP_' + k] = (e) => { if (e && e.preventDefault) e.preventDefault(); const st = { pg: k, shown: null, addOpen: false, wAdd: false, wEdit: null, wRm: null, wSw: false, balMsg: '' }; if (PHOME[k] !== undefined) { st.nav = 'cards'; st.sub = PHOME[k]; st.open = { cards: true }; } jump(st); }; });
     [0, 1, 2, 3].forEach((i) => { v['wManage_' + i] = (e) => { if (e && e.preventDefault) e.preventDefault(); jump({ pg: 'wallet', nav: 'cards', sub: 0, open: { cards: true }, wEdit: i, wRm: null, wAdd: false, shown: null }); }; });
@@ -936,7 +945,7 @@ window.mountDC(Component, document.getElementById('tpl'), document.getElementByI
 (function(){
   var CSS=".hrt-nav,.hrt-sb,.pop-strip,.topbar,.hrt-tabbar,.hrt-navback,.asc-fab,.asc-pop,.hrt-boot,.hrt-gate{display:none!important}"+
           "html:not(#v2x) body .hrt-app{display:block!important;grid-template-columns:1fr!important}.hrt-main{margin:0!important;padding-top:0!important;max-width:none!important}"+
-          "html,body{background:#fff!important}";
+          "html,body{background:#fff!important}#v-lounges .hero.slim{display:none!important}";
   function fix(f){ try{ var d=f.contentDocument; if(!d||!d.head||d.getElementById('v2embed')) return; var st=d.createElement('style'); st.id='v2embed'; st.textContent=CSS; d.head.appendChild(st); }catch(e){} }
   document.addEventListener('load',function(e){ if(e.target&&e.target.tagName==='IFRAME') fix(e.target); },true);
   setInterval(function(){ var fs=document.querySelectorAll('iframe'); for(var i=0;i<fs.length;i++) fix(fs[i]); },1000);
