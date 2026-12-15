@@ -1107,13 +1107,29 @@ class Component extends DCLogic {
     this._lk = v;
     if (!this._hashInit && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
       this._hashInit = true;
-      const applyHash = () => { const L = this._lk || {}; const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+      const applyHash = () => { this._applying = true; const L = this._lk || {}; const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
         const as = (h.match(/(?:^|&)as=(free|pro|guest)/) || [])[1]; if (as) this.setState({ viewer: as });
         const m = h.match(/(?:^|&)go=([a-z]+)(?::(\d+))?/); const pgm = h.match(/(?:^|&)page=([a-z]+)/);
         if (m) { const f = m[2] !== undefined ? L['sb_' + m[1] + '_' + m[2]] : L['nt_' + m[1]]; if (f) f(); }
         else if (pgm && L['goP_' + pgm[1]]) L['goP_' + pgm[1]]();
-        if (m || pgm) { try { window.scrollTo(0, 0); } catch (e) {} } };
+        if (m || pgm) { try { window.scrollTo(0, 0); } catch (e) {} }
+        this._histReady = true; if (this.state.fsTool) this.setState({ fsTool: null }); };
       window.addEventListener('hashchange', applyHash); setTimeout(applyHash, 0);
+    }
+    /* Browser Back button (Dec 15): every page or tool you open gets its own address, so Back
+       returns to where you were. Changes that come from the address itself (Back, a pasted
+       link) only update it in place, so they never add extra steps. */
+    if (this._histReady && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
+      const st = this.state;
+      const key = st.pg ? 'page=' + st.pg : 'go=' + (st.nav || 'home') + (typeof st.sub === 'number' ? ':' + st.sub : '');
+      const cur = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+      const curKey = (cur.match(/(?:^|&)((?:go|page)=[a-z]+(?::\d+)?)/) || [])[1] || '';
+      if (key !== curKey) {
+        const as = (cur.match(/(?:^|&)(as=(?:free|pro|guest))/) || [])[1];
+        const nh = '#' + key + (as ? '&' + as : '');
+        try { if (this._applying || !curKey) history.replaceState(null, '', nh); else history.pushState(null, '', nh); } catch (e) {}
+      }
+      this._applying = false;
     }
     return v;
   }

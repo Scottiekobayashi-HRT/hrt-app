@@ -77,7 +77,8 @@
      First load and Back/Forward only update the address bar (replace), so they never add extra entries. */
   try{ if(location.hash !== "#" + full){ if(routed) history.pushState(null, "", "#" + full); else history.replaceState(null, "", "#" + full); } }catch(e){}
   routed = true;
-  try{ if(window.parent !== window) window.parent.history.replaceState(null, "", "#" + full); }catch(e){}
+  /* Dec 15: not when the v2 dashboard embeds a tool (?embed=1); v2 keeps its own address for the Back button */
+  try{ if(window.parent !== window && !/[?&]embed=1/.test(location.search)) window.parent.history.replaceState(null, "", "#" + full); }catch(e){}
   if(onShow[name]) onShow[name](!shown[name], sub);
   shown[name] = true;
   if(!noScroll){
