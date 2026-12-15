@@ -37,6 +37,12 @@ div[style*="--slim: 1"] form input{font-size:17px !important;padding:8px 0 !impo
 div[style*="--slim: 1"] form button{height:42px !important}
 div[style*="--slim: 1"] form button[type="button"]{width:42px !important}
 div[style*="--slim: 1"] p{text-align:left !important;font-size:15px !important;margin-left:4px !important}
+/* Home hero photo (Dec 15): white words on the sunset */
+div[style*="--hero: 1"] h1{color:#ffffff !important;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+div[style*="--hero: 1"] p{color:#f6e7d8 !important;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+/* Today tiles: titles stay on two lines at most */
+a[style*="--tdtile: 1"] b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+a[style*="--tdtile: 1"]:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(13,27,46,0.28) !important}
 /* Home ask box a little shorter */
 div[style*="padding: 18px 24px 0 30px"] form input{padding:8px 0 !important}
 div[style*="padding: 18px 24px 0 30px"] form button{height:46px !important}
@@ -173,6 +179,10 @@ div[style*="padding: 18px 24px 0 30px"] form button[type="button"]{width:46px !i
       </template>
       <template data-if="notCards">
       <template data-if="showSug">
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px">
+        <span style="font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #4a5563">Today on Hawaii Reward Travel</span>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px"><a href="#" onClick="{{ td_go_0 }}" style="{{ td_st_0 }}"><span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #f5c75a">{{ td_kick_0 }}</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.15; margin-top: 4px; color: #ffffff">{{ td_title_0 }}</b><span style="font-size: 13.5px; line-height: 1.35; color: #d6e0ea; margin-top: 3px">{{ td_sub_0 }}</span><span style="font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 8px">{{ td_cta_0 }} &rsaquo;</span></a><a href="#" onClick="{{ td_go_1 }}" style="{{ td_st_1 }}"><span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #f5c75a">{{ td_kick_1 }}</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.15; margin-top: 4px; color: #ffffff">{{ td_title_1 }}</b><span style="font-size: 13.5px; line-height: 1.35; color: #d6e0ea; margin-top: 3px">{{ td_sub_1 }}</span><span style="font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 8px">{{ td_cta_1 }} &rsaquo;</span></a><a href="#" onClick="{{ td_go_2 }}" style="{{ td_st_2 }}"><span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #f5c75a">{{ td_kick_2 }}</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.15; margin-top: 4px; color: #ffffff">{{ td_title_2 }}</b><span style="font-size: 13.5px; line-height: 1.35; color: #d6e0ea; margin-top: 3px">{{ td_sub_2 }}</span><span style="font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 8px">{{ td_cta_2 }} &rsaquo;</span></a></div>
+      </div>
       <div style="display: flex; flex-direction: column; gap: 10px">
         <span style="font-size: 16px; color: #4a5563; text-align: center">Not sure what to ask? Try one of these:</span>
         <template data-if="notPro"><template data-if="isGuest"><button type="button" onClick="{{ pick_start }}" style="font: inherit; text-align: left; display: flex; gap: 14px; align-items: center; padding: 12px 16px; border: 2px solid #d97040; border-radius: 16px; background: #fbe6d9; color: #1b2430; cursor: pointer; width: 100%"><span style="flex: none; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: center">1</span><span style="font-size: 17px; line-height: 1.35"><b style="font-weight: 800">New here?</b> <span style="color: #4a5563">Start here. One step at a time.</span></span></button></template>
@@ -722,7 +732,7 @@ class Component extends DCLogic {
     [0, 1, 2, 3].forEach((i) => { v['cbOpen_' + i] = this.state.cbEdit === i; v['cbT_' + i] = () => this.setState({ cbEdit: this.state.cbEdit === i ? null : i }); });
     [0, 1, 2, 3].forEach((i) => { v['balOpen_' + i] = this.state.balEdit === i; v['balT_' + i] = () => this.setState({ balEdit: this.state.balEdit === i ? null : i }); });
     const _d = new Date(); const _p = (n) => String(n).padStart(2, '0'); const _iso = (d) => d.getFullYear() + '-' + _p(d.getMonth() + 1) + '-' + _p(d.getDate());
-    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; align-items: stretch; background: linear-gradient(135deg, #fdf8f0, #fbeee2); border: 1px solid #f0d9c4; box-shadow: 0 2px 10px rgba(27,36,48,0.05); ' + (onPage ? '--slim: 1; gap: 14px; align-items: center; border-radius: 18px; padding: 10px 14px 10px 12px' : 'gap: 18px; border-radius: 22px; padding: 18px 24px 0 30px; margin: 0 0 8px'));
+    v.askRowSt = ((nav === 'news' || nav === 'help' || nav === 'coach' || nav === '__pg') ? 'display: none' : 'display: flex; align-items: stretch; background: linear-gradient(135deg, #fdf8f0, #fbeee2); border: 1px solid #f0d9c4; box-shadow: 0 2px 10px rgba(27,36,48,0.05); ' + (onPage ? '--slim: 1; gap: 14px; align-items: center; border-radius: 18px; padding: 10px 14px 10px 12px' : '--hero: 1; background: linear-gradient(180deg, rgba(13,27,46,0.1) 0%, rgba(13,27,46,0.38) 55%, rgba(13,27,46,0.85) 100%), url(\'./img/sunset.jpg\') center 72% / cover no-repeat, #0d1b2e; border: 0; box-shadow: 0 18px 40px rgba(13,27,46,0.22); gap: 18px; border-radius: 22px; padding: 34px 24px 18px 30px; margin: 0 0 8px'));
     v.leftColSt = 'flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; ' + (onPage ? 'gap: 6px' : 'gap: 18px; padding-bottom: 20px');
     v.photoColSt = onPage ? 'order: -1; flex: none; display: flex; align-items: center' : 'flex: 0 0 16%; max-width: 200px; position: relative; padding-top: 42px; padding-bottom: 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center';
     v.avWrapSt = 'position: relative; flex: none; border-radius: 50%; border: ' + (onPage ? '3px' : '4px') + ' solid #ffffff; box-shadow: 0 8px 22px rgba(27,36,48,0.18); width: ' + (onPage ? '58px; height: 58px' : '118px; height: 118px');
@@ -1044,6 +1054,54 @@ class Component extends DCLogic {
       });
       if (typeof document !== 'undefined') { try { document.body.style.overflow = FS ? 'hidden' : ''; } catch (e) {}
         if (!this._fsKey) { this._fsKey = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.state.fsTool) this.setState({ fsTool: null }); }); } }
+    }
+    /* Today tiles on Home (Dec 15). Real data, read once per visit:
+       - Atmos: the same free feed the old deal wall reads (economy deals for the next 30 days,
+         plus the business/first "premium_teasers" the calendar build flags as deal-priced).
+       - Staycation: today's Deal of the Day, the same pick the Staycation Deals Finder shows.
+       Atmos tiles open Scottie's Atmos Points Calendar; the staycation tile opens the Finder.
+       If a source can't load, that tile falls back to a plain promo for the same page. */
+    if (!this._todayInit && typeof window !== 'undefined' && typeof document !== 'undefined') {
+      this._todayInit = true;
+      const BASE = /\/v2/.test(location.pathname) ? '/' : 'https://memberstack-sandbox.hrt-app.pages.dev/';
+      const HID = new Date(Date.now() - 10 * 3600e3).toISOString().slice(0, 10);
+      fetch('https://hrt-calendar-pro.pages.dev/marketing_deals.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null)).then((f) => { if (f) this.setState({ todayFeed: f }); }).catch(() => {});
+      const add = (src, cb) => { const el = document.createElement('script'); el.src = src; el.onload = cb; document.head.appendChild(el); };
+      const kama = () => { try { const d = window.HRT_KAMA_TODAY && window.HRT_KAMA_TODAY(); if (d) this.setState({ todayKama: d }); } catch (e) {} };
+      if (window.HRT_KAMA_TODAY) kama(); else add(BASE + 'data/kamaaina-deals.js?d=' + HID, () => add(BASE + 'assets/kamaaina.js?d=' + HID, kama));
+    }
+    {
+      const HI = new Date(Date.now() - 10 * 3600e3).toISOString().slice(0, 10);
+      const day = Math.floor(Date.parse(HI + 'T12:00:00Z') / 864e5);
+      const PIC = { HND: 'tokyo', NRT: 'tokyo', TYO: 'tokyo', KIX: 'osaka', ITM: 'osaka', LAS: 'vegas', SEA: 'seattle', ANC: 'anchorage', JFK: 'nyc', EWR: 'nyc', LGA: 'nyc' };
+      const pic = (dest, url) => (/^https:\/\//.test(url || '') ? url : './img/' + (PIC[dest] || 'sunset') + '.jpg');
+      const fmt = (n) => Number(n).toLocaleString('en-US');
+      const f = this.state.todayFeed;
+      const econ = [];
+      ((f && f.economy) || []).forEach((d) => {
+        const ds = (d.dates || []).filter((t) => t && String(t.date) >= HI && t.miles > 0);
+        if (d && d.dest && ds.length) econ.push({ dest: d.dest, city: d.city || d.dest, image: d.image, n: ds.length, miles: Math.min(...ds.map((t) => t.miles)) });
+      });
+      econ.sort((a, b) => b.n - a.n || a.miles - b.miles);
+      const top = econ.slice(0, 5);
+      const prem = ((f && f.premium_teasers) || []).filter((t) => t && t.city && !t.locked);
+      const calCta = hasCal ? 'Open my Atmos calendar' : 'See the Atmos calendar';
+      const T = [];
+      if (top.length) { const e = top[day % top.length]; T.push({ img: pic(e.dest, e.image), kick: 'Atmos open seats', title: e.city + ' from ' + fmt(e.miles) + ' points', sub: e.n + (e.n === 1 ? ' deal date' : ' deal dates') + ' in the next 30 days', cta: calCta, go: v.goP_calendar }); }
+      else T.push({ img: './img/tokyo.jpg', kick: 'Atmos open seats', title: 'Find open award seats from Hawaii', sub: 'Every Atmos deal from HNL.', cta: calCta, go: v.goP_calendar });
+      if (prem.length) { const b = prem[(day + 1) % prem.length]; const first = /first/i.test(b.cabin || ''); const im = (econ.find((x) => x.dest === b.dest) || {}).image || b.image;
+        T.push({ img: pic(b.dest, im), kick: (first ? 'First' : 'Business') + ' class deal', title: b.city + ' in ' + (first ? 'first class' : 'business class'), sub: 'Deal-priced seats are open on Atmos right now.', cta: calCta, go: v.goP_calendar }); }
+      else if (top.length > 1) { const e = top[(day + 1) % top.length]; T.push({ img: pic(e.dest, e.image), kick: 'Atmos open seats', title: e.city + ' from ' + fmt(e.miles) + ' points', sub: e.n + (e.n === 1 ? ' deal date' : ' deal dates') + ' in the next 30 days', cta: calCta, go: v.goP_calendar }); }
+      else T.push({ img: './img/osaka.jpg', kick: 'Business class', title: 'Business class deals', sub: 'The best-priced business seats from HNL.', cta: calCta, go: v.goP_calendar });
+      const K = this.state.todayKama;
+      if (K && K.name) T.push({ img: pic('', K.image), kick: 'Staycation deal of the day', title: K.name, sub: [K.big, K.where].filter(Boolean).join(' · '), cta: 'See the deal', go: v.goP_stay });
+      else T.push({ img: './img/sunset.jpg', kick: 'Staycation deal of the day', title: 'Kamaʻaina staycations', sub: 'A new deal every morning.', cta: 'See the deal', go: v.goP_stay });
+      T.forEach((t, i) => {
+        const url = String(t.img).replace(/['"()\\]/g, '');
+        v['td_st_' + i] = "--tdtile: 1; position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 230px; border-radius: 16px; overflow: hidden; text-decoration: none; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.5) 42%, rgba(13,27,46,0.96) 100%), url('" + url + "') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18); transition: transform .15s ease, box-shadow .15s ease";
+        v['td_kick_' + i] = t.kick; v['td_title_' + i] = t.title; v['td_sub_' + i] = t.sub; v['td_cta_' + i] = t.cta; v['td_go_' + i] = t.go;
+      });
     }
     { const _pg = this.state.pg; v.showDisclose = _pg ? ['bilt'].includes(_pg) : ['deals', 'build', 'coach', 'atmos'].includes(this.state.nav); }
     this._lk = v;

@@ -904,5 +904,10 @@
   var onMq = function(){ renderHotels(); renderSoon(); };
   if(mq.addEventListener) mq.addEventListener("change", onMq); else if(mq.addListener) mq.addListener(onMq);
  }
- if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+ /* Headless use (Dec 15): the v2 home "Today" tiles load this file on a page without the
+    Staycation markup, just to ask for today's Deal of the Day. Same pick as the page shows. */
+ window.HRT_KAMA_TODAY = function(){ var d = pickDeal(); if(!d) return null; var h = headline(d);
+  return { name:d.b, offer:d.t, big:h.big, small:h.small || "", image:imgFor(d) || "", where:where(d), idx:DEALS.indexOf(d) }; };
+ function start(){ if(!document.getElementById("kHotels")) return; boot(); }
+ if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
