@@ -57,7 +57,7 @@
     { t: "Have Priority Pass?", p: "Two lounges take it: IASS in Terminal 2 and Premier Club in Terminal 1. Enroll through your card first.", cat: "pp", ids: ["iass", "premier"] },
     { t: "Flying to Japan?", p: "ANA and JAL both run lounges in Terminal 2. Business class on either gets you in, and ANA is the top rated lounge at HNL.", cat: "air", ids: ["ana", "sakura"] },
     { t: "Staying at Ko Olina or Lānaʻi?", p: "Two resort lounges sit inside Terminal 2 for hotel guests only. Ko Olina needs a reservation.", cat: "resort", ids: ["koolina", "fslanai"] },
-    { t: "What is coming?", p: "A bigger Delta Sky Club, Southwest's first ever lounge, and a new Alaska and Hawaiian lounge in Terminal 1.", cat: "soon", ids: ["deltanew", "southwest", "alaskahawaiian"] }
+    { t: "What lounges are coming?", p: "A bigger Delta Sky Club, Southwest's first ever lounge, and a new Alaska and Hawaiian lounge in Terminal 1.", cat: "soon", ids: ["deltanew", "southwest", "alaskahawaiian"] }
   ];
   var CATS = {
     pp: { label: "Priority Pass", c: "var(--c-pp)", icon: "pp" },
