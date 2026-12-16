@@ -1070,7 +1070,7 @@ class Component extends DCLogic {
         v['fsT_' + k] = (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ fsTool: FS === k ? null : k }); };
         if (FS === k && typeof v['tsec_' + k] === 'string') v['tsec_' + k] += '; position: fixed; inset: 0; z-index: 9999; margin: 0; padding: 22px 24px; display: block; max-width: none; width: auto; height: auto; border-radius: 0; overflow: auto; box-sizing: border-box; background: #ffffff';
       });
-      if (typeof document !== 'undefined') { try { document.body.style.overflow = FS ? 'hidden' : ''; } catch (e) {}
+      if (typeof document !== 'undefined') { try { document.body.style.overflow = FS ? 'hidden' : ''; if (this._setZoom) this._setZoom(); } catch (e) {}
         if (!this._fsKey) { this._fsKey = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.state.fsTool) this.setState({ fsTool: null }); }); } }
     }
     /* Today tiles on Home (Dec 15). Real data, read once per visit:
@@ -1176,6 +1176,15 @@ class Component extends DCLogic {
         document.head.appendChild(el);
       }
       check(0);
+    }
+    /* Size test (Dec 15): everything 7% smaller on /v2/. One number to change (UI_SCALE).
+       Add &size=full to the address to see the old size. */
+    if (!this._zoomInit && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
+      this._zoomInit = true;
+      const UI_SCALE = 0.93;
+      const setZoom = () => { try { document.documentElement.style.zoom = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool) ? '' : String(UI_SCALE); } catch (e) {} };
+      this._setZoom = setZoom;
+      setZoom(); window.addEventListener('hashchange', setZoom);
     }
     /* Browser Back button (Dec 15): every page or tool you open gets its own address, so Back
        returns to where you were. Changes that come from the address itself (Back, a pasted
