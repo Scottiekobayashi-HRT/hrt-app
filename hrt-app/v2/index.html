@@ -1120,6 +1120,31 @@ class Component extends DCLogic {
         this._histReady = true; if (this.state.fsTool) this.setState({ fsTool: null }); };
       window.addEventListener('hashchange', applyHash); setTimeout(applyHash, 0);
     }
+    /* Real calendar members (Dec 15): read the visitor's login from the HRT Sandbox Memberstack app
+       (same app and plans as the current dashboard). Someone with the calendar plan, or free calendar
+       access given by HRT (metaData.atmosComp), is shown the Pro + calendar view automatically, so the
+       Atmos tiles open their real calendar. Everyone else keeps the Design preview view. */
+    if (!this._msInit && typeof window !== 'undefined' && typeof document !== 'undefined' && /\/v2/.test(location.pathname)) {
+      this._msInit = true;
+      const CAL_PLANS = ['pln_atmos-calendar-irdd08f8', 'pln_all-access-xsc20cqf'];
+      const check = (tries) => {
+        const ms = window.$memberstackDom;
+        if (!ms) { if (tries < 40) setTimeout(() => check(tries + 1), 250); return; }
+        ms.getCurrentMember().then((r) => {
+          const m = r && r.data; if (!m) return;
+          const paid = (m.planConnections || []).some((c) => CAL_PLANS.indexOf(c.planId) > -1 && String(c.status || '').toUpperCase() !== 'CANCELED');
+          const comp = !!(m.metaData && m.metaData.atmosComp === true);
+          if (paid || comp) this.setState({ viewer: 'procal', realCal: true });
+        }).catch(() => {});
+      };
+      if (!window.$memberstackDom && !document.querySelector('script[data-memberstack-app]')) {
+        const el = document.createElement('script');
+        el.setAttribute('data-memberstack-app', 'app_cmuewst8t00cf0suub1ci3rah');
+        el.src = 'https://static.memberstack.com/scripts/v2/memberstack.js';
+        document.head.appendChild(el);
+      }
+      check(0);
+    }
     /* Browser Back button (Dec 15): every page or tool you open gets its own address, so Back
        returns to where you were. Changes that come from the address itself (Back, a pasted
        link) only update it in place, so they never add extra steps. */
