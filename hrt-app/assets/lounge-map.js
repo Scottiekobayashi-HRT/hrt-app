@@ -89,75 +89,106 @@
   function ic(n, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; }
   function catOf(l) { var t = l.tags || []; return l.soon ? "soon" : t.indexOf("priority-pass") > -1 ? "pp" : t.indexOf("resort-only") > -1 ? "resort" : "air"; }
 
-  /* ---------- the drawing: HNL level 2, drawn by HRT ----------
-     Same frame as the lounge x / y in app.js: makai (runways) at the top, mauka (roads) at the bottom,
-     Diamond Head to the left, ʻEwa to the right. Gate spots are approximate. */
+  /* ---------- the drawing: HNL level 2, traced from OpenStreetMap ----------
+     Building, jet bridge and gate outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL),
+     pulled Dec 15, 2026. Makai (runways) at the top, mauka (roads) at the bottom, Diamond Head to the left,
+     ʻEwa to the right, so it reads the way you face the ramp from inside the terminal.
+     Points are [lat, lon] stored as (lat - 21) * 1e5 and (lon + 158) * 1e5. Lounge spots are approximate. */
+  var OSM = {"gate":[["E8",32916,7989],["C8",32915,7386],["D1",33168,7864],["E10",32915,7970],["E9",32918,7957],["A20",33291,7570],["A14",33493,7605],["A15",33457,7598],["A16",33425,7593],["B5",33234,7533],["A17",33396,7588],["A19",33327,7576],["A18",33356,7581],["B4",33206,7526],["B1",33223,7580],["B2",33216,7564],["B3",33213,7551],["A13",33521,7616],["C1",33078,7683],["C3",32937,7657],["C4",32913,7629],["E4",32977,8001],["F2",33118,8200],["C2",33004,7670],["D2",33176,7820],["E5",32969,7958],["C5",32914,7595],["C6",32913,7523],["C7",32914,7448],["E7",32941,7955],["E6",32936,7992],["F1",33144,8132],["E1",33044,7972],["E2",33036,8012],["E3",33023,7968],["C9",32940,7365],["G1",33004,8302],["G2",32963,8297],["G3",32932,8307],["G4",32913,8337],["G5",32912,8409],["G6",32912,8480],["G7",32913,8536],["G8",32913,8578],["G9",32913,8601],["G10",32924,8621],["A3",33650,7582],["A8",33632,7519],["A6",33658,7528],["A5",33657,7533],["A1",33638,7662],["A2",33639,7658],["A4",33651,7576],["A7",33639,7521],["A9",33608,7519],["A12",33600,7573],["A10",33607,7523],["A11",33601,7567]],"jet":[[33512,7579,33515,7580,33525,7602,33522,7609],[33485,7576,33487,7577,33493,7605],[33451,7567,33454,7568,33457,7598],[33419,7564,33422,7565,33425,7593],[33388,7558,33390,7558,33396,7588],[33345,7553,33348,7553,33356,7581],[33313,7549,33316,7550,33327,7576],[33275,7551,33278,7552,33291,7570],[33226,7511,33234,7533],[33181,7512,33206,7526],[33199,7542,33213,7551],[33216,7564,33200,7581],[32945,7353,32934,7325,32932,7326,32925,7312,32922,7312],[32933,7354,32930,7349,32925,7331,32922,7332],[32930,7356,32922,7354,32921,7355],[32910,7375,32882,7368,32880,7369],[32907,7379,32897,7383,32896,7386],[32907,7447,32899,7444,32891,7464],[32899,7444,32882,7443,32881,7445],[32907,7520,32885,7521,32886,7523],[32907,7524,32894,7534,32894,7537],[32907,7593,32887,7593,32886,7595],[32907,7598,32898,7605,32898,7607],[32907,7627,32890,7634,32885,7640,32874,7644],[32910,7633,32904,7636,32898,7656,32900,7659],[32932,7660,32929,7669,32928,7684,32930,7686],[33001,7672,32998,7679,33008,7700,33010,7701],[33069,7683,33066,7691,33076,7710,33078,7711],[33073,7684,33075,7695,33077,7696],[33005,7672,33007,7681,33009,7682],[32938,7661,32941,7673,32944,7674],[32911,7635,32908,7647],[33176,7813,33178,7800,33193,7802],[33178,7800,33164,7804,33164,7807],[33178,7800,33173,7791,33155,7802,33150,7806,33150,7808],[33167,7862,33149,7862,33148,7864],[33168,7870,33172,7877,33171,7879,33161,7875,33160,7877],[33055,7972,33085,7959,33083,7957,33067,7957],[33024,7964,33025,7963,33019,7947,33016,7946],[32969,7954,32967,7937,32964,7935],[32944,7950,32935,7925,32932,7925],[32915,7954,32907,7951,32894,7940,32893,7941],[32907,7951,32904,7936,32893,7921,32890,7921],[32911,7968,32908,7969,32886,7967,32886,7969],[32911,7984,32901,8000,32903,8001],[32918,7993,32918,7996,32910,8002,32912,8004],[32937,7997,32936,8016,32938,8016],[32979,8004,32978,8009,32988,8025,32990,8025],[33038,8014,33040,8034,33042,8034],[33135,8149,33138,8129,33140,8129],[33125,8128,33126,8125,33138,8129,33126,8117,33113,8111,33112,8114],[33116,8196,33096,8193,33096,8196],[33013,8270,33016,8272,33016,8287,33012,8297],[33004,8279,33006,8281,33008,8296],[32953,8265,32956,8265,32964,8279,32963,8289],[32945,8273,32948,8273,32959,8290],[32910,8284,32912,8283,32925,8293,32928,8301],[32916,8303,32918,8300,32925,8305],[32885,8343,32902,8328,32907,8333],[32894,8347,32895,8343,32907,8338],[32888,8418,32888,8416,32902,8402,32907,8407],[32898,8419,32898,8416,32907,8411],[32888,8492,32888,8489,32910,8483],[33601,7567,33598,7567,33580,7545],[33608,7519,33603,7516,33606,7496,33611,7481],[33600,7573,33594,7570,33586,7590,33572,7583],[33607,7523,33599,7523,33590,7513],[33206,7608,33206,7604,33223,7580],[33638,7662,33658,7667,33666,7667],[33639,7658,33643,7658,33644,7652,33660,7652],[33650,7582,33656,7583,33663,7598,33685,7587],[33651,7576,33655,7577,33656,7571,33673,7570],[33657,7533,33665,7533,33672,7526,33696,7514],[33658,7528,33662,7529,33668,7512,33682,7504],[33658,7483,33646,7507,33637,7513,33636,7516]],"terminal":[["2",[33147,8102,33145,8119,33142,8118,33140,8129,33140,8132,33143,8133,33140,8154,33137,8153,33137,8149,33124,8147,33122,8156,33117,8156,33111,8168,33111,8189,33112,8193,33117,8194,33115,8204,33129,8206,33129,8202,33132,8203,33131,8209,33128,8209,33127,8216,33112,8213,33102,8279,33116,8282,33115,8288,33131,8288,33133,8274,33157,8279,33157,8281,33177,8284,33175,8293,33200,8297,33280,7768,33286,7769,33290,7744,33232,7734,33229,7755,33226,7754,33228,7740,33200,7735,33198,7743,33200,7743,33199,7753,33193,7778,33195,7778,33190,7820,33187,7819,33187,7815,33174,7813,33173,7822,33168,7821,33164,7827,33160,7842,33162,7859,33167,7860,33165,7870,33179,7872,33179,7868,33183,7869,33177,7903,33161,7900,33159,7902,33155,7928,33157,7927,33156,7937,33144,7943,33137,7987,33115,7984,33109,8022,33131,8026,33124,8070,33135,8080,33133,8090,33147,8102]],["E",[33074,7974,33073,7979,33064,7984,33061,8005,33068,8012,33068,8017,33135,8080,33133,8090,33050,8012,33047,8016,33043,8012,33042,8015,32913,7992,32910,7980,32911,7964,32920,7946,33049,7968,33049,7970,33054,7968,33056,7973,33157,7927,33156,7937,33074,7974]],["1",[33487,7670,33526,7676,33530,7652,33637,7670,33659,7520,33609,7511,33592,7625,33526,7613,33526,7610,33522,7609,33291,7570,33277,7568,33275,7578,33271,7578,33273,7567,33251,7564,33250,7573,33246,7573,33237,7562,33249,7551,33218,7515,33198,7534,33217,7557,33214,7577,33218,7578,33218,7580,33244,7586,33249,7585,33303,7595,33303,7607,33305,7612,33310,7613,33305,7652,33328,7656,33329,7649,33335,7650,33334,7654,33339,7655,33340,7651,33364,7655,33364,7659,33368,7660,33369,7656,33381,7658,33384,7659,33383,7665,33407,7669,33408,7663,33412,7663,33423,7665,33422,7669,33427,7669,33428,7666,33452,7670,33452,7674,33457,7675,33457,7671,33463,7672,33462,7679,33485,7683,33487,7670]],["EWA",[33133,7663,33131,7676,33135,7677,33133,7689,33127,7688,33126,7693,32931,7660,32907,7630,32907,7378,32935,7352,32978,7359,32976,7377,32980,7392,32983,7391,32986,7405,32972,7411,32959,7421,32952,7431,32946,7453,32947,7562,32953,7586,32962,7602,32974,7615,32995,7626,33135,7651,33133,7663]],["DH",[32941,8504,32934,8507,32936,8513,32927,8516,32919,8523,32919,8603,32930,8618,32925,8623,32913,8605,32913,8516,32911,8516,32910,8509,32910,8473,32907,8473,32907,8331,32929,8300,32964,8288,33044,8302,33041,8320,33044,8320,33040,8345,32994,8337,32985,8337,32972,8340,32960,8349,32951,8362,32947,8378,32947,8485,32950,8501,32941,8504]]],"garage":[["T1",[33387,7765,33370,7762,33371,7759,33339,7757,33321,7769,33313,7821,33310,7820,33309,7829,33312,7829,33311,7835,33320,7845,33353,7850,33352,7853,33361,7855,33361,7852,33374,7854,33387,7765]],["T2",[33354,7957,33356,7945,33300,7935,33299,7938,33292,7937,33291,7950,33297,7951,33287,8022,33286,8026,33279,8025,33277,8037,33284,8038,33273,8114,33266,8113,33264,8125,33271,8126,33271,8130,33327,8139,33328,8127,33334,8128,33346,8048,33343,8048,33347,8037,33359,7958,33354,7957]],["T1b",[33475,7681,33314,7654,33307,7709,33467,7736,33475,7681]]],"apron":[[32935,7352,32907,7378,32907,7630,32930,7660,33126,7693,33127,7688,33133,7689,33130,7707,33158,7719,33181,7747,33172,7822,33168,7821,33160,7837,33161,7860,33166,7861,33165,7870,33174,7872,33170,7898,33160,7897,33156,7909,33096,7902,33088,7955,33055,7970,32920,7945,32910,7968,32912,7993,33043,8013,33047,8017,33050,8013,33054,8017,33053,8027,33078,8049,33072,8093,33124,8107,33123,8117,33136,8122,33132,8148,33123,8147,33122,8156,33117,8155,33110,8174,33112,8194,33116,8194,33114,8213,33107,8220,33098,8279,33115,8282,33066,8302,32964,8288,32929,8300,32907,8331,32911,8606,32939,8646,32936,8652,33139,8938,33081,8984,32822,8618,32819,7253,32883,7256,32903,7274,32950,7334,32953,7355,32935,7352],[33097,7191,33247,7216,33235,7298,33273,7304,33277,7273,33379,7288,33382,7298,33376,7308,33365,7411,33423,7419,33430,7415,33449,7282,33531,7304,33524,7349,33546,7353,33603,7328,33713,7347,33755,7368,33788,7397,33806,7425,33823,7488,33793,7697,33785,7700,33733,7691,33638,7670,33660,7519,33609,7510,33592,7624,33526,7613,33526,7609,33260,7564,33218,7514,33198,7533,33217,7556,33214,7580,33226,7582,33217,7645,33172,7631,33148,7630,33150,7620,33134,7600,33122,7483,33099,7479,33092,7445,33074,7437,33084,7420,33041,7389,32929,7268,32880,7227,32867,7221,32846,7253,32819,7253,32795,7225,32795,7086,32805,7055,32806,7024,32914,7025,32914,7066,32944,7084,32990,7133,33103,7152,33097,7191]]};
+  /* Where each lounge sits, same [lat, lon] units */
+  var REAL = { ana: [32925, 7612], united: [32944, 8318], delta: [33152, 8140], deltanew: [33126, 8205], fslanai: [33182, 7842],
+    plumeria: [33480, 7640], premier: [33362, 7590], alaskahawaiian: [33572, 7642], qantas: [33062, 7990], sakura: [33150, 7968],
+    admirals: [33168, 7996], iass: [33130, 7948], korean: [33112, 7938], southwest: [33192, 7962], koolina: [33098, 8008] };
+  function P(v, u) { return [(8740 - u) * 1.0241, (v - 32840) * 1.1]; }
   function drawing() {
-    function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-    function gate(from, at, n) {
-      return '<line x1="' + from[0].toFixed(1) + '" y1="' + from[1].toFixed(1) + '" x2="' + at[0].toFixed(1) + '" y2="' + at[1].toFixed(1) + '" stroke="var(--bldg-edge)" stroke-width="8" stroke-linecap="round"/>' +
-        '<circle cx="' + at[0].toFixed(1) + '" cy="' + at[1].toFixed(1) + '" r="15" fill="var(--bldg)" stroke="var(--gate)" stroke-width="2.5"/>' +
-        '<text x="' + at[0].toFixed(1) + '" y="' + (at[1] + 4.5).toFixed(1) + '" font-size="12" font-weight="700" fill="var(--maplabel)" text-anchor="middle">' + n + '</text>';
-    }
-    function along(a, b, names, ts, off) {
-      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, out = "";
-      names.forEach(function (n, i) {
-        var p = lerp(a, b, ts[Math.floor(i / 2)]), s = i % 2 ? -1 : 1;
-        out += gate([p[0] + nx * 38 * s, p[1] + ny * 38 * s], [p[0] + nx * off * s, p[1] + ny * off * s], n);
-      });
-      return out;
-    }
-    var g = along([250, 170], [470, 430], ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10"], [.02, .2, .4, .6, .8], 66) +
-      along([1420, 110], [1110, 440], ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"], [.02, .2, .4, .6, .8], 66);
-    [["E1", 240], ["E2", 290], ["E3", 340]].forEach(function (e) { g += gate([742, e[1]], [712, e[1]], e[0]); });
-    [["E4", 775], ["E5", 825], ["E6", 875], ["E7", 925]].forEach(function (e) { g += gate([e[1], 197], [e[1], 166], e[0]); });
-    [["E8A", 232], ["E8B", 272], ["E9", 312], ["E10", 352]].forEach(function (e) { g += gate([943, e[1]], [977, e[1]], e[0]); });
-    g += gate([500, 392], [488, 350], "F2") + gate([560, 512], [548, 550], "F1") + gate([1065, 402], [1050, 360], "D1") + gate([1112, 410], [1112, 368], "D2");
-    [1270, 1309, 1348, 1387, 1426, 1465, 1504, 1543].forEach(function (x, i) { g += gate([x, 587], [x, 556], "A" + (13 + i)); });
-    [770, 810, 850, 890, 930, 960].forEach(function (y, i) { g += gate([1294, y], [1262, y], "A" + (12 - i * 2)) + gate([1366, y], [1398, y], "A" + (11 - i * 2)); });
-    g += gate([1514, 478], [1482, 478], "B4") + gate([1514, 520], [1482, 520], "B5") + gate([1576, 478], [1590, 452], "B1") + gate([1576, 520], [1594, 520], "B2") + gate([1545, 448], [1545, 420], "B3");
+    function pts(f) { var o = []; for (var i = 0; i < f.length; i += 2) o.push(P(f[i], f[i + 1])); return o; }
+    function d(p, close) { return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + (close ? "Z" : ""); }
+    function segDist(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+      return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+    var bld = OSM.terminal.map(function (t) { return pts(t[1]); });
+    function toBld(p) { var m = 1e9; bld.forEach(function (r) { for (var i = 0; i < r.length - 1; i++) m = Math.min(m, segDist(p, r[i], r[i + 1])); }); return m; }
     var T = 'font-family="DM Sans, Arial, sans-serif" fill="var(--maplabel)" text-anchor="middle"';
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
-      '<rect width="' + W + '" height="' + H + '" fill="var(--apron)"/>' +
-      '<path d="M0 26 H1600" stroke="var(--taxi)" stroke-width="5" stroke-dasharray="26 18"/>' +
-      '<text x="60" y="64" ' + T + ' text-anchor="start" font-size="13" font-weight="700" letter-spacing="2">▲ MAKAI · RUNWAYS</text>' +
-      '<text x="60" y="985" ' + T + ' text-anchor="start" font-size="13" font-weight="700" letter-spacing="2">▼ MAUKA · NIMITZ HWY</text>' +
-      '<text x="800" y="985" ' + T + ' font-size="13" font-weight="700" letter-spacing="2">◀ DIAMOND HEAD          ʻEWA ▶</text>' +
-      '<g fill="none" stroke="var(--road)" stroke-linecap="round" stroke-linejoin="round"><path d="M60 640 L300 612 Q790 560 1180 600 Q1440 760 1460 980" stroke-width="34"/><path d="M300 612 L330 980" stroke-width="22"/></g>' +
-      '<g fill="var(--road)"><rect x="560" y="640" width="190" height="110" rx="14"/><rect x="820" y="640" width="190" height="110" rx="14"/></g>' +
-      '<g fill="none" stroke="var(--bldg-edge)" stroke-linecap="round" stroke-linejoin="round"><path d="M470 430 L250 170" stroke-width="86"/><path d="M1110 440 L1420 110" stroke-width="86"/><path d="M440 455 Q790 385 1150 445" stroke-width="146"/><path d="M1330 690 L1330 960" stroke-width="86"/><path d="M1545 600 L1545 450" stroke-width="80"/></g>' +
-      '<rect x="735" y="190" width="215" height="200" rx="40" fill="var(--bldg-edge)"/><rect x="1235" y="580" width="335" height="125" rx="46" fill="var(--bldg-edge)"/><rect x="70" y="672" width="170" height="78" rx="22" fill="var(--bldg-edge)"/>' +
-      '<g fill="none" stroke="var(--bldg)" stroke-linecap="round" stroke-linejoin="round"><path d="M470 430 L250 170" stroke-width="72"/><path d="M1110 440 L1420 110" stroke-width="72"/><path d="M440 455 Q790 385 1150 445" stroke-width="132"/><path d="M1330 690 L1330 960" stroke-width="72"/><path d="M1545 600 L1545 450" stroke-width="66"/></g>' +
-      '<rect x="742" y="197" width="201" height="186" rx="34" fill="var(--bldg)"/><rect x="1242" y="587" width="321" height="111" rx="40" fill="var(--bldg)"/><rect x="77" y="679" width="156" height="64" rx="18" fill="var(--bldg)"/>' +
-      '<g fill="var(--garden)"><ellipse cx="640" cy="414" rx="40" ry="20"/><ellipse cx="760" cy="402" rx="34" ry="17"/><ellipse cx="920" cy="414" rx="40" ry="20"/></g>' +
-      '<path d="M1160 470 Q1215 520 1250 600" fill="none" stroke="var(--gate)" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/>' +
-      '<g font-family="DM Sans, Arial, sans-serif">' + g + '</g>' +
-      '<g ' + T + ' font-weight="800" letter-spacing="2">' +
-      '<text x="205" y="104" font-size="19">DIAMOND HEAD CONCOURSE</text><text x="205" y="128" font-size="14" font-weight="600" letter-spacing="1">Gates G1 to G10</text>' +
-      '<text x="1340" y="62" font-size="19">ʻEWA CONCOURSE</text><text x="1340" y="86" font-size="14" font-weight="600" letter-spacing="1">Gates C1 to C9</text>' +
-      '<text x="842" y="274" font-size="16">CONCOURSE E</text><text x="842" y="296" font-size="13" font-weight="600" letter-spacing="1">Gates E1 to E10</text>' +
-      '<text x="790" y="500" font-size="17">TERMINAL 2</text><text x="790" y="440" font-size="12" font-weight="700" letter-spacing="1.5" fill="var(--c-resort)">GARDEN COURT · CULTURAL GARDENS</text>' +
-      '<text x="790" y="590" font-size="13" font-weight="600" letter-spacing="1">Lobbies 4 to 8 · check-in and baggage claim below</text>' +
-      '<text x="1402" y="652" font-size="17">TERMINAL 1</text><text x="1402" y="676" font-size="12" font-weight="600" letter-spacing="1">Gates A13 to A20</text>' +
-      '<text x="1212" y="840" font-size="13" text-anchor="end">MAUKA CONCOURSE</text><text x="1212" y="860" font-size="12" font-weight="600" letter-spacing="1" text-anchor="end">Gates A1 to A12</text>' +
-      '<text x="1470" y="420" font-size="13" text-anchor="end">CONCOURSE B</text>' +
-      '<text x="155" y="716" font-size="13">TERMINAL 3</text><text x="155" y="772" font-size="12" font-weight="600" letter-spacing="1">Mokulele · Gate H1 · shuttle only</text>' +
-      '<text x="655" y="702" font-size="12" font-weight="600" letter-spacing="1">Parking</text><text x="915" y="702" font-size="12" font-weight="600" letter-spacing="1">Parking</text>' +
-      '<text x="1150" y="560" font-size="12" font-weight="600" letter-spacing="1" transform="rotate(58 1150 560)">Walk to T1 · 5 to 15 min</text>' +
-      '</g></svg>';
+    var H_ = ' stroke="var(--halo)" stroke-width="4" paint-order="stroke" stroke-linejoin="round"';
+    var PLANE = "M0-50C4-50 6-44 6-36L6-8 46 10 46 17 6 8 5 34 18 44 18 49 0 45-18 49-18 44-5 34-6 8-46 17-46 10-6-8-6-36C-6-44-4-50 0-50Z";
+    var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+      '<rect width="' + W + '" height="' + H + '" fill="var(--land)"/>';
+    /* ramp (apron) */
+    out += '<g fill="var(--ramp)">' + OSM.apron.map(function (a) { return '<path d="' + d(pts(a), 1) + '"/>'; }).join("") + '</g>';
+    out += '<path d="M0 10H1600" stroke="var(--taxi)" stroke-width="3" fill="none"/><path d="M0 22H1600" stroke="var(--taxi)" stroke-width="1.5" stroke-dasharray="14 10" fill="none"/>';
+    /* curbside road and the walkway to Terminal 1 */
+    var road = [[33222, 8330], [33306, 7770], [33302, 7720], [33320, 7700], [33500, 7700], [33560, 7695]].map(function (q) { return P(q[0], q[1]); });
+    out += '<path d="' + d(road) + '" fill="none" stroke="var(--road)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + d(road) + '" fill="none" stroke="var(--lane)" stroke-width="1.5" stroke-dasharray="12 10"/>';
+    /* cultural gardens: green shows through the gap between the lobby and Concourse E */
+    var gd = [[33070, 7976], [33152, 7936], [33138, 8082], [33066, 8016]].map(function (q) { return P(q[0], q[1]); });
+    out += '<path d="' + d(gd, 1) + '" fill="var(--garden)"/>';
+    var trees = "";
+    [[33088, 7990], [33100, 8012], [33112, 7972], [33120, 8040], [33132, 7998], [33094, 8030], [33140, 7958], [33126, 8060], [33108, 7990]].forEach(function (q) {
+      var p = P(q[0], q[1]); trees += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="6.5"/>'; });
+    out += '<g fill="var(--tree)">' + trees + '</g>';
+    /* garages */
+    var gar = OSM.garage.map(function (g) { return pts(g[1]); });
+    out += '<g fill="var(--shade)" transform="translate(4 6)">' + gar.map(function (r) { return '<path d="' + d(r, 1) + '"/>'; }).join("") + '</g>' +
+      '<g fill="var(--garage)" stroke="var(--roof-edge)" stroke-width="1.5">' + gar.map(function (r) { return '<path d="' + d(r, 1) + '"/>'; }).join("") + '</g>';
+    /* jet bridges, stand lines and parked planes */
+    var lines = "", bridges = "", planes = "", placed = [];
+    OSM.jet.forEach(function (j, i) {
+      var p = pts(j), a = p[0], b = p[p.length - 1], ac = toBld(a) > toBld(b) ? a : b, te = ac === a ? b : a;
+      var dx = ac[0] - te[0], dy = ac[1] - te[1], l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      bridges += '<path d="' + d(p) + '"/>';
+      lines += '<path d="M' + ac[0].toFixed(1) + ' ' + ac[1].toFixed(1) + 'l' + (dx * 56).toFixed(1) + ' ' + (dy * 56).toFixed(1) + '"/>';
+      var big = ac[1] < 130, L = big ? 60 : 44, c = [ac[0] + dx * L * 0.42, ac[1] + dy * L * 0.42];
+      if ((i * 7) % 10 < 3 || placed.some(function (q) { return Math.hypot(q[0] - c[0], q[1] - c[1]) < L * 0.85; })) return;
+      placed.push(c);
+      var ang = Math.atan2(dy, dx) * 180 / Math.PI - 90;
+      planes += '<g transform="translate(' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ') rotate(' + ang.toFixed(1) + ') scale(' + (L / 100).toFixed(2) + ')"><path d="' + PLANE + '"/></g>';
+    });
+    out += '<g fill="none" stroke="var(--taxi)" stroke-width="1.5" opacity=".5">' + lines + '</g>';
+    out += '<g fill="var(--shade)" transform="translate(5 7)">' + planes + '</g><g fill="var(--plane)" stroke="var(--plane-edge)" stroke-width="2.5">' + planes + '</g>';
+    /* terminal buildings with a soft drop shadow */
+    out += '<g fill="var(--shade)" transform="translate(5 8)">' + bld.map(function (r) { return '<path d="' + d(r, 1) + '"/>'; }).join("") + '</g>';
+    out += '<g fill="none" stroke="var(--bridge-edge)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">' + bridges + '</g>' +
+      '<g fill="none" stroke="var(--bridge)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + bridges + '</g>';
+    out += '<g fill="var(--bldg)" stroke="var(--roof-edge)" stroke-width="2" stroke-linejoin="round">' + bld.map(function (r) { return '<path d="' + d(r, 1) + '"/>'; }).join("") + '</g>';
+    /* gate tags sit on the building edge */
+    var g = "";
+    OSM.gate.forEach(function (q) { var p = P(q[1], q[2]);
+      g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="10.5" fill="var(--bldg)" stroke="var(--gate)" stroke-width="2"/>' +
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 3.6).toFixed(1) + '" font-size="9.5" font-weight="800" fill="var(--maplabel)" text-anchor="middle">' + q[0] + '</text>'; });
+    out += '<g font-family="DM Sans, Arial, sans-serif">' + g + '</g>';
+    function lab(v, u, s, size, extra) { var p = P(v, u); return '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" font-size="' + size + '"' + (extra || "") + '>' + s + '</text>'; }
+    var t2 = P(33236, 8030), t2a = Math.atan2((33290 - 33200) * 1.1, (8297 - 7744) * 1.0241) * 180 / Math.PI;
+    out += '<g ' + T + ' font-weight="800" letter-spacing="1.6"' + H_ + '>' +
+      lab(32930, 8455, "DIAMOND HEAD CONCOURSE", 14) + lab(32944, 8455, "Gates G1 to G10", 11, ' font-weight="600" letter-spacing=".5"') +
+      lab(32930, 7505, "ʻEWA CONCOURSE", 14) + lab(32944, 7505, "Gates C1 to C9", 11, ' font-weight="600" letter-spacing=".5"') +
+      lab(32992, 8030, "CONCOURSE E", 12, ' text-anchor="end"') +
+      '<text x="' + t2[0].toFixed(1) + '" y="' + t2[1].toFixed(1) + '" font-size="17" transform="rotate(' + t2a.toFixed(1) + ' ' + t2[0].toFixed(1) + ' ' + t2[1].toFixed(1) + ')">TERMINAL 2</text>' +
+      lab(33560, 7728, "TERMINAL 1", 15, ' text-anchor="end"') + lab(33575, 7728, "Gates A1 to A20 · B1 to B5", 10.5, ' font-weight="600" letter-spacing=".5" text-anchor="end"') +
+      lab(33116, 8030, "CULTURAL GARDENS", 9.5, ' fill="var(--c-resort)"') +
+      lab(33320, 8040, "P  Terminal 2 parking", 11, ' font-weight="700" letter-spacing=".5"') +
+      lab(33352, 7805, "P  Terminal 1 parking", 11, ' font-weight="700" letter-spacing=".5"') +
+      lab(33250, 8250, "Curbside · Lobbies 4 to 8 · check-in and bags below", 10.5, ' font-weight="600" letter-spacing=".3" text-anchor="start" transform="rotate(' + t2a.toFixed(1) + ' ' + P(33250, 8250).join(" ") + ')"') +
+      '</g>' +
+      '<g ' + T + ' text-anchor="start" font-size="12" font-weight="700" letter-spacing="2"' + H_ + '>' +
+      '<text x="16" y="46">▲ MAKAI · RUNWAYS</text><text x="16" y="988">▼ MAUKA · NIMITZ HWY</text>' +
+      '<text x="16" y="372" letter-spacing=".5" font-weight="600">◀ Terminal 3 · Mokulele · shuttle only</text>' +
+      '<text x="800" y="988" text-anchor="middle">◀ DIAMOND HEAD          ʻEWA ▶</text></g>';
+    return out + '</svg>';
   }
 
   var CSS = [
     ':host{all:initial;display:block;width:100%;contain:layout;',
     ' --bg:#eef2f6;--surface:#fff;--surface2:#f7f9fb;--text:#1b2430;--muted:#5c6b7d;--line:#e4eaf0;',
     ' --navy:#1b2430;--navy2:#141b24;--coral:#d97040;--coral-ink:#b5552a;--ok:#1f7a55;',
-    ' --apron:#e2eaf1;--bldg:#fff;--bldg-edge:#c2cfdb;--garden:#cde6d5;--road:#d2dce6;--maplabel:#5f7084;--gate:#8a9aab;--taxi:#e9d9a6;',
+    ' --apron:#e2eaf1;--bldg:#fff;--bldg-edge:#c2cfdb;--garden:#cfe3c8;--road:#cdd6df;--maplabel:#4f6074;--gate:#8a9aab;--taxi:#e2c35a;',
+    ' --land:#e7ebe3;--ramp:#d9e0e7;--roof-edge:#b7c4d1;--shade:rgba(27,45,70,.16);--tree:#8fbf86;--lane:#fff;--garage:#eef1f4;--bridge:#f4f6f8;--bridge-edge:#9fb0c1;--plane:#fff;--plane-edge:#aab7c4;--halo:rgba(255,255,255,.88);',
     ' --c-pp:#d97040;--c-air:#2f6f9f;--c-resort:#1f7a55;--c-soon:#a86f0c;',
     ' --shadow:0 1px 2px rgba(16,32,54,.06),0 8px 24px rgba(16,32,54,.06);',
     ' --d:"sofia-pro","Montserrat","DM Sans",Arial,sans-serif;--u:"DM Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;',
     ' font-family:var(--u);font-size:14px;line-height:1.5;color:var(--text);-webkit-font-smoothing:antialiased}',
     ':host(.dark){--bg:#0a121c;--surface:#111f2e;--surface2:#0d1a27;--text:#e9eff6;--muted:#93a5b8;--line:#213347;--ok:#3fce7f;',
-    ' --apron:#0f1d2c;--bldg:#1b2f46;--bldg-edge:#2d4867;--garden:#1b3a32;--road:#16283a;--maplabel:#8ba1b7;--gate:#6d849c;--taxi:#3a3520;',
+    ' --apron:#0f1d2c;--bldg:#1b2f46;--bldg-edge:#2d4867;--garden:#1b3a32;--road:#1a2c3f;--maplabel:#9fb3c8;--gate:#6d849c;--taxi:#6a5a24;',
+    ' --land:#0c1823;--ramp:#13212f;--roof-edge:#33506f;--shade:rgba(0,0,0,.35);--tree:#2a5a3e;--lane:#40566d;--garage:#172a3d;--bridge:#2a4058;--bridge-edge:#0b1622;--plane:#c9d4df;--plane-edge:#0b1622;--halo:rgba(12,24,35,.85);',
     ' --c-pp:#e8824c;--c-air:#6fa9d8;--c-resort:#38b878;--c-soon:#e9b44a;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}',
     ':host(.full){position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100%!important;margin:0!important;contain:none}',
     '[hidden]{display:none!important}*{box-sizing:border-box}button{font:inherit;color:inherit;cursor:pointer;letter-spacing:normal;text-transform:none}a{color:inherit;text-decoration:none}',
@@ -197,7 +228,7 @@
     '.top{display:flex;align-items:center;gap:12px;padding:12px 14px 10px;flex:none;flex-wrap:wrap;border-bottom:1px solid var(--line)}',
     ':host(.full) .top{padding-top:calc(12px + env(safe-area-inset-top,0px))}',
     '.ttl{display:flex;flex-direction:column;line-height:1.1}.ttl b{font-family:var(--d);font-weight:800;font-size:18px}.ttl span{font-size:12px;color:var(--muted);margin-top:3px}',
-    '.chips{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;max-width:100%}.chips::-webkit-scrollbar{display:none}',
+    '.chips{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;scrollbar-width:none;max-width:100%}.chips::-webkit-scrollbar{display:none}',
     '.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:36px}',
     '.chip{flex-shrink:0}.achips{display:flex;align-items:center;gap:6px;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-top:2px}.achips::-webkit-scrollbar{display:none}',
     '.achips-l{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;margin-right:2px}.chip.acc{border-style:dashed;min-height:32px;padding:5px 11px}.chip.acc[aria-pressed=true]{border-style:solid}',
@@ -307,7 +338,7 @@
     var SITE = opts.site || "";
     var L = (opts.lounges || []).map(function (l) {
       return { id: l.id, name: l.name, op: l.op, t: l.t, gate: l.gate, r: l.r, url: l.url, access: l.access || [], blurb: l.blurb, note: l.note,
-        cat: catOf(l), short: SHORT[l.id], px: l.x / 100 * W, py: l.y / 100 * H, p: l.soon ? 3 : (PRI[l.id] || 1) };
+        cat: catOf(l), short: SHORT[l.id], px: REAL[l.id] ? P(REAL[l.id][0], REAL[l.id][1])[0] : l.x / 100 * W, py: REAL[l.id] ? P(REAL[l.id][0], REAL[l.id][1])[1] : l.y / 100 * H, p: l.soon ? 3 : (PRI[l.id] || 1) };
     });
     var byId = {}; L.forEach(function (l) { byId[l.id] = l; });
     var topR = Math.max.apply(null, L.map(function (l) { return l.r || 0; }));
@@ -346,7 +377,7 @@
             '<div class="card" role="dialog" aria-live="polite"></div><div class="list" aria-label="All lounges"></div><div class="pick" aria-label="What gets you in"></div>' +
           '</div>' +
           '<nav class="tabs" aria-label="Quick find"></nav>' +
-          '<div class="foot"><span>HRT drawing of HNL level 2. Gate spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button></div>' +
+          '<div class="foot"><span>HNL level 2, traced from OpenStreetMap (© OpenStreetMap contributors). Lounge spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button></div>' +
         '</div></div></div>' +
         '<section class="guides-sec"><h2>Which lounge <span>can I get into?</span></h2><div class="guides"></div></section>' +
       '</div>';
