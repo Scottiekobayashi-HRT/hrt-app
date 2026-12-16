@@ -1164,7 +1164,7 @@ class Component extends DCLogic {
       else T.push({ img: './img/vegas.jpg', kick: 'Atmos economy · Mainland', title: 'Mainland deals from HNL', sub: 'Every open economy seat, day by day.', cta: calCta, go: v.goP_calendar });
       if (prem.length) { const b = prem[day % prem.length]; const im = (econ.find((x) => x.dest === b.dest) || {}).image || b.image;
         T.push({ img: pic(b.dest, im), kick: 'Atmos business · Mainland', title: b.city + ' in business class', sub: 'Deal-priced business seats are open right now.', cta: calCta, go: v.goP_calendar }); }
-      else T.push({ img: './img/seattle.jpg', kick: 'Atmos business · Mainland', title: 'Business class to the Mainland', sub: 'See which days business seats open up from HNL.', cta: calCta, go: v.goP_calendar });
+      else T.push({ img: main.length > 1 ? pic(main[(day + 1) % main.length].dest, main[(day + 1) % main.length].image) : './img/sunset.jpg', kick: 'Atmos business · Mainland', title: 'Business class to the Mainland', sub: 'See which days business seats open up from HNL.', cta: calCta, go: v.goP_calendar });
       if (intl.length) T.push(econTile(intl[day % intl.length], 'Atmos economy · International'));
       else T.push({ img: './img/tokyo.jpg', kick: 'Atmos economy · International', title: 'Japan and beyond from HNL', sub: 'Every open economy seat, day by day.', cta: calCta, go: v.goP_calendar });
       T.forEach((t, i) => {
