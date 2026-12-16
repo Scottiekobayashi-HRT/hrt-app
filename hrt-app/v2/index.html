@@ -929,7 +929,7 @@ class Component extends DCLogic {
           if (k === 'redeem' && i === 5) { st.rtb = true; } if (k === 'redeem' && i === 6) { st.pg = 'howredeem'; }
           if (k === 'cards') { st.pg = ['wallet', 'points', 'alerts', 'credits'][i]; }
           if (k === 'build' && i === 2) { st.nav = 'atmos'; st.sub = 1; st.open = { atmos: true }; }
-          if (k === 'atmos' && i === 0) { st.pg = 'calendar'; } /* Dec 16: one calendar page, not two */
+          if (k === 'atmos' && i === 0 && !hasCal) { st.pg = 'calendar'; } /* Dec 16: one landing page for people without the calendar; calendar members stay on their live calendar */
           this.setState(st);
         };
       });
@@ -959,6 +959,8 @@ class Component extends DCLogic {
     v.pg_live = !!_lv; v.liveLounge = this.state.pg === 'lounges'; v.livePlain = !!_lv && this.state.pg !== 'lounges'; v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
 
     PAGES.forEach((k) => { v['pg_' + k] = this.state.pg === k; v['goP_' + k] = (e) => { if (e && e.preventDefault) e.preventDefault(); const st = { pg: k, shown: null, addOpen: false, wAdd: false, wEdit: null, wRm: null, wSw: false, balMsg: '' }; if (PHOME[k] !== undefined) { st.nav = 'cards'; st.sub = PHOME[k]; st.open = { cards: true }; } jump(st); }; });
+    /* Dec 16: calendar members always land on their live calendar (Atmos > Calendar), never the sales page. */
+    if (hasCal && v.sb_atmos_0) v.goP_calendar = v.sb_atmos_0;
     [0, 1, 2, 3].forEach((i) => { v['wManage_' + i] = (e) => { if (e && e.preventDefault) e.preventDefault(); jump({ pg: 'wallet', nav: 'cards', sub: 0, open: { cards: true }, wEdit: i, wRm: null, wAdd: false, shown: null }); }; });
     v.goPro = v.goP_pro; v.goCal = v.goP_calendar; v.goWf = v.goP_wayfinder; v.goWallet = v.goP_wallet; v.goChat = v.goP_chat;
     const PGLBL = { lounges: 'HNL Lounge Map', resy: 'Resy Hawaii Map', transfers: 'Transfer Partners', stay: 'Staycation Deals', communities: 'Atmos Communities', picks: 'Community Picks', wallet: 'My Cards', points: 'My points & miles', alerts: 'My renewal fee alerts', credits: 'My credits/perks', calendar: "Scottie's Atmos Points Calendar", wayfinder: 'Let Scottie find your flights', whichcard: 'Which card should I use?', cte: 'Choose to Earn', route: 'Redemption guide by route', airlines: 'Which airlines can my points reach?', howredeem: 'How redeeming works', bilt: 'Bilt', chat: 'Ask Scottie AI', pro: 'What Pro includes' };
