@@ -201,7 +201,9 @@
     '.side{display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;height:min(80vh,760px);min-height:540px;box-shadow:var(--shadow)}',
     ':host(.wide) .side{display:flex}:host(.full) .side{display:none}',
     '.sh{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}',
-    '.sh>b{font-family:var(--d);font-weight:800;font-size:16px}',
+    '.sh>b,.shr>b{font-family:var(--d);font-weight:800;font-size:16px}.shr{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+    '.hideside{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:4px;min-height:32px}.hideside svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
+    ':host(.wide.nolist) .lay{grid-template-columns:minmax(0,1fr)}:host(.wide.nolist) .side{display:none}.foot .showside{display:none}:host(.wide.nolist) .foot .showside{display:flex}',
     '.sl{flex:1;overflow-y:auto;padding:4px 8px 12px}',
     '.lh{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 4px;font-size:12.5px;color:var(--muted)}.lh b{color:var(--text);font-size:13px}',
     '.havebtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1.5px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 12px;text-align:left;min-height:48px}',
@@ -358,7 +360,7 @@
     var root = host.attachShadow({ mode: "open" });
     root.innerHTML = '<style>' + CSS + '</style>' +
       '<div class="root"><div class="lay">' +
-        '<aside class="side" aria-label="Lounges"><div class="sh"><b>What gets you in?</b>' +
+        '<aside class="side" aria-label="Lounges"><div class="sh"><div class="shr"><b>What gets you in?</b><button type="button" class="hideside" data-a="hideside" aria-label="Hide the lounge list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hide list</button></div>' +
           '<button type="button" class="havebtn" data-a="pick"><span><b>Pick your cards and status</b><span class="hs">See which lounges open for you</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
           '<div class="sl"><div class="lh"><b class="scnt"></b><span class="ssort"></span></div><div class="slist"></div></div></aside>' +
         '<div class="mapcol"><div class="w" role="region" aria-label="HNL Lounge Map">' +
@@ -377,7 +379,7 @@
             '<div class="card" role="dialog" aria-live="polite"></div><div class="list" aria-label="All lounges"></div><div class="pick" aria-label="What gets you in"></div>' +
           '</div>' +
           '<nav class="tabs" aria-label="Quick find"></nav>' +
-          '<div class="foot"><span>HNL level 2, traced from OpenStreetMap (© OpenStreetMap contributors). Lounge spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button></div>' +
+          '<div class="foot"><span>HNL level 2, traced from OpenStreetMap (© OpenStreetMap contributors). Lounge spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button><button type="button" class="showside" data-a="showside">' + LIST_IC + 'Show lounge list</button></div>' +
         '</div></div></div>' +
         '<section class="guides-sec"><h2>Which lounge <span>can I get into?</span></h2><div class="guides"></div></section>' +
       '</div>';
@@ -701,6 +703,8 @@
       fit: function () { select(null); setFilter("all"); animateTo(homeView(), 350); },
       full: function () { setFull(!full); },
       list: function () { openList(); },
+      hideside: function () { host.classList.add("nolist"); try { localStorage.setItem("hrtLoungeListHidden", "1"); } catch (_) {} },
+      showside: function () { host.classList.remove("nolist"); try { localStorage.removeItem("hrtLoungeListHidden"); } catch (_) {} },
       closelist: function () { closeList(); },
       pick: function () { goFull(openPick); },
       closepick: function () { closePick(); },
@@ -728,6 +732,7 @@
       new ResizeObserver(function () { sizeClasses(); }).observe(host);
       new ResizeObserver(function () { var z = size(); if (!z.w) return; resetMeasures(); if (Math.abs(z.w - lastW) > 40 && !selected) { lastW = z.w; view = homeView(); } else fitView(); apply(); }).observe(map);
     } else window.addEventListener("resize", init);
+    try { if (localStorage.getItem("hrtLoungeListHidden")) host.classList.add("nolist"); } catch (_) {}
     updateMine(); init();
 
     return {
