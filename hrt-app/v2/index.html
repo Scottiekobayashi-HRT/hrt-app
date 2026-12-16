@@ -37,15 +37,9 @@ div[style*="--slim: 1"] form input{font-size:17px !important;padding:8px 0 !impo
 div[style*="--slim: 1"] form button{height:42px !important}
 div[style*="--slim: 1"] form button[type="button"]{width:42px !important}
 div[style*="--slim: 1"] p{text-align:left !important;font-size:15px !important;margin-left:4px !important}
-/* Banner spacing drafts (Dec 15): add &banner=b, &banner=c or &banner=d to the address */
-html[data-bnr="b"] div[style*="--bnr: 1"]{padding:28px 28px 28px !important;min-height:150px;box-sizing:border-box;margin-bottom:6px !important}
-html[data-bnr="b"] div[style*="--bnr: 1"] > div{gap:8px !important}
-html[data-bnr="c"] div[style*="--bnr: 1"]{padding:38px 32px 34px !important;min-height:190px;box-sizing:border-box;margin-bottom:8px !important}
-html[data-bnr="c"] div[style*="--bnr: 1"] > div{gap:10px !important}
-html[data-bnr="c"] div[style*="--bnr: 1"] h2{font-size:32px !important}
-html[data-bnr="d"] div[style*="--bnr: 1"]{padding:30px 32px 30px !important;min-height:230px;box-sizing:border-box;align-items:flex-end !important;margin-bottom:8px !important}
-html[data-bnr="d"] div[style*="--bnr: 1"] > div{gap:10px !important}
-html[data-bnr="d"] div[style*="--bnr: 1"] h2{font-size:34px !important}
+/* Section photo banners (Dec 15, Scottie picked "Roomier", words toward the bottom) */
+div[style*="--bnr: 1"]{padding:42px 28px 24px !important;min-height:156px;box-sizing:border-box;align-items:flex-end !important;margin-bottom:6px !important}
+div[style*="--bnr: 1"] > div{gap:8px !important}
 /* Home hero photo (Dec 15): white words on the sunset */
 div[style*="--hero: 1"] h1{color:#ffffff !important;text-shadow:0 2px 14px rgba(0,0,0,.35)}
 div[style*="--hero: 1"] p{color:#f6e7d8 !important;text-shadow:0 1px 10px rgba(0,0,0,.35)}
@@ -1191,8 +1185,6 @@ class Component extends DCLogic {
     if (!this._zoomInit && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
       this._zoomInit = true;
       const UI_SCALE = 0.93;
-      const setBnr = () => { try { const m = (location.hash || '').match(/(?:^|[#&])banner=([bcd])/); if (m) document.documentElement.setAttribute('data-bnr', m[1]); else document.documentElement.removeAttribute('data-bnr'); } catch (e) {} };
-      setBnr(); window.addEventListener('hashchange', setBnr);
       const setZoom = () => { try { document.documentElement.style.zoom = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool) ? '' : String(UI_SCALE); } catch (e) {} };
       this._setZoom = setZoom;
       setZoom(); window.addEventListener('hashchange', setZoom);
