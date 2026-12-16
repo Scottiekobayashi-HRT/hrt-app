@@ -322,6 +322,71 @@
     ' :host(.full) .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--navy2);padding:2px 4px calc(2px + env(safe-area-inset-bottom,0px))}:host(.full) .tab{flex-direction:row;justify-content:center;min-height:40px;gap:8px}:host(.full) .tab span{width:26px;height:26px}',
     ' :host(.full) .foot,:host(.full) .quick{display:none!important}',
     ' :host(.full) .card{left:auto;right:12px;bottom:12px;width:min(380px,60%);border-radius:18px;max-height:calc(100% - 24px)}}',
+    /* Dec 16 redesign: one side panel (how you get in, then the lounges, then a lounge's details), legend on the map */
+    '.side{display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;height:min(80vh,760px);min-height:540px;box-shadow:var(--shadow)}',
+    '.sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line);flex:none}',
+    '.sbar b{font-family:var(--d);font-weight:800;font-size:17px}',
+    '.icb{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--muted)}.icb:hover{color:var(--text)}',
+    '.icb svg,.howh .chev svg,.back svg,.legend svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
+    '.sscroll{flex:1;overflow-y:auto;overscroll-behavior:contain}',
+    '.how{margin:12px 12px 4px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}',
+    '.how.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 6%,var(--surface))}',
+    '.howh{width:100%;border:0;background:none;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;text-align:left;border-radius:14px}',
+    '.howh .ico{width:36px;height:36px;border-radius:11px;background:var(--navy);display:grid;place-items:center;flex:none}.how.on .howh .ico{background:var(--ok)}',
+    '.howh .ico svg{width:19px;height:19px;fill:#fff}',
+    '.howh .tx{flex:1;min-width:0;display:flex;flex-direction:column}.howh .tx b{font-size:15px;font-weight:800;line-height:1.25}',
+    '.howh .tx small{font-size:12.5px;color:var(--muted);line-height:1.35}.how.on .howh .tx small{color:var(--ok);font-weight:700}',
+    '.howh .chev{flex:none;color:var(--muted);transition:transform .2s}.how.open .howh .chev{transform:rotate(180deg)}',
+    '.howb{display:none;padding:0 14px 14px}.how.open .howb{display:block}',
+    '.pg{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 7px}.pg:first-child{margin-top:2px}',
+    '.pc{display:flex;flex-wrap:wrap;gap:6px}',
+    '.pc button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-size:12.5px;font-weight:700;min-height:32px;display:inline-flex;align-items:center;gap:5px;line-height:1.2;text-align:left}',
+    '.pc button:hover{border-color:var(--muted)}',
+    '.pc button i{display:none;width:15px;height:15px;border-radius:50%;background:var(--ok);place-items:center}.pc button i svg{width:10px;height:10px;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}',
+    '.pc button[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface));color:var(--text)}.pc button[aria-pressed=true] i{display:grid}',
+    '.pc button small{font-size:10.5px;color:var(--ok);font-weight:800}',
+    '.howf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}',
+    '.howf .fine{margin:0;font-size:11.5px}',
+    '.lnk{border:0;background:none;padding:4px 2px;font-weight:700;font-size:12.5px;color:var(--coral-ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}',
+    '.lhd{display:flex;align-items:baseline;justify-content:space-between;padding:14px 18px 4px;font-size:12.5px;color:var(--muted)}.lhd b{color:var(--text);font-size:13.5px}',
+    '.slist{padding:0 8px 12px}',
+    '.slist .grp{margin:12px 10px 4px}',
+    '.row .ac{font-size:12px;font-weight:700;color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.detail{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 20px}',
+    '.back{border:0;background:none;padding:2px 0;font-weight:700;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}.back:hover{color:var(--text)}',
+    /* lounge details, used in the side panel and in the pop-up card */
+    '.dv .cat{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.07em;color:var(--c);text-transform:uppercase}.dv .cat i{width:8px;height:8px;border-radius:50%;background:var(--c)}',
+    '.dv h3{font-family:var(--d);font-weight:800;font-size:23px;line-height:1.15;margin:6px 34px 6px 0;color:var(--text);letter-spacing:normal;text-transform:none}',
+    '.dv .where{display:flex;gap:7px;align-items:flex-start;font-size:14px;font-weight:600;color:var(--text)}.dv .where svg{width:16px;height:16px;fill:var(--c);flex:none;margin-top:2px}',
+    '.dv .meta{font-size:13px;color:var(--muted);margin:3px 0 0 23px}.dv .meta b{color:var(--coral-ink)}:host(.dark) .dv .meta b{color:#f2b84b}',
+    '.gin{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}',
+    '.gin h4,.dv h5{margin:0;font-family:var(--d);font-weight:800;font-size:15px;color:var(--text);letter-spacing:normal;text-transform:none}',
+    '.gin h4{padding:11px 14px;background:var(--surface2);border-bottom:1px solid var(--line)}',
+    '.gin .you{margin:12px 14px 0;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--text);font-size:13.5px;line-height:1.4}.gin .you b{color:var(--ok)}',
+    '.gin .you.no{background:var(--surface2);color:var(--muted)}',
+    '.ways{list-style:none;margin:0;padding:6px 14px 4px}',
+    '.ways li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}.ways li:first-child{border-top:0}',
+    '.ways li .k{flex:none;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,var(--surface));display:grid;place-items:center;margin-top:1px}',
+    '.ways li .k svg{width:11px;height:11px;fill:none;stroke:var(--c);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}',
+    '.ways li b{display:block;font-weight:700}.ways li small{display:block;color:var(--muted);font-size:12.5px}',
+    '.ways li.mine b{color:var(--ok)}',
+    '.must{display:flex;gap:9px;margin:4px 14px 14px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#e9b44a 18%,var(--surface));font-size:13px;font-weight:600;line-height:1.4;color:var(--text)}',
+    '.must svg{width:17px;height:17px;flex:none;fill:#a86f0c;margin-top:1px}',
+    '.dv h5{margin-top:16px}.dv p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--text)}',
+    '.dv .a{margin-top:16px;border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:13.5px;background:var(--coral);color:#fff;display:inline-flex;align-items:center;gap:7px;min-height:44px}.dv .a svg{width:14px;height:14px;fill:currentColor}',
+    /* map legend: also the filter */
+    '.legend{position:absolute;left:12px;bottom:12px;z-index:3;display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 18px rgba(10,20,34,.16);max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;backdrop-filter:blur(6px)}',
+    '.legend::-webkit-scrollbar{display:none}',
+    '.legend .chip{border:0;background:transparent;min-height:32px;padding:5px 11px;font-size:12.5px}.legend .chip:hover{background:var(--surface2)}',
+    '.legend .chip[aria-pressed=true]{background:var(--navy);color:#fff}:host(.dark) .legend .chip[aria-pressed=true]{background:#fff;color:var(--navy2)}',
+    ':host(.ph:not(.full)) .legend{display:none}:host(.ph.full) .legend{bottom:12px}',
+    '.mapside{display:none}:host(.wide.nolist:not(.full)) .mapside{display:flex}',
+    '.mapside{position:absolute;left:12px;top:12px;z-index:3;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 14px;background:var(--navy);color:#fff;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(10,20,34,.3);min-height:38px}',
+    '.mapside svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}',
+    ':host(.wide:not(.full)) .quick [data-q=mine],:host(.wide:not(.full)) .quick [data-q=pp],:host(.wide:not(.full)) .minebar{display:none!important}',
+    ':host(.wide.nolist:not(.full)) .card{max-height:calc(100% - 74px)}',
+    ':host(.wide.nolist:not(.full)) .quick{left:auto;right:70px}',
+    '.card .dv h3{font-size:21px}',
     /* guide cards */
     '.guides-sec h2{font-family:var(--d);font-weight:800;font-size:22px;margin:4px 0 10px;color:var(--text);letter-spacing:normal;text-transform:none}.guides-sec h2 span{color:var(--coral)}',
     '.guides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}',
@@ -360,13 +425,14 @@
     var root = host.attachShadow({ mode: "open" });
     root.innerHTML = '<style>' + CSS + '</style>' +
       '<div class="root"><div class="lay">' +
-        '<aside class="side" aria-label="Lounges"><div class="sh"><div class="shr"><b>What gets you in?</b><button type="button" class="hideside" data-a="hideside" aria-label="Hide the lounge list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Hide list</button></div>' +
-          '<button type="button" class="havebtn" data-a="pick"><span><b>Pick your cards and status</b><span class="hs">See which lounges open for you</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
-          '<div class="sl"><div class="lh"><b class="scnt"></b><span class="ssort"></span></div><div class="slist"></div></div></aside>' +
+        '<aside class="side" aria-label="Lounges"><div class="sbar"><b>HNL lounges</b><button type="button" class="icb" data-a="hideside" aria-label="Hide this panel" title="Hide this panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button></div>' +
+          '<div class="sscroll"><section class="how"><button type="button" class="howh" data-a="howtog" aria-expanded="false"><span class="ico">' + ic("card") + '</span><span class="tx"><b>How do you get in?</b><small class="hsum">Pick your cards and status</small></span><span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="howb"></div></section>' +
+          '<div class="lhd"><b class="scnt"></b><span class="ssort"></span></div><div class="slist"></div></div>' +
+          '<div class="detail" hidden></div></aside>' +
         '<div class="mapcol"><div class="w" role="region" aria-label="HNL Lounge Map">' +
-          '<div class="top"><div class="ttl"><b>Find your lounge</b><span>Level 2 · Terminals 1 and 2</span></div><div class="chips" role="toolbar" aria-label="Show"></div><div class="achips" role="toolbar" aria-label="How do I get in?"><span class="achips-l">How do I get in?</span></div></div>' +
           '<div class="map" tabindex="0" aria-label="Airport map. Drag to move, use plus and minus to zoom.">' +
             '<div class="layer">' + drawing() + '</div><div class="pins"></div><div class="quick"></div>' +
+            '<div class="legend" role="toolbar" aria-label="Show"></div><button type="button" class="mapside" data-a="showside">' + LIST_IC + 'Lounges and how to get in</button>' +
             '<div class="minebar" hidden><span class="mtxt"></span><button type="button" data-a="pick">Edit</button><button type="button" data-a="clearhave">Clear</button></div>' +
             '<div class="ctl">' +
               '<button type="button" class="btn" data-a="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>' +
@@ -379,7 +445,7 @@
             '<div class="card" role="dialog" aria-live="polite"></div><div class="list" aria-label="All lounges"></div><div class="pick" aria-label="What gets you in"></div>' +
           '</div>' +
           '<nav class="tabs" aria-label="Quick find"></nav>' +
-          '<div class="foot"><span>HNL level 2, traced from OpenStreetMap (© OpenStreetMap contributors). Lounge spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button><button type="button" class="showside" data-a="showside">' + LIST_IC + 'Show lounge list</button></div>' +
+          '<div class="foot"><span>HNL level 2, traced from OpenStreetMap (© OpenStreetMap contributors). Lounge spots are approximate.</span><button type="button" data-a="list">' + LIST_IC + 'All lounges</button></div>' +
         '</div></div></div>' +
         '<section class="guides-sec"><h2>Which lounge <span>can I get into?</span></h2><div class="guides"></div></section>' +
       '</div>';
@@ -393,38 +459,13 @@
     function theme() { host.classList.toggle("dark", document.documentElement.getAttribute("data-theme") === "dark"); }
     theme(); new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-    /* chips */
-    var chips = $(".chips");
+    /* legend: shows what each pin color means and filters by it */
+    var chips = $(".legend");
     [["all", "All", ""]].concat(ORDER.map(function (k) { return [k, CATS[k].label, CATS[k].c]; })).forEach(function (c) {
       var n = c[0] === "all" ? L.length : L.filter(function (l) { return l.cat === c[0]; }).length; if (!n) return;
       var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.f = c[0]; b.setAttribute("aria-pressed", c[0] === "all");
       b.style.setProperty("--c", c[2]); b.innerHTML = (c[0] === "all" ? "" : "<i></i>") + esc(c[1]) + " <em>" + n + "</em>";
       b.onclick = function () { setFilter(c[0]); }; chips.appendChild(b);
-    });
-    /* "How do I get in?" chips (Nov 11, Eddie review): light up the lounges a card,
-       program or day pass opens. Built from HAVE so they never drift from "What gets you in?".
-       Plumeria Lounge opens its own card, which lists every way in. */
-    function opensOf(ids) { var out = {}; HAVE.forEach(function (g) { g.items.forEach(function (i) { if (ids.indexOf(i.id) > -1) i.opens.forEach(function (o) { out[o[0]] = 1; }); }); });
-      return L.filter(function (l) { return out[l.id]; }); }
-    var ACCESS = [
-      ["chase", "Chase", function () { return opensOf(["chase-sapphire-reserve", "chase-sapphire-reserve-business"]); }],
-      ["capone", "Capital One", function () { return opensOf(["capone-venture-x"]); }],
-      ["amexplat", "Amex Platinum", function () { return opensOf(["amex-platinum", "amex-business-platinum"]); }],
-      ["southwest", "Southwest", function () { return L.filter(function (l) { return l.id === "southwest"; }); }],
-      ["atmos", "Atmos", function () { return opensOf(["atmos", "f-ha"]).concat(L.filter(function (l) { return l.id === "alaskahawaiian"; })); }],
-      ["day", "Buy Day Pass", function () { return opensOf(["day"]); }],
-      ["plumeria", "Plumeria Lounge", null]
-    ];
-    var achips = $(".achips");
-    ACCESS.forEach(function (a) {
-      var arr = a[2] ? a[2]() : null; if (a[2] && !arr.length) return; if (!a[2] && !byId[a[0]]) return;
-      var b = document.createElement("button"); b.type = "button"; b.className = "chip acc"; b.dataset.acc = a[0]; b.setAttribute("aria-pressed", "false");
-      b.innerHTML = esc(a[1]) + (arr ? " <em>" + arr.length + "</em>" : "");
-      b.onclick = function () {
-        setFilter("all"); b.setAttribute("aria-pressed", "true");
-        goFull(function () { if (!a[2]) select(byId[a[0]], true); else highlight(a[2](), true); });
-      };
-      achips.appendChild(b);
     });
     /* quick buttons and phone tabs */
     var QUICK = [
@@ -490,7 +531,7 @@
     function dotHalf() { if (!dh) { dh = (L[0].el.querySelector(".dot").offsetWidth / 2) || 15; } return dh; }
     function labelWidth(l) { if (!l.lw) { var had = l.el.classList.contains("nolab"); l.el.classList.remove("nolab"); l.lw = Math.max(40, l.el.querySelector(".lab").offsetWidth - 13); if (had) l.el.classList.add("nolab"); } return l.lw; }
     function uiRects() { var mr = map.getBoundingClientRect(), out = [];
-      [quick, $(".ctl"), bar].forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.width) return; out.push({ x0: r.left - mr.left - 4, y0: r.top - mr.top - 4, x1: r.right - mr.left + 4, y1: r.bottom - mr.top + 4 }); });
+      [quick, $(".ctl"), bar, $(".legend"), $(".mapside")].forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.width) return; out.push({ x0: r.left - mr.left - 4, y0: r.top - mr.top - 4, x1: r.right - mr.left + 4, y1: r.bottom - mr.top + 4 }); });
       return out; }
     function placePins() {
       if (!L.length) return;
@@ -498,7 +539,7 @@
       L.forEach(function (q) { var qx = view.x + q.px * view.s, qy = view.y + q.py * view.s; placed.push({ x0: qx - hd, y0: qy - hd, x1: qx + hd, y1: qy + hd, own: q }); });
       L.slice().sort(function (a, b) { return (b === selected) - (a === selected) || (b === hovered) - (a === hovered) || (mine ? (!!mine[b.id]) - (!!mine[a.id]) : 0) || a.p - b.p; }).forEach(function (l) {
         var sx = view.x + l.px * view.s, sy = view.y + l.py * view.s, el = l.el, ok = !!(mine && mine[l.id]);
-        var vis = (filter === "all" || l.cat === filter) && (!mine || ok);
+        var vis = l === selected || ((filter === "all" || l.cat === filter) && (!mine || ok));
         el.classList.toggle("dim", !vis); el.classList.toggle("ok", ok); el.classList.toggle("hov", l === hovered && l !== selected);
         var want = (isPhone() && !full) ? false : l === selected || l === hovered || ok || (vis && (l.p <= 1 || (l.p === 2 && z >= 1.6) || (l.p === 3 && z >= 2.3) || filter !== "all"));
         var left = false;
@@ -518,29 +559,54 @@
     }
 
     /* ---------- selection, filters, highlight ---------- */
+    var PIN_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+    var INFO_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>';
+    var dpanel = $(".detail"), sscroll = $(".sscroll");
+    function useSide() { return host.classList.contains("wide") && !host.classList.contains("nolist") && !full; }
+    /* Every way in for one lounge, grouped by how it works, from the same rules as "How do you get in?" */
+    function waysFor(l) {
+      var by = {}, order = [], p = picked();
+      HAVE.forEach(function (g) { g.items.forEach(function (i) { i.opens.forEach(function (o) {
+        if (o[0] !== l.id) return; if (!by[o[1]]) { by[o[1]] = { how: o[1], who: [], mine: false }; order.push(o[1]); }
+        by[o[1]].who.push(i.label); if (p[i.id]) by[o[1]].mine = true; }); }); });
+      return order.map(function (k) { return by[k]; });
+    }
+    function detailHtml(l) {
+      var acc = accessFor(l), ways = waysFor(l), soon = l.cat === "soon";
+      var h = '<div class="dv" style="--c:' + col(l) + '"><span class="cat"><i></i>' + esc(CATS[l.cat].label) + '</span><h3>' + esc(l.name) + '</h3>' +
+        '<div class="where">' + PIN_IC + '<span>' + esc(l.gate.replace(/^T1/, "Terminal 1").replace(/^T2/, "Terminal 2")) + '</span></div>' +
+        '<div class="meta">' + esc(l.op) + (l.r == null ? '' : ' · <b>★ ' + l.r.toFixed(1) + '</b>') + '</div>' +
+        '<div class="gin"><h4>' + (soon ? 'When it opens' : 'How to get in') + '</h4>';
+      if (acc.length) h += '<div class="you"><b>You can get in</b> with ' + acc.map(function (a) { return esc(a.by); }).join(" or ") + '.</div>';
+      else if (haveCount() && !soon) h += '<div class="you no">Nothing you picked gets you in here.</div>';
+      if (ways.length) h += '<ul class="ways">' + ways.map(function (w) {
+        var whoTxt = w.who.join(", "), same = w.who.length === 1 && (w.how.indexOf(w.who[0]) > -1 || w.who[0].indexOf("I would") === 0 || w.who[0].indexOf("Staying") === 0);
+        return '<li class="' + (w.mine ? 'mine' : '') + '"><span class="k">' + CHECK + '</span><span><b>' + esc(w.how) + '</b>' + (same ? '' : '<small>' + esc(whoTxt) + '</small>') + '</span></li>'; }).join("") + '</ul>';
+      var extra = l.access.filter(function (a) { return !ways.some(function (w) { return w.how.toLowerCase().indexOf(a.toLowerCase()) > -1; }); });
+      if (extra.length && (l.cat === "resort" || soon || !ways.length)) h += (ways.length ? '<div class="pg" style="margin:4px 14px 0">' + (l.cat === "resort" ? 'Which stays count' : 'Also accepted') + '</div>' : '') + '<ul class="ways">' + extra.map(function (a) { return '<li><span class="k">' + CHECK + '</span><span><b>' + esc(a) + '</b></span></li>'; }).join("") + '</ul>';
+      if (l.note) h += '<div class="must">' + INFO_IC + '<span>' + esc(l.note) + '</span></div>';
+      h += '</div>';
+      if (l.blurb) h += '<h5>What it is like</h5><p>' + esc(l.blurb) + '</p>';
+      if (l.url) h += '<a class="a" href="' + esc(SITE + l.url) + '" target="_top">Read the full review ' + ic("ext") + '</a>';
+      return h + '</div>';
+    }
     function select(l, fly) {
       selected = l;
       L.forEach(function (q) { q.el.classList.remove("sel"); });
       syncRows();
-      if (!l) { card.classList.remove("on"); placePins(); return; }
-      l.el.classList.add("sel"); card.style.setProperty("--c", col(l));
-      var nearPP = null;
-      if (l.cat !== "pp") { var bd = Infinity; L.forEach(function (q) { if (q.cat === "pp") { var d = Math.hypot(q.px - l.px, q.py - l.py); if (d < bd) { bd = d; nearPP = q; } } }); }
-      var acc = accessFor(l), yes = "";
-      if (acc.length) yes = '<div class="yes"><b>Open to you</b> with ' + acc.map(function (a) { return esc(a.by) + ' (' + esc(a.how) + ')'; }).join(", or ") + '.</div>';
-      else if (haveCount() && l.cat !== "soon") yes = '<div class="yes not">Not open with what you picked.</div>';
-      card.innerHTML = '<span class="grab" aria-hidden="true"></span><button type="button" class="x" aria-label="Close">×</button>' +
-        '<span class="cat"><i></i>' + esc(CATS[l.cat].label) + '</span><h3>' + esc(l.name) + '</h3>' +
-        '<div class="meta"><span>' + esc(l.gate) + '</span><span>' + esc(l.op) + '</span><span class="stars">' + (l.r == null ? "No rating yet" : "★ " + l.r.toFixed(1)) + '</span></div>' + yes +
-        '<p>' + esc(l.blurb) + '</p>' + (l.note ? '<p class="nt">' + esc(l.note) + '</p>' : '') +
-        '<div class="acc" aria-label="How to get in">' + l.access.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join("") + '</div>' +
-        '<div class="rowb">' + (l.url ? '<a class="a" href="' + esc(SITE + l.url) + '" target="_top">Read the full review ' + ic("ext") + '</a>' : '') +
-        (nearPP ? '<button type="button" class="a alt" data-near="' + nearPP.id + '">' + ic("pp") + 'Nearest Priority Pass</button>' : '') + '</div>';
-      card.classList.add("on"); card.scrollTop = 0;
-      card.querySelector(".x").onclick = function () { select(null); };
-      var nb = card.querySelector("[data-near]"); if (nb) nb.onclick = function () { select(byId[nb.dataset.near], true); };
-      if (fly) { var z = size(), s2 = Math.max(view.s, fitS * 2.2), mobile = z.w < 640;
-        animateTo({ s: s2, x: (mobile ? z.w / 2 : z.w * .62) - l.px * s2, y: (mobile ? z.h * .3 : z.h * .42) - l.py * s2 }, 450);
+      if (!l) { card.classList.remove("on"); dpanel.hidden = true; sscroll.hidden = false; placePins(); return; }
+      l.el.classList.add("sel");
+      if (useSide()) {
+        card.classList.remove("on");
+        dpanel.innerHTML = '<button type="button" class="back" data-a="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All lounges</button>' + detailHtml(l);
+        sscroll.hidden = true; dpanel.hidden = false; dpanel.scrollTop = 0;
+      } else {
+        card.innerHTML = '<span class="grab" aria-hidden="true"></span><button type="button" class="x" aria-label="Close">×</button>' + detailHtml(l);
+        card.classList.add("on"); card.scrollTop = 0;
+        card.querySelector(".x").onclick = function () { select(null); };
+      }
+      if (fly) { var z = size(), s2 = Math.max(view.s, fitS * 2.2), mobile = z.w < 640, cx = useSide() ? z.w * .5 : mobile ? z.w / 2 : z.w * .66;
+        animateTo({ s: s2, x: cx - l.px * s2, y: (mobile ? z.h * .3 : z.h * .45) - l.py * s2 }, 450);
       } else placePins();
     }
     function setFilter(f) {
@@ -557,36 +623,54 @@
       L.forEach(function (l) { l.el.classList.remove("pulse"); });
       arr.forEach(function (l) { l.el.classList.add("pulse"); });
       if (arr.length === 1) select(arr[0], true); else if (arr.length) animateTo(viewFor(arr), 450);
-      if (keep) return; /* access chips keep their lounges lit until another chip is picked */
+      if (keep) return;
       pulseT = setTimeout(function () { arr.forEach(function (l) { l.el.classList.remove("pulse"); }); }, 4500);
     }
 
-    /* ---------- what gets you in ---------- */
-    function renderPick() {
-      var p = picked(), n = mineList().length;
-      var h = '<button type="button" class="close" data-a="closepick">Back to map</button><h4>What gets you in?</h4>' +
-        '<p class="lead">Tap everything you have. The lounges you can use light up on the map.' + (Object.keys(wal).length ? ' Cards from My Wallet are already picked.' : '') + '</p>';
-      HAVE.forEach(function (g) {
-        h += '<div class="grp">' + esc(g.g) + '</div><div class="hv">' + g.items.map(function (i) {
-          return '<button type="button" data-have="' + i.id + '" aria-pressed="' + !!p[i.id] + '"><i>' + CHECK + '</i>' + esc(i.label) + (wal[i.id] ? ' <small>In My Wallet</small>' : '') + '</button>'; }).join("") + '</div>';
-      });
-      h += '<p class="fine">Card benefits as HRT checked them on October 17, 2026. Status usually needs a same-day flight on that airline or alliance. Lounges that are not open yet are never counted.</p>' +
-        '<div class="res"><b>' + (haveCount() ? n + (n === 1 ? ' lounge is' : ' lounges are') + ' open to you' : 'Nothing picked yet') + '</b><span>' +
-        (Object.keys(have).length ? '<button type="button" class="clr" data-a="clearhave">Clear</button>' : '') + '<button type="button" class="go" data-a="closepick">Show on map</button></span></div>';
-      pick.innerHTML = h;
+    /* ---------- how do you get in: inline in the side panel, full screen sheet on phones ---------- */
+    var SHORTL = { "amex-business-platinum": "Amex Biz Platinum", "chase-sapphire-reserve": "Sapphire Reserve", "chase-sapphire-reserve-business": "Sapphire Reserve Biz", "capone-venture-x": "Venture X",
+      "ppm": "Priority Pass membership", "ow": "Oneworld Sapphire or Emerald", "atmos": "Atmos elite", "pualani": "Pualani Platinum or Gold",
+      "day": "Day pass", "ko": "Ko Olina resort guest", "lanai": "Lānaʻi resort guest" };
+    var GNAME = { "Cards": "Cards", "Memberships and status": "Memberships and status", "Flying business or first today on": "Flying business or first today", "Other ways in": "Other ways in" };
+    function pickChips() {
+      var p = picked();
+      return HAVE.map(function (g) {
+        return '<div class="pg">' + esc(GNAME[g.g] || g.g) + '</div><div class="pc">' + g.items.map(function (i) {
+          return '<button type="button" data-have="' + i.id + '" aria-pressed="' + !!p[i.id] + '"><i>' + CHECK + '</i>' + esc(SHORTL[i.id] || i.label) + (wal[i.id] ? ' <small>WALLET</small>' : '') + '</button>'; }).join("") + '</div>';
+      }).join("");
     }
-    function openPick() { closeList(); renderPick(); pick.classList.add("on"); var b = pick.querySelector(".close"); if (b) b.focus(); }
+    function summary() { var n = haveCount(), m = mineList().length;
+      return n ? m + (m === 1 ? " lounge" : " lounges") + " open to you · " + n + " picked" : "Pick your cards and status"; }
+    function renderHow() {
+      $(".howb").innerHTML = pickChips() + '<div class="howf"><p class="fine">Card rules checked Oct 17, 2026. Status usually needs a same-day flight on that airline or alliance.</p>' +
+        (haveCount() ? '<button type="button" class="lnk" data-a="clearhave">Clear all</button>' : '') + '</div>';
+      $(".hsum").textContent = summary(); $(".how").classList.toggle("on", !!haveCount());
+    }
+    var howOpen = false; try { howOpen = localStorage.getItem("hrtLoungeHowOpen") === "1"; } catch (_) {}
+    function setHow(o) { howOpen = o; $(".how").classList.toggle("open", o); $(".howh").setAttribute("aria-expanded", o); try { localStorage.setItem("hrtLoungeHowOpen", o ? "1" : "0"); } catch (_) {} }
+    function renderPick() {
+      var n = mineList().length;
+      pick.innerHTML = '<button type="button" class="close" data-a="closepick">Back to map</button><h4>How do you get in?</h4>' +
+        '<p class="lead">Tap everything you have. The lounges you can use light up.' + (Object.keys(wal).length ? ' Cards from My Wallet are already picked.' : '') + '</p>' + pickChips() +
+        '<p class="fine">Card rules checked Oct 17, 2026. Status usually needs a same-day flight on that airline or alliance.</p>' +
+        '<div class="res"><b>' + (haveCount() ? n + (n === 1 ? ' lounge is' : ' lounges are') + ' open to you' : 'Nothing picked yet') + '</b><span>' +
+        (haveCount() ? '<button type="button" class="clr" data-a="clearhave">Clear</button>' : '') + '<button type="button" class="go" data-a="closepick">Show on map</button></span></div>';
+    }
+    function openPick() {
+      if (useSide()) { select(null); setHow(true); sscroll.scrollTop = 0; return; }
+      select(null); closeList(); renderPick(); pick.classList.add("on"); var b = pick.querySelector(".close"); if (b) b.focus({ preventScroll: true }); map.scrollTop = 0; }
     function closePick() { pick.classList.remove("on"); if (haveCount()) { var m = mineList(); select(null); if (m.length) animateTo(viewFor(m), 450); } }
-    pick.addEventListener("click", function (e) { var b = e.target.closest("[data-have]"); if (!b) return; var k = b.dataset.have;
-      if (wal[k]) { delete wal[k]; } else if (have[k]) delete have[k]; else have[k] = 1;
-      saveHave(); var st = pick.scrollTop; renderPick(); pick.scrollTop = st; updateMine(); });
+    function toggleHave(k) { if (wal[k]) delete wal[k]; else if (have[k]) delete have[k]; else have[k] = 1; saveHave(); }
+    pick.addEventListener("click", function (e) { var b = e.target.closest("[data-have]"); if (!b) return;
+      toggleHave(b.dataset.have); var st = pick.scrollTop; renderPick(); pick.scrollTop = st; updateMine(); });
+    $(".howb").addEventListener("click", function (e) { var b = e.target.closest("[data-have]"); if (!b) return;
+      toggleHave(b.dataset.have); updateMine(); var m = mineList(); if (m.length) animateTo(viewFor(m), 450); });
     function updateMine() {
       var n = haveCount(), m = mineList();
       bar.hidden = !n;
       $(".mtxt").textContent = m.length + (m.length === 1 ? " lounge open to you" : " lounges open to you");
       quick.querySelector('[data-q="mine"]').classList.toggle("on", !!n);
-      $(".havebtn").classList.toggle("on", !!n);
-      $(".hs").textContent = n ? m.length + (m.length === 1 ? " lounge open to you" : " lounges open to you") + " · " + n + " picked" : "See which lounges open for you";
+      renderHow();
       if (selected) select(selected, false);
       renderSide(); placePins();
     }
@@ -597,10 +681,15 @@
     function rowHtml(l) {
       var acc = accessFor(l);
       return '<button type="button" class="row' + (l.cat === "soon" ? ' soon' : '') + '" data-id="' + l.id + '" style="--c:' + col(l) + '"><span class="dt">' + ic(CATS[l.cat].icon) + (acc.length ? '<span class="ck">' + CHECK + '</span>' : '') + '</span>' +
-        '<span class="nm"><b>' + esc(l.name) + '</b>' + (acc.length ? '<em>Open to you · ' + esc(acc[0].by) + (acc.length > 1 ? ' + ' + (acc.length - 1) + ' more' : '') + '</em>' : '<small>' + esc(l.gate) + ' · ' + esc(l.op) + '</small>') + '</span>' +
-        '<span class="rt' + (l.r === topR ? ' top' : '') + '">' + (l.r == null ? '' : '★ ' + l.r.toFixed(1)) + '</span></button>';
+        '<span class="nm"><b>' + esc(l.name) + '</b><small>' + esc(l.gate) + '</small>' + (acc.length ? '<span class="ac">✓ Open to you with ' + esc(acc[0].by) + '</span>' : '') + '</span>' +
+        '<span class="rt' + (l.r === topR ? ' top' : '') + '">' + (l.r == null ? (l.cat === "soon" ? 'Soon' : '') : '★ ' + l.r.toFixed(1)) + '</span></button>';
     }
-    function renderSide() { side.innerHTML = sorted().map(rowHtml).join(""); $(".ssort").textContent = haveCount() ? "Open to you first" : "Priority Pass first"; syncRows(); }
+    function renderSide() {
+      var m = haveCount() ? openSet() : null, s = sorted();
+      if (m) { var a = s.filter(function (l) { return m[l.id]; }), b = s.filter(function (l) { return !m[l.id]; });
+        side.innerHTML = (a.length ? '<div class="grp">Open to you</div>' + a.map(rowHtml).join("") : '') + '<div class="grp">Other lounges</div>' + b.map(rowHtml).join(""); }
+      else side.innerHTML = s.map(rowHtml).join("");
+      $(".ssort").textContent = m ? "" : "Tap a lounge for how to get in"; syncRows(); }
     function syncRows() {
       var n = 0, m = haveCount() ? openSet() : null;
       root.querySelectorAll(".row").forEach(function (r) { var l = byId[r.dataset.id], vis = filter === "all" || l.cat === filter;
@@ -608,7 +697,7 @@
         r.classList.toggle("no", !!m && !m[l.id]); r.classList.toggle("sel", l === selected); r.classList.toggle("hov", l === hovered); });
       $(".scnt").textContent = n + (n === 1 ? " lounge" : " lounges") + (filter === "all" ? "" : " · " + CATS[filter].label);
     }
-    side.addEventListener("click", function (e) { var r = e.target.closest(".row"); if (!r) return; var l = byId[r.dataset.id]; select(selected === l ? null : l, selected !== l); });
+    side.addEventListener("click", function (e) { var r = e.target.closest(".row"); if (!r) return; var l = byId[r.dataset.id]; select(l, true); });
     side.addEventListener("mouseover", function (e) { var r = e.target.closest(".row"), l = r ? byId[r.dataset.id] : null; if (l !== hovered) { hovered = l; syncRows(); placePins(); } });
     side.addEventListener("mouseleave", function () { hovered = null; syncRows(); placePins(); });
     function renderList() {
@@ -620,9 +709,8 @@
       list.querySelectorAll(".row").forEach(function (b) { b.onclick = function () { closeList(); setFilter("all"); select(byId[b.dataset.id], true); }; });
       syncRows();
     }
-    function openList() { pick.classList.remove("on"); renderList(); list.classList.add("on"); list.querySelector(".close").focus(); }
+    function openList() { select(null); pick.classList.remove("on"); renderList(); list.classList.add("on"); list.querySelector(".close").focus({ preventScroll: true }); map.scrollTop = 0; }
     function closeList() { list.classList.remove("on"); }
-
     /* ---------- full screen (moves the map to the top of the page, works on iPhone too) ---------- */
     var placeholder = null;
     function setFull(on) {
@@ -648,7 +736,7 @@
     map.addEventListener("touchmove", function (e) { if (full && !e.target.closest(".card,.list,.pick")) e.preventDefault(); }, { passive: false });
 
     /* ---------- gestures ---------- */
-    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar";
+    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.mapside";
     function showHint(t) { hint.textContent = t; hint.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(function () { hint.classList.remove("on"); }, 1400); }
     map.addEventListener("pointerdown", function (e) {
       if (e.target.closest(UI)) return;
@@ -703,8 +791,10 @@
       fit: function () { select(null); setFilter("all"); animateTo(homeView(), 350); },
       full: function () { setFull(!full); },
       list: function () { openList(); },
-      hideside: function () { host.classList.add("nolist"); try { localStorage.setItem("hrtLoungeListHidden", "1"); } catch (_) {} },
-      showside: function () { host.classList.remove("nolist"); try { localStorage.removeItem("hrtLoungeListHidden"); } catch (_) {} },
+      hideside: function () { host.classList.add("nolist"); try { localStorage.setItem("hrtLoungeListHidden", "1"); } catch (_) {} if (selected) select(selected, true); },
+      showside: function () { host.classList.remove("nolist"); try { localStorage.removeItem("hrtLoungeListHidden"); } catch (_) {} if (selected) select(selected, true); },
+      howtog: function () { setHow(!howOpen); },
+      back: function () { select(null); },
       closelist: function () { closeList(); },
       pick: function () { goFull(openPick); },
       closepick: function () { closePick(); },
@@ -733,7 +823,7 @@
       new ResizeObserver(function () { var z = size(); if (!z.w) return; resetMeasures(); if (Math.abs(z.w - lastW) > 40 && !selected) { lastW = z.w; view = homeView(); } else fitView(); apply(); }).observe(map);
     } else window.addEventListener("resize", init);
     try { if (localStorage.getItem("hrtLoungeListHidden")) host.classList.add("nolist"); } catch (_) {}
-    updateMine(); init();
+    setHow(howOpen); updateMine(); init();
 
     return {
       show: function (id) { var l = byId[id]; if (!l) return; setFilter("all");
