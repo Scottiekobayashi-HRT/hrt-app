@@ -324,7 +324,8 @@
     ' :host(.full) .card{left:auto;right:12px;bottom:12px;width:min(380px,60%);border-radius:18px;max-height:calc(100% - 24px)}}',
     /* Dec 16 redesign: one side panel (how you get in, then the lounges, then a lounge's details), legend on the map */
     '.side{display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;height:min(80vh,760px);min-height:540px;box-shadow:var(--shadow)}',
-    '.sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--line);flex:none}',
+    '.sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px 13px 18px;flex:none;background:var(--navy);color:#fff}:host(.dark) .sbar{background:#1b2f46}',
+    '.sbar .icb{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}.sbar .icb:hover{background:rgba(255,255,255,.2)}',
     '.sbar b{font-family:var(--d);font-weight:800;font-size:17px}',
     '.icb{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--muted)}.icb:hover{color:var(--text)}',
     '.icb svg,.howh .chev svg,.back svg,.legend svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
@@ -361,7 +362,7 @@
     '.dv .meta{font-size:13px;color:var(--muted);margin:3px 0 0 23px}.dv .meta b{color:var(--coral-ink)}:host(.dark) .dv .meta b{color:#f2b84b}',
     '.gin{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}',
     '.gin h4,.dv h5{margin:0;font-family:var(--d);font-weight:800;font-size:15px;color:var(--text);letter-spacing:normal;text-transform:none}',
-    '.gin h4{padding:11px 14px;background:var(--surface2);border-bottom:1px solid var(--line)}',
+    '.gin h4{padding:11px 14px;background:var(--navy);color:#fff}:host(.dark) .gin h4{background:#1b2f46}.gin{border-color:var(--navy)}',
     '.gin .you{margin:12px 14px 0;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--text);font-size:13.5px;line-height:1.4}.gin .you b{color:var(--ok)}',
     '.gin .you.no{background:var(--surface2);color:var(--muted)}',
     '.ways{list-style:none;margin:0;padding:6px 14px 4px}',
