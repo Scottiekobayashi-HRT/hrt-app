@@ -704,8 +704,8 @@ class Component extends DCLogic {
     const visit = this.state.visit || 0;
     v.greet = viewer === 'guest' ? 'Aloha.' : GREETS[visit % GREETS.length];
     v.nextVisit = () => this.setState({ visit: visit + 1 });
-    v.asGuest = () => this.setState({ viewer: 'guest', shown: null }); v.asFree = () => this.setState({ viewer: 'free', shown: null }); v.asPro = () => this.setState({ viewer: 'pro', shown: null });
-    v.asGuestBtn = viewer === 'guest' ? on : off; v.asFreeBtn = viewer === 'free' ? on : off; v.asProBtn = viewer0 === 'pro' ? on : off; v.asProPlusBtn = viewer0 === 'proplus' ? on : off; v.asProPlus = () => this.setState({ viewer: 'proplus', shown: null }); v.asProCalBtn = viewer0 === 'procal' ? on : off; v.asProCal = () => this.setState({ viewer: 'procal', shown: null });
+    v.asGuest = () => this.setState({ viewer: 'guest', shown: null, viewerPicked: true }); v.asFree = () => this.setState({ viewer: 'free', shown: null, viewerPicked: true }); v.asPro = () => this.setState({ viewer: 'pro', shown: null, viewerPicked: true });
+    v.asGuestBtn = viewer === 'guest' ? on : off; v.asFreeBtn = viewer === 'free' ? on : off; v.asProBtn = viewer0 === 'pro' ? on : off; v.asProPlusBtn = viewer0 === 'proplus' ? on : off; v.asProPlus = () => this.setState({ viewer: 'proplus', shown: null, viewerPicked: true }); v.asProCalBtn = viewer0 === 'procal' ? on : off; v.asProCal = () => this.setState({ viewer: 'procal', shown: null, viewerPicked: true });
     const nav = this.state.pg ? '__pg' : (this.state.nav || 'home');
     const isCards = nav === 'cards';
     const isRedeem = nav === 'redeem';
@@ -1299,7 +1299,7 @@ class Component extends DCLogic {
     if (!this._hashInit && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
       this._hashInit = true;
       const applyHash = () => { this._applying = true; const L = this._lk || {}; const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
-        const as = (h.match(/(?:^|&)as=(free|pro|guest)/) || [])[1]; if (as && this._preview && !this.state.realMember) this.setState({ viewer: as });
+        const as = (h.match(/(?:^|&)as=(free|pro|guest)/) || [])[1]; if (as && this._preview && !this.state.realMember) this.setState({ viewer: as, viewerPicked: true });
         const m = h.match(/(?:^|&)go=([a-z]+)(?::(\d+))?/); const pgm = h.match(/(?:^|&)page=([a-z]+)/);
         if (m) { const f = m[2] !== undefined ? L['sb_' + m[1] + '_' + m[2]] : L['nt_' + m[1]]; if (f) f(); }
         else if (pgm && L['goP_' + pgm[1]]) L['goP_' + pgm[1]]();
@@ -1369,7 +1369,7 @@ class Component extends DCLogic {
         if (!ms) { if (tries < 40) setTimeout(() => check(tries + 1), 250); return; }
         ms.getCurrentMember().then((r) => {
           const m = r && r.data;
-          if (!m) { if (!this._preview) this.setState({ viewer: 'guest', realMember: false }); return; }
+          if (!m) { if (!this._preview || !this.state.viewerPicked) this.setState({ viewer: 'guest', realMember: false }); return; }
           const ids = (m.planConnections || []).filter(live).map((c) => c.planId);
           const has = (id) => ids.indexOf(id) > -1; const md = m.metaData || {}; const cf = m.customFields || {};
           const legacy = has(MS.legacy) || has(MS.all);
