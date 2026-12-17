@@ -18,14 +18,35 @@
      DAILY_SEARCHES         variable optional, award searches per member per day (default 15)
      ALERT_EVERY_HOURS      variable optional, hours between seat alert checks (default 6)
 
-   Who gets what (see the rulebook):
-     Ohana (HRT Client plan)  coaching on redeeming points, My Wallet, live transfer bonuses
-     HRT PRO only              not built yet (Atmos Reward Seat Finder comes next)
-     Free                      nothing
+     FREE_QUESTIONS         variable optional, total questions a Free member gets (default 3)
+
+   Who gets what (Dec 16 levels: Free and Pro, plus Pro-only add-ons):
+     Pro (any Pro plan, founding $9.99 members, add-ons, Ohana coaching clients)
+                               full coaching, My Wallet, live transfer bonuses, Text Scottie
+     Pro + calendar            same, and Atmos questions point to their own calendar
+     Free (logged in)          FREE_QUESTIONS questions in total, then a nudge to Pro
+     Not logged in             nothing (the app asks them to join free)
 --------------------------------------------------------------------------- */
 
+/* Ohana coaching clients (admin-only plan). Their level on the new dashboard is
+   still being decided (Dec 16); until then they keep full Ask Scottie access. */
 const CLIENT_PLANS = ["pln_hrt-client-fddt0cb9"];
-const PRO_PLANS = ["pln_atmos-calendar-irdd08f8", "pln_all-access-xsc20cqf"];
+/* Any of these means Pro for Ask Scottie. Add-ons can only be bought by Pro
+   members, so holding one counts too. */
+const PRO_PLANS = [
+  "pln_pro-1300olb",                     // Pro, $15 a month
+  "pln_atmos-calendar-irdd08f8",         // founding members, $9.99 (Pro + calendar)
+  "pln_all-access-xsc20cqf",             // hidden
+  "pln_atmos-points-calendar-na00yjo",   // add-on: Atmos Points Calendar
+  "pln_find-your-exact-flights-8t10or0"  // add-on: Find Your Exact Flights (includes the calendar)
+];
+/* Plans that include Scottie's full Atmos Points Calendar. */
+const CALENDAR_PLANS = [
+  "pln_atmos-calendar-irdd08f8",
+  "pln_all-access-xsc20cqf",
+  "pln_atmos-points-calendar-na00yjo",
+  "pln_find-your-exact-flights-8t10or0"
+];
 const MS_API = "https://admin.memberstack.com";
 const SEATS_API = "https://seats.aero/partnerapi/search";
 const HANDOFF = "[[TEXT_SCOTTIE]]";
@@ -95,15 +116,21 @@ async function loadMember(env, token) {
   const member = (await r.json()).data;
   if (!member) return { error: "signed_out" };
   const plans = activePlans(member);
-  const client = plans.some((id) => CLIENT_PLANS.includes(id)) || !!(member.metaData && member.metaData.hrtClient === true);
-  const pro = plans.some((id) => PRO_PLANS.includes(id));
+  const md = member.metaData || {};
+  const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
+  const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp;
+  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || calendar;
   const cf = member.customFields || {};
   return {
     member,
     id: member.id,
     firstName: String(cf["first-name"] || cf.firstName || "").trim().slice(0, 40),
-    client,
-    pro
+    /* client = full coaching access. Free members get a few questions instead. */
+    client: pro || ohana,
+    free: !(pro || ohana),
+    ohana,
+    pro,
+    calendar
   };
 }
 
@@ -115,6 +142,20 @@ async function spend(env, kind, memberId, limit) {
   if (used >= limit) return -1;
   await env.ASK_SCOTTIE.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
   return limit - used - 1;
+}
+
+/* Free members: a few questions in total, not per day. */
+async function spendFree(env, memberId, limit) {
+  const key = "count:free:" + memberId;
+  const used = parseInt((await env.ASK_SCOTTIE.get(key)) || "0", 10) || 0;
+  if (used >= limit) return -1;
+  await env.ASK_SCOTTIE.put(key, String(used + 1));
+  return limit - used - 1;
+}
+
+async function freeLeft(env, memberId, limit) {
+  const used = parseInt((await env.ASK_SCOTTIE.get("count:free:" + memberId)) || "0", 10) || 0;
+  return Math.max(0, limit - used);
 }
 
 async function remaining(env, kind, memberId, limit) {
@@ -699,7 +740,7 @@ function publicAlert(a) {
 
 async function alertCtx(env, request, m) {
   const [catalog, partners, bonuses] = await Promise.all([loadCatalog(env, request), loadPartners(env, request), loadBonuses()]);
-  return { held: memberBanks((m.member.json || {}).wallet, catalog), partners, bonuses, hideAtmos: !m.pro };
+  return { held: memberBanks((m.member.json || {}).wallet, catalog), partners, bonuses, hideAtmos: !m.calendar };
 }
 
 /* Drop past alerts and check the ones that are due. */
@@ -873,12 +914,19 @@ function describeBonuses(bonuses, held) {
   }).join("\n");
 }
 
+function planLabel(m) {
+  if (m.free) return "Free member (a few questions only; see FREE MEMBER below)";
+  const parts = [m.pro ? "Pro member" : "Ohana coaching client"];
+  if (m.calendar) parts.push("has Scottie's Atmos Points Calendar");
+  return parts.join(", ");
+}
+
 function coachContext(m, walletText, held, partners, bonuses, historyText) {
   const lines = [
     "MEMBER CONTEXT (from the HRT dashboard, not from the member):",
     "- Today in Hawaii: " + hawaiiDate(),
     "- First name: " + (m.firstName || "unknown"),
-    "- Plans: " + [m.client ? "Ohana Member" : null, m.pro ? "HRT PRO" : null].filter(Boolean).join(" and "),
+    "- Level: " + planLabel(m),
     "",
     "Their cards in My Wallet:",
     walletText,
@@ -898,7 +946,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
     "- A greeting or vague message (\"hi\", \"I need help redeeming my points\") gets a short, friendly question back about what they want to do, not a list of ideas.",
     "",
     "WHAT ASK SCOTTIE IS (this overrides anything in the rulebook about award searches):",
-    "- You are my points coach for Ohana Members. You teach them HOW to redeem their points: the best way to pay, which programs to use, and the steps and rules. You do NOT look up live award seats, dates or prices, and you have no search tool.",
+    "- You are my points coach for Hawaii Reward Travel members. You teach them HOW to redeem their points: the best way to pay, which programs to use, and the steps and rules. You do NOT look up live award seats, dates or prices, and you have no search tool.",
     "- You are an AI, not Scottie live. If anyone seems to think they're talking to the real Scottie (\"is this really you?\", or they write as if a person will follow up), say kindly: \"This is my AI, trained on my tips. For the real me, tap Text Scottie.\"",
     "- Never overpromise. Never say you'll search, check availability, watch a route, book, hold, follow up or get back to them: you can't. Only the real me, by text, can follow up.",
     "- The goal is to save members a text: answer completely enough that they don't need to message me. Hand off only for card picks, personal situations, or when you're truly not sure.",
@@ -929,9 +977,15 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
     "Open your airline account first, find the seat, then transfer. Transferred points can't be reversed. How many of you are going?\"",
     "",
     "ATMOS REWARDS:",
-    m.pro
-      ? "- This member has HRT PRO. For any Atmos redemption question, coach them, then point them to Scottie’s Atmos Points Calendar in the sidebar: it checks Atmos award space every day on 15 major routes from Honolulu."
-      : "- For any Atmos redemption question, coach them, then say: we don't do award seat availability yet, but if they want a daily check of Atmos data from Honolulu, my Atmos Points Calendar searches every day on 15 major routes from Honolulu, part of HRT PRO for $9.99 a month. Then add " + ATMOS_PITCH + " on its own line; the app shows an Unlock button. Once per chat at most.",
+    m.calendar
+      ? "- This member has Scottie’s Atmos Points Calendar. For any Atmos redemption question, coach them, then point them to their Atmos Points Calendar on the dashboard: it checks Atmos award space every day on 15 major routes from Honolulu."
+      : "- For any Atmos redemption question, coach them, then say: we don't do award seat availability yet, but if they want a daily check of Atmos data from Honolulu, my Atmos Points Calendar searches every day on 15 major routes from Honolulu. " +
+        (m.free ? "It's an add-on for Pro members." : "Pro members can add it for $10 a month.") +
+        " Then add " + ATMOS_PITCH + " on its own line; the app shows a button. Once per chat at most.",
+    "",
+    m.free
+      ? "FREE MEMBER: this member is on the Free level and gets only a few questions with me. Answer their question well but briefly. Don't hand off with " + HANDOFF + " (texting me is part of Pro); if they need the real me, say Pro members can text me directly. Don't mention how many questions they have left; the app does that."
+      : "",
     "",
     "THINGS I NEVER DO:",
     "- Never recommend applying for a specific new card or say what their next card should be. That's a handoff to the real me.",
@@ -950,7 +1004,7 @@ function memberContext(m, walletText, opts, partnerText) {
     "MEMBER CONTEXT (from the HRT dashboard, not from the member):",
     "- Today in Hawaii: " + hawaiiDate(),
     "- First name: " + (m.firstName || "unknown"),
-    "- Plans: " + [m.client ? "Ohana Member" : null, m.pro ? "HRT PRO" : null].filter(Boolean).join(" and "),
+    "- Level: " + planLabel(m),
     "- Mode: Coach Mode (Part 3 of the rulebook)." + (m.pro ? " This member also has HRT PRO, but the Atmos Reward Seat Finder is not switched on yet, so for Atmos calendar data point them to Scottie’s Atmos Points Calendar in the sidebar." : ""),
     "- Award search: " + (opts.searchesLeft > 0 ? "available through search_award_seats, only if they ask (" + opts.searchesLeft + " searches left today)." : "used up for today. Say so kindly if they ask."),
     "",
@@ -1070,10 +1124,14 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, client: true, max: MAX_ALERTS, alerts: list.map(publicAlert), unread: list.reduce((n, a) => n + (a.unread || 0), 0) });
   }
   const limit = parseInt(env.DAILY_MESSAGES || "40", 10);
+  const freeLimit = parseInt(env.FREE_QUESTIONS || "3", 10);
   return json({
     ok: true,
+    level: m.free ? "free" : "pro",
+    freeLeft: m.free ? await freeLeft(env, m.id, freeLimit) : undefined,
     client: m.client,
     pro: m.pro,
+    calendar: m.calendar,
     firstName: m.firstName,
     textNumber: m.client ? (env.SCOTTIE_TEXT_NUMBER || "") : "",
     remaining: await remaining(env, "msg", m.id, limit)
@@ -1093,11 +1151,16 @@ export async function onRequestPost({ request, env }) {
 
   const m = await loadMember(env, bearer(request));
   if (m.error) return json({ error: m.error }, 401);
-  if (!m.client) return json({ error: m.pro ? "pro_coming_soon" : "ohana_only" }, 403);
-
-  const msgLimit = parseInt(env.DAILY_MESSAGES || "40", 10);
-  const left = await spend(env, "msg", m.id, msgLimit);
-  if (left < 0) return json({ error: "daily_limit" }, 429);
+  const freeLimit = parseInt(env.FREE_QUESTIONS || "3", 10);
+  let left;
+  if (m.free) {
+    left = await spendFree(env, m.id, freeLimit);
+    if (left < 0) return json({ error: "free_limit", freeLeft: 0 }, 403);
+  } else {
+    const msgLimit = parseInt(env.DAILY_MESSAGES || "40", 10);
+    left = await spend(env, "msg", m.id, msgLimit);
+    if (left < 0) return json({ error: "daily_limit" }, 429);
+  }
 
   const [rulebook, kb, voice, playbook, catalog, partners, bonuses] = await Promise.all([
     env.ASK_SCOTTIE.get("rulebook"),
@@ -1122,7 +1185,7 @@ export async function onRequestPost({ request, env }) {
   ];
   const kbText = knowledgeText(kb, messages, { client: m.client });
   const tools = canSearch ? [SEARCH_TOOL, PLAN_TOOL, WATCH_TOOL, UNWATCH_TOOL] : undefined;
-  const ctx = { held: memberBanks(wallet, catalog), partners, bonuses, budget: budgetFrom(wallet, null), hideAtmos: !m.pro };
+  const ctx = { held: memberBanks(wallet, catalog), partners, bonuses, budget: budgetFrom(wallet, null), hideAtmos: !m.calendar };
   const alerts = canSearch ? (await loadAlerts(env, m.id)).filter((a) => a.end >= hawaiiDate()) : [];
   system[2].text = LIVE_SEARCH
     ? memberContext(m, describeWallet(wallet, catalog), { searchesLeft, alertsText: describeAlerts(alerts) }, describePartners(ctx.held, partners))
@@ -1203,14 +1266,16 @@ export async function onRequestPost({ request, env }) {
 
   if (!reply) reply = "Sorry, I got tangled up on that one. Could you ask it a different way?";
   const handoff = reply.indexOf(HANDOFF) > -1;
-  const atmosPitch = !m.pro && reply.indexOf(ATMOS_PITCH) > -1;
+  const atmosPitch = !m.calendar && reply.indexOf(ATMOS_PITCH) > -1;
   const offer = reply.indexOf(OFFER) > -1 && watch && !watched && alerts.length + watch.length <= MAX_ALERTS;
   reply = noDashes(reply.split(HANDOFF).join("").split(OFFER).join("").split(ATMOS_PITCH).join("").trim());
 
   return json({
     reply,
     handoff,
-    textNumber: handoff ? (env.SCOTTIE_TEXT_NUMBER || "") : "",
+    textNumber: handoff && m.client ? (env.SCOTTIE_TEXT_NUMBER || "") : "",
+    level: m.free ? "free" : "pro",
+    freeLeft: m.free ? left : undefined,
     seats,
     trip,
     watch: offer ? watch : null,
