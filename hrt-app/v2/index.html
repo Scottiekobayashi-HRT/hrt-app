@@ -1248,11 +1248,15 @@ class Component extends DCLogic {
       cal: 'pln_atmos-points-calendar-na00yjo', wf: 'pln_find-your-exact-flights-8t10or0', ohana: 'pln_hrt-client-fddt0cb9',
       proPrice: 'prc_pro-monthly-zn20ot8', calPrice: 'prc_calendar-monthly-gr10yjf', wfPrice: 'prc_exact-flights-monthly-v530o2u'
     };
-    /* Selling switch: Pro and add-on checkout stay off on the live site until Scottie says go (cutover). */
-    const SALES_LIVE = false;
+    /* Selling switches (live site only; test addresses always sell in test mode).
+       Dec 16 cutover: Pro is on sale. Add-ons stay off until the calendar lock on the Mac (hrt-calendar-pro)
+       accepts the calendar add-on and Find Your Exact Flights plans; until then add-on buttons open a text to Scottie. */
+    const SALES_LIVE = true;
+    const ADDONS_LIVE = false;
     const msd = () => (typeof window !== 'undefined' ? window.$memberstackDom : null);
     const isLiveHost = typeof location !== 'undefined' && /hawaiirewardtravel\.com$/.test(location.hostname);
     const canSell = !isLiveHost || SALES_LIVE;
+    const canSellAddOns = !isLiveHost || ADDONS_LIVE;
     const reload = () => { try { location.reload(); } catch (e) {} };
     const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
     const modal = (type, opts) => { const ms = msd(); if (!ms) return Promise.resolve(null);
@@ -1274,12 +1278,12 @@ class Component extends DCLogic {
       if (!canSell) { if (v.goCoach) v.goCoach(); return; }
       if (!this.state.realMember) { modal('SIGNUP', { signup: { plans: [MS.free] } }).then((r) => { if (r) checkout(MS.proPrice, 'page=pro'); }); return; }
       checkout(MS.proPrice, 'go=home'); };
-    const addOn = (price, back) => (e) => { stop(e);
+    const addOn = (price, back, addName) => (e) => { stop(e);
       if (!isProNow || !this.state.realMember) { if (v.goP_pro) v.goP_pro(); return; }
-      if (!canSell) { if (v.goCoach) v.goCoach(); return; }
+      if (!canSellAddOns) { try { location.href = 'sms:+18083545216&body=' + encodeURIComponent(addName + ': I would like to add this to my Pro membership.'); } catch (x) {} return; }
       checkout(price, back); };
-    v.msBuyCal = addOn(MS.calPrice, 'go=atmos:0');
-    v.msBuyWf = addOn(MS.wfPrice, 'page=wayfinder');
+    v.msBuyCal = addOn(MS.calPrice, 'go=atmos:0', 'Full Atmos Points Calendar');
+    v.msBuyWf = addOn(MS.wfPrice, 'page=wayfinder', 'Find Your Exact Flights');
     v.proCta = isProNow ? 'You have Pro. See my account' : 'Start my ' + TRIAL_MONTHS + ' free months';
     v.proCtaNote = isProNow ? '' : (!canSell ? 'Pro opens soon. Text Scottie to get on the list.' : ('Then ' + PRICE_MONTHLY + '. Cancel anytime from My account.' + (isLiveHost ? '' : ' Test mode: card 4242 4242 4242 4242.')));
     v.buyMsg = this.state.buyMsg || '';
