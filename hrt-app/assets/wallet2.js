@@ -1,0 +1,561 @@
+/* ---------------------------------------------------------------------------
+   wallet2.js - the v2 dashboard's REAL My Wallet (Dec 17, 2026).
+
+   The v2 wallet pages (My Cards, My points & miles, My renewal fee alerts,
+   My credits/perks) were a design mockup with sample cards. This file draws
+   the same design from the signed-in member's own wallet and saves changes.
+
+   Who sees it: v2 shows it only when the member's Memberstack metaData has
+   wallet2 = true (testing). Everyone else still gets the classic wallet.
+
+   Data:  window.HRT_WALLET_CATALOG (data/wallet-catalog.js)
+          window.HRT_WALLET_STORE   (assets/wallet-store.js), the ONLY way a
+          wallet is saved. It re-reads the member's JSON before every save and
+          keeps every other key, so nothing else in the member's data is lost.
+   Extra card fields this file adds (the store keeps unknown fields):
+          decision   "keep" | "downgrade" | "cancel"  (member's choice on the fee alerts page)
+          switchedTo name of the card it was downgraded or switched into
+          changedOn  "YYYY-MM" when it was closed or switched
+   Extra wallet field: creditNote (member's own note on the credits page)
+
+   Secrecy rule (Nov 13): cards with status "next" (planned, not opened) are
+   never shown.
+
+   Mount: v2 renders <div id="hrtW2" data-page="cards|points|alerts|credits"
+   data-first="Name">. This file watches for it and draws into it.
+--------------------------------------------------------------------------- */
+(function () {
+  "use strict";
+
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MON = MONTHS.map(function (m) { return m.slice(0, 3); });
+  var PROGRAMS = [
+    { id: "chase", label: "Chase Ultimate Rewards", sub: "Transfers to airline and hotel partners, like United, Southwest, Virgin, British Airways, and more" },
+    { id: "capone", label: "Capital One miles", sub: "Transfers to airline and hotel partners, like JAL, Air France, and more" },
+    { id: "amex", label: "Amex Membership Rewards", sub: "Transfers to airline and hotel partners, like Delta, ANA, Qantas, and more" },
+    { id: "atmos", label: "Atmos Rewards points", sub: "Redeem for Hawaiian, Alaska, and partner flights on alaskaair.com" },
+    { id: "delta", label: "Delta SkyMiles", sub: "Redeem on delta.com" },
+    { id: "united", label: "United MileagePlus", sub: "Redeem on united.com" },
+    { id: "american", label: "American AAdvantage", sub: "Redeem on aa.com" },
+    { id: "virgin", label: "Virgin Atlantic Flying Club", sub: "Redeem on virginatlantic.com" },
+    { id: "jal", label: "JAL Mileage Bank", sub: "Redeem on jal.co.jp" }
+  ];
+  var ALWAYS = ["chase", "capone", "amex", "atmos"];
+  var REC = { "keep": "Keep", "keep-for-now": "Keep for now", "downgrade": "Downgrade", "cancel": "Cancel" };
+
+  /* ---------- styles copied from the v2 design ---------- */
+  var ST = {
+    sec: "background: #f6f4f1; border: 1px solid #e4e0da; border-top: 15px solid #1b2430; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
+    secW: "background: #ffffff; border: 1px solid #e4e0da; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
+    h1: "margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 32px; line-height: 1.1; color: #ffffff",
+    h2: "margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 24px; color: #1b2430",
+    p: "font-size: 16px; color: #4a5563; margin: 0",
+    gold: "background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; text-decoration: none; font-weight: 700; font-size: 16px; padding: 11px 20px; border-radius: 99px; border: 0; cursor: pointer; font-family: inherit; display: inline-block; align-self: flex-start; box-shadow: 0 4px 12px rgba(217,112,64,0.28)",
+    link: "font: inherit; font-weight: 600; font-size: 16px; color: #1b2430; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0",
+    box: "background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #d97040",
+    lab: "display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700",
+    inp: "font: inherit; font-size: 16px; font-weight: 400; padding: 9px 12px; border: 1px solid #cfc9c1; border-radius: 10px; background: #ffffff",
+    grid2: "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px",
+    tblWrap: "overflow-x: auto; border: 1px solid #e4e0da; border-radius: 14px; background: #ffffff",
+    th: "padding: 12px 16px; font-weight: 600",
+    td: "padding: 12px 16px; border-top: 1px solid #eeebe6",
+    pill: "font: inherit; font-size: 13.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; border: 1px solid #cfc9c1; background: #ffffff; color: #1b2430; cursor: pointer",
+    pillOn: "font: inherit; font-size: 13.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; border: 1px solid #1b2430; background: #1b2430; color: #ffffff; cursor: pointer",
+    tile: "padding: 14px 16px; border: 1px solid #e4e0da; border-radius: 14px; background: #ffffff; display: flex; flex-direction: column; gap: 2px",
+    row: "display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #ffffff; border: 1px solid #e4e0da; border-radius: 12px; padding: 10px 14px",
+    note: "font-size: 14px; color: #4a5563",
+    warn: "font-size: 14px; color: #b4501f; font-weight: 600"
+  };
+  function banner(img, pos, a, b, sub) {
+    return '<div style="--bnr: 1; position: relative; overflow: hidden; margin: -22px -24px 0; padding: 18px 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.78) 50%, rgba(20,32,46,0.35) 100%), url(&quot;./img/' + img + '&quot;) center ' + pos + ' / cover no-repeat, #14202e">' +
+      '<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><h1 style="' + ST.h1 + '">' + a + ' <span style="color: #f2a057">' + b + "</span></h1>" +
+      '<span style="font-size: 16px; line-height: 1.4; color: #d6e0ea">' + sub + "</span></div></div>";
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(n) { return "$" + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function daysIn(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function dayNum(y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+  function today() { var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+  function iso(t) { return t.y + "-" + (t.m < 10 ? "0" : "") + t.m + "-" + (t.d < 10 ? "0" : "") + t.d; }
+  function addDays(p, n) { var t = new Date(Date.UTC(p.y, p.m - 1, p.d + n)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; }
+  function parseOpened(s) {
+    var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(s || ""));
+    return m ? { y: +m[1], m: +m[2], d: m[3] ? +m[3] : null } : null;
+  }
+  /* Same rule as the classic wallet: first renewal one year after opening. */
+  function nextRenewal(opened, t) {
+    var o = typeof opened === "string" ? parseOpened(opened) : opened;
+    if (!o) return null;
+    t = t || today();
+    var y = Math.max(t.y, o.y + 1);
+    if (o.d === null) {
+      if (y === t.y && o.m < t.m) y++;
+      return { y: y, m: o.m, d: null, exact: false, days: dayNum(y, o.m, 1) - dayNum(t.y, t.m, t.d) };
+    }
+    var cl = function (yy) { return Math.min(o.d, daysIn(yy, o.m)); };
+    if (y === t.y && dayNum(y, o.m, cl(y)) < dayNum(t.y, t.m, t.d)) y++;
+    return { y: y, m: o.m, d: cl(y), exact: true, days: dayNum(y, o.m, cl(y)) - dayNum(t.y, t.m, t.d) };
+  }
+  function nextFeeDate(e, t) {
+    var m = /^(\d{2})-(\d{2})$/.exec(e && e.feeDate || "");
+    if (!m) return null;
+    t = t || today();
+    var mo = +m[1], d = +m[2], y = t.y, dd = function (yy) { return Math.min(d, daysIn(yy, mo)); };
+    if (dayNum(y, mo, dd(y)) < dayNum(t.y, t.m, t.d)) y++;
+    return { y: y, m: mo, d: dd(y), exact: true, days: dayNum(y, mo, dd(y)) - dayNum(t.y, t.m, t.d) };
+  }
+  function monYr(r) { return r ? MON[r.m - 1] + " " + r.y : ""; }
+  function monDay(r) { return r && r.d ? MON[r.m - 1] + " " + r.d : (r ? MONTHS[r.m - 1] : ""); }
+  function openedText(s) { var o = parseOpened(s); return o ? MON[o.m - 1] + " " + o.y : ""; }
+
+  function catalog() { return window.HRT_WALLET_CATALOG || { cards: [], benefits: [] }; }
+  var _byId = null;
+  function byId() {
+    if (_byId) return _byId;
+    _byId = {};
+    (catalog().cards || []).forEach(function (c) { _byId[c.id] = c; });
+    return _byId;
+  }
+  function cardFor(e) {
+    if (e.cardId === "custom" && e.custom) return { id: "custom", custom: true, name: e.custom.name, issuer: e.custom.issuer || "", fee: +e.custom.fee || 0, feeBasis: "anniversary" };
+    return byId()[e.cardId] || { id: e.cardId, name: e.cardId, issuer: "", fee: 0, feeBasis: "" };
+  }
+  function shortName(name) {
+    var n = String(name || "").replace(/^The /, ""), amex = /American Express/.test(n);
+    n = n.replace(/ Card from American Express$/, "").replace(/^American Express /, "").replace(/ Card$/, "")
+      .replace(/ Visa (Infinite|Signature)$/, "").replace(/^Atmos Rewards /, "Atmos ").replace(/^Capital One /, "").replace(/^Chase /, "").replace(/ Rewards$/, "");
+    return amex ? "Amex " + n : n;
+  }
+  /* Exact name first, then a forgiving match ("Chase Ink Preferred card" finds "Ink Business Preferred"
+     only when exactly one catalog card fits), so typed names don't turn into "Other card" by accident. */
+  function norm(x) {
+    return String(x || "").toLowerCase().replace(/[\u00ae\u2122]/g, "").replace(/\b(the|card|credit|from|visa|signature|infinite|business)\b/g, " ")
+      .replace(/american express/g, "amex").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function matchCard(name) {
+    var raw = String(name || "").trim().toLowerCase();
+    if (!raw) return null;
+    var cs = catalog().cards || [], i;
+    for (i = 0; i < cs.length; i++) if (cs[i].name.toLowerCase() === raw) return cs[i];
+    var n = norm(raw), hits = [];
+    if (!n) return null;
+    for (i = 0; i < cs.length; i++) {
+      var cn = norm(cs[i].name), ci = norm((cs[i].issuer || "") + " " + cs[i].name);
+      if (cn === n || ci === n) return cs[i];
+      if (n.length >= 6 && (ci.indexOf(n) > -1 || n.indexOf(cn) > -1 && cn.length >= 6)) hits.push(cs[i]);
+    }
+    return hits.length === 1 ? hits[0] : null;
+  }
+  function hasFee(c) { return !!(c && c.fee > 0 && (c.feeBasis === "anniversary" || c.custom)); }
+
+  /* ---------- state ---------- */
+  var S = { wallet: null, loading: false, err: "", ui: {}, msg: "", view: "list" };
+  var root = null, page = "cards", first = "";
+
+  function store() { return window.HRT_WALLET_STORE; }
+  function owner(e) { return e.holder || first || "You"; }
+  function visible(w) { return (w.cards || []).filter(function (e) { return e.status !== "next"; }); }
+  function active(w) { return visible(w).filter(function (e) { return e.status !== "closed"; }); }
+  function holders(w) {
+    var seen = {}, out = [];
+    [first].concat((w.cards || []).map(function (e) { return e.holder; })).forEach(function (h) {
+      h = String(h || "").trim(); if (h && !seen[h]) { seen[h] = 1; out.push(h); }
+    });
+    return out;
+  }
+
+  function load() {
+    var st = store();
+    if (!st || !window.$memberstackDom) { setTimeout(load, 300); return; }
+    S.loading = true; S.err = ""; paint();
+    st.load().then(function (w) { S.wallet = w; S.loading = false; paint(); }, function (e) {
+      S.loading = false;
+      S.err = e && e.code === "NEWER_VERSION" ? "Your wallet was saved by a newer version of the dashboard. Refresh the page." : "We couldn't load your wallet right now. Refresh the page, or text Scottie at 808-354-5216.";
+      paint();
+    });
+  }
+  function save(change, okMsg) {
+    S.msg = "Saving...";
+    paint();
+    return store().update(change).then(function (w) {
+      S.wallet = w; S.ui = {}; S.msg = okMsg || "Saved. Scottie sees the change too."; paint();
+    }, function (e) {
+      S.msg = e && e.code === "TOO_BIG" ? "That didn't save: your wallet is full. Text Scottie and we'll tidy it up." : "That didn't save. Check your connection and try again.";
+      paint();
+    });
+  }
+
+  /* ---------- pages ---------- */
+  function cardForm(kind, e) {
+    var w = S.wallet, c = e ? cardFor(e) : null, hs = holders(w);
+    var title = kind === "add" ? "Add a card" : "Edit " + esc(c.name);
+    var opts = (catalog().cards || []).map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("");
+    var hopts = hs.map(function (h) { return '<option value="' + esc(h) + '">'; }).join("");
+    var o = e ? parseOpened(e.opened) : null;
+    var fd = e && /^(\d{2})-(\d{2})$/.exec(e.feeDate || "");
+    var isCustom = !!(c && c.custom);
+    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" +
+      '<datalist id="w2cards">' + opts + '</datalist><datalist id="w2hold">' + hopts + "</datalist>" +
+      '<div class="hrt-g4" style="' + ST.grid2 + '">' +
+      '<label style="' + ST.lab + '">Card<input data-f="card" list="w2cards" value="' + esc(c ? c.name : "") + '" placeholder="Start typing a card name" maxlength="60" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Owner<input data-f="holder" list="w2hold" value="' + esc(e ? (e.holder || first) : first) + '" placeholder="Whose card is it?" maxlength="30" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Date opened<input data-f="opened" type="month" value="' + esc(o ? o.y + "-" + (o.m < 10 ? "0" : "") + o.m : "") + '" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Annual fee posts on <span style="font-weight: 400; color: #4a5563">(optional)</span><input data-f="feeDate" type="date" value="' + (fd ? "2027-" + fd[1] + "-" + fd[2] : "") + '" style="' + ST.inp + '"></label>' +
+      "</div>" +
+      '<div data-custom style="' + (isCustom ? "" : "display: none; ") + ST.grid2 + '">' +
+      '<label style="' + ST.lab + '">Bank<input data-f="issuer" value="' + esc(isCustom ? c.issuer : "") + '" placeholder="Like Chase or Bank of Hawaii" maxlength="40" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Annual fee<input data-f="fee" inputmode="decimal" value="' + (isCustom ? esc(c.fee || "") : "") + '" placeholder="0" style="' + ST.inp + '"></label>' +
+      '<span style="' + ST.note + '; grid-column: 1 / -1">We don&#39;t have this card on our list yet. Add its bank and fee, and Scottie will check it.</span></div>' +
+      (kind === "edit" ? '<label style="' + ST.lab + '">Downgraded or switched to<input data-f="switchTo" list="w2cards" placeholder="Only if this card changed, like the original Chase Freedom" maxlength="60" style="' + ST.inp + '"><span style="font-size: 13.5px; font-weight: 400; color: #4a5563">The new card moves to My Cards. The old one moves to Downgraded or switched, so Scottie can still count it for bank rules.</span></label>' : "") +
+      '<label style="' + ST.lab + '">Notes<textarea data-f="note" rows="2" maxlength="500" style="' + ST.inp + '; resize: vertical">' + esc(e && e.note || "") + "</textarea></label>" +
+      '<div style="display: flex; gap: 14px; align-items: center"><button type="button" data-act="' + (kind === "add" ? "addSave" : "editSave") + '" style="' + ST.gold + '">' + (kind === "add" ? "Save card" : "Save changes") + '</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div></div>';
+  }
+  function rmBox(e) {
+    var c = cardFor(e);
+    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">What happened to your ' + esc(c.name) + "?</b>" +
+      '<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #3a4452">' +
+      '<span><button type="button" data-act="rmClosed" style="' + ST.pill + '">I closed it</button> It moves to Closed cards. Scottie still counts it for bank rules like Chase 5/24.</span>' +
+      '<span><button type="button" data-act="rmSwOpen" style="' + ST.pill + '">I downgraded or switched it</button> Tell us the new card. The new card goes in My Cards; this one moves to Downgraded or switched.</span>' +
+      (S.ui.sw ? '<span style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><input data-f="swNew" list="w2cards" placeholder="Like the original Chase Freedom" maxlength="60" style="' + ST.inp + '; flex: 1; min-width: 220px"><button type="button" data-act="rmSwSave" style="' + ST.gold + '">Save</button></span>' : "") +
+      '<span><button type="button" data-act="rmDelete" style="' + ST.pill + '">It was never mine. Delete it.</button> For a card added by mistake. It&#39;s gone for good, with no history kept.</span></div>' +
+      '<datalist id="w2cards">' + (catalog().cards || []).map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>" +
+      '<button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div>';
+  }
+
+  function pageCards() {
+    var w = S.wallet, list = active(w), t = today();
+    var h = '<section style="' + ST.sec + '">' + banner("banner-london.jpg", "50%", "My", "Cards", "Add, edit, or remove your cards. Scottie sees every change, so your alerts stay right.");
+    h += '<button type="button" data-act="add" style="' + ST.gold + '">Add a card</button>';
+    if (S.ui.add) h += cardForm("add", null);
+    var sel = S.ui.edit || S.ui.rm ? (w.cards || []).filter(function (e) { return e.id === (S.ui.edit || S.ui.rm); })[0] : null;
+    if (sel && S.ui.edit) h += cardForm("edit", sel);
+    if (sel && S.ui.rm) h += rmBox(sel);
+    h += '<div role="group" aria-label="Show cards as" style="align-self: flex-end; display: flex; gap: 4px; background: #ffffff; border: 1px solid #e4e0da; border-radius: 99px; padding: 3px">' +
+      ["grid", "list"].map(function (v) { return '<button type="button" data-act="view" data-v="' + v + '" style="font: inherit; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 0; cursor: pointer; ' + (S.view === v ? "background: #1b2430; color: #ffffff" : "background: transparent; color: #1b2430") + '">' + (v === "grid" ? "Grid" : "List") + "</button>"; }).join("") + "</div>";
+    if (!list.length) {
+      h += '<div style="' + ST.row + '"><span>No cards yet. Add the cards you have now. It takes about 2 minutes.</span></div>';
+    } else if (S.view === "grid") {
+      h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px">' + list.map(function (e) {
+        var c = cardFor(e), r = nextRenewal(e.opened, t);
+        var art = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="width: 100%; aspect-ratio: 1.586; object-fit: contain; border-radius: 12px; background: #f6f4f1">' :
+          '<div style="aspect-ratio: 1.586; border-radius: 12px; background: linear-gradient(135deg, #2c3a4b, #1b2430); color: #ffffff; display: flex; align-items: flex-end; padding: 14px 16px; box-sizing: border-box; font-weight: 700; font-size: 16px">' + esc(c.name) + "</div>";
+        return '<div style="background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">' + art +
+          '<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px"><b style="font-size: 17px; line-height: 1.25">' + esc(c.name) + '</b><span style="font-size: 14.5px; color: #4a5563">' + esc(owner(e)) + " · " + money(c.fee || 0) + "/yr · Renews " + (hasFee(c) && r ? monYr(r) : "None") + "</span></div>" +
+          '<div style="padding: 0 4px 2px; font-size: 15px"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> · <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></div></div>';
+      }).join("") + "</div>";
+    } else {
+      h += '<div style="' + ST.tblWrap + '"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 17px"><thead><tr style="background: #1b2430; color: #ffffff; text-align: left"><th style="' + ST.th + '">Card</th><th style="' + ST.th + '">Owner</th><th style="' + ST.th + '">Fee/yr</th><th style="' + ST.th + '">Renews</th><th style="' + ST.th + '"></th></tr></thead><tbody>' +
+        list.map(function (e) {
+          var c = cardFor(e), r = nextRenewal(e.opened, t);
+          var ren = !e.opened ? '<span style="' + ST.warn + '">Add the date opened</span>' : hasFee(c) && r ? monYr(r) : "None";
+          return '<tr><td style="' + ST.td + '; font-weight: 600">' + esc(c.name) + (e.nickname ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(e.nickname) + ")</span>" : "") + '</td><td style="' + ST.td + '">' + esc(owner(e)) + '</td><td style="' + ST.td + '">' + money(c.fee || 0) + '</td><td style="' + ST.td + '">' + ren + '</td><td style="' + ST.td + '"><span style="white-space: nowrap"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> · <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></span></td></tr>';
+        }).join("") + "</tbody></table></div>";
+    }
+    h += msgLine() + "</section>";
+
+    var closed = visible(w).filter(function (e) { return e.status === "closed"; });
+    var sw = closed.filter(function (e) { return e.switchedTo; }), cl = closed.filter(function (e) { return !e.switchedTo; });
+    h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Downgraded or switched</h2><p style="' + ST.p + '">Cards you changed into another card. The bank still counts the original card, so Scottie does too.</p>' +
+      (sw.length ? '<div style="' + ST.tblWrap + '"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 16px"><thead><tr style="background: #1b2430; color: #ffffff; text-align: left"><th style="' + ST.th + '">Original card</th><th style="' + ST.th + '">Owner</th><th style="' + ST.th + '">Opened</th><th style="' + ST.th + '">Changed to</th><th style="' + ST.th + '">When</th></tr></thead><tbody>' +
+        sw.map(function (e) { return '<tr><td style="' + ST.td + '; font-weight: 600">' + esc(cardFor(e).name) + '</td><td style="' + ST.td + '">' + esc(owner(e)) + '</td><td style="' + ST.td + '">' + esc(openedText(e.opened) || "Not set") + '</td><td style="' + ST.td + '">' + esc(e.switchedTo) + '</td><td style="' + ST.td + '">' + esc(openedText(e.changedOn) || "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<div style="' + ST.row + '">No downgraded or switched cards yet.</div>') + "</section>";
+    h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Closed cards</h2><p style="' + ST.p + '">Cards you closed. They show here so Scottie can count them for bank rules.</p>' +
+      (cl.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + cl.map(function (e) {
+        return '<div style="' + ST.row + '"><span><b>' + esc(cardFor(e).name) + '</b> <span style="color: #4a5563">· ' + esc(owner(e)) + (e.opened ? " · opened " + esc(openedText(e.opened)) : "") + (e.changedOn ? " · closed " + esc(openedText(e.changedOn)) : "") + "</span></span></div>";
+      }).join("") + "</div>" : '<div style="' + ST.row + '">No closed cards yet.</div>') + "</section>";
+    return h;
+  }
+
+  function pageAlerts() {
+    var w = S.wallet, t = today();
+    var rows = active(w).map(function (e) { var c = cardFor(e); return { e: e, c: c, r: nextRenewal(e.opened, t), f: nextFeeDate(e, t) }; })
+      .filter(function (x) { return hasFee(x.c); });
+    rows.sort(function (a, b) { var da = (a.f || a.r || { days: 1e9 }).days, db = (b.f || b.r || { days: 1e9 }).days; return da - db; });
+    var h = '<section style="' + ST.sec + '">' + banner("banner-greatwall.jpg", "55%", "My renewal", "fee alerts", "Decide before each annual fee posts: keep it, downgrade it, or cancel it.");
+    h += '<h2 style="' + ST.h2 + '">The next 12 months</h2><p style="' + ST.p + '">Every card with an annual fee, in the order the fees post. Pick what you plan to do, or ask Scottie first.</p>';
+    if (!rows.length) {
+      h += '<div style="' + ST.row + '">No annual fees to watch right now. Cards with a fee show up here once they&#39;re in My Cards with the date opened.</div>';
+    } else {
+      h += '<div style="' + ST.tblWrap + '"><table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 16px"><thead><tr style="background: #1b2430; color: #ffffff; text-align: left">' +
+        ["Card", "Owner", "Fee/yr", "Fee posts", "Scottie recommends", "Your decision"].map(function (x) { return '<th style="padding: 10px 14px; font-weight: 700; font-size: 14px">' + x + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        rows.map(function (x) {
+          var td = "padding: 12px 14px; border-top: 1px solid #eeebe6; vertical-align: top";
+          var when = x.f ? MON[x.f.m - 1] + " " + x.f.d + ", " + x.f.y : x.r ? monYr(x.r) : '<span style="' + ST.warn + '">Add the date opened</span>';
+          var rec = REC[x.e.status] || "Not decided yet";
+          var recHtml = '<span style="color: #b4501f; font-weight: 600">' + esc(rec) + "</span>" + (x.e.plan ? '<span style="display: block; font-size: 14px; color: #4a5563; font-weight: 400; margin-top: 4px">' + esc(x.e.plan) + "</span>" : "");
+          var btns = ["keep", "downgrade", "cancel"].map(function (k) {
+            return '<button type="button" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (x.e.decision === k) + '" style="' + (x.e.decision === k ? ST.pillOn : ST.pill) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>";
+          }).join("") + '<button type="button" data-act="chat" style="' + ST.pill + '">Ask Scottie</button>';
+          return '<tr><td style="' + td + '; font-weight: 700">' + esc(x.c.name) + '</td><td style="' + td + '">' + esc(owner(x.e)) + '</td><td style="' + td + '">' + money(x.c.fee) + '</td><td style="' + td + '">' + when + '</td><td style="' + td + '">' + recHtml + '</td><td style="' + td + '"><span style="display: flex; flex-wrap: wrap; gap: 6px">' + btns + "</span></td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }
+    h += '<span style="' + ST.note + '">Your decision goes to Scottie, the same as texting him.</span>' + msgLine() + "</section>";
+    return h;
+  }
+
+  function pagePoints() {
+    var w = S.wallet, pts = w.points || [], t = today();
+    var byProg = {};
+    pts.forEach(function (p) { byProg[p.program === "other" ? p.id : p.program] = p; });
+    var show = PROGRAMS.filter(function (p) { return ALWAYS.indexOf(p.id) > -1 || byProg[p.id]; });
+    var others = pts.filter(function (p) { return p.program === "other"; });
+    var h = '<section style="' + ST.sec + '">' + banner("banner-rio.jpg", "50%", "My", "points &amp; miles", "Keep your balances current. Scottie uses them to plan your trips.");
+    var tile = function (key, label, sub, p) {
+      var bal = p && p.balance != null ? fmtNum(p.balance) : "Not set";
+      var asOf = p && p.asOf ? parseOpened(p.asOf) : null;
+      return '<div style="' + ST.tile + '"><span style="font-size: 15px; color: #4a5563">' + esc(label) + '</span><span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 26px">' + bal + "</span>" +
+        (asOf ? '<span style="font-size: 12.5px; color: #4a5563">Updated ' + MON[asOf.m - 1] + " " + asOf.d + ", " + asOf.y + "</span>" : '<span style="font-size: 12.5px; color: #b4501f; font-weight: 600">Add your balance</span>') +
+        '<span style="font-size: 14px; color: #4a5563">' + esc(sub) + "</span></div>";
+    };
+    h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px">' +
+      show.map(function (p) { return tile(p.id, p.label, p.sub, byProg[p.id]); }).join("") +
+      others.map(function (p) { return tile(p.id, p.name || "Other program", "Added by you", p); }).join("") + "</div>";
+    /* update form */
+    var rem = PROGRAMS.filter(function (p) { return show.indexOf(p) < 0; });
+    h += '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">Update my balances</b><span style="' + ST.note + '">Type your current balance for any program. Leave a box empty to keep what&#39;s there.</span>' +
+      '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px">' +
+      show.map(function (p) { return '<label style="' + ST.lab + '">' + esc(p.label) + '<input data-bal="' + p.id + '" inputmode="numeric" placeholder="' + (byProg[p.id] && byProg[p.id].balance != null ? fmtNum(byProg[p.id].balance) : "0") + '" style="' + ST.inp + '"></label>'; }).join("") +
+      others.map(function (p) { return '<label style="' + ST.lab + '">' + esc(p.name || "Other program") + '<input data-bal="' + esc(p.id) + '" inputmode="numeric" placeholder="' + (p.balance != null ? fmtNum(p.balance) : "0") + '" style="' + ST.inp + '"></label>'; }).join("") +
+      "</div>" +
+      '<div style="' + ST.grid2 + '"><label style="' + ST.lab + '">Add another program<select data-f="newProg" style="' + ST.inp + '"><option value="">Choose one</option>' +
+      rem.map(function (p) { return '<option value="' + p.id + '">' + esc(p.label) + "</option>"; }).join("") + '<option value="other">Something else (type the name)</option></select></label>' +
+      '<label style="' + ST.lab + '">Name and balance<span style="display: flex; gap: 8px"><input data-f="newName" placeholder="Like Marriott Bonvoy" maxlength="40" style="' + ST.inp + '; flex: 1; min-width: 0"><input data-f="newBal" inputmode="numeric" placeholder="Balance" style="' + ST.inp + '; width: 120px"></span></label></div>' +
+      '<div style="display: flex; gap: 14px; align-items: center"><button type="button" data-act="balSave" style="' + ST.gold + '">Update my balances</button></div></div>';
+    h += msgLine() + "</section>";
+    h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Where to find your balances</h2><ul style="margin: 0; padding-left: 20px; font-size: 16px; color: #3a4452; line-height: 1.6"><li>Bank points: log in to your Chase, Capital One, or Amex app. The balance is on the card&#39;s rewards page.</li><li>Airline and hotel programs: log in to that program&#39;s app or website.</li><li>Update after you earn a welcome bonus or book a trip. Definitely update before asking Scottie for help booking a flight with his Wayfinder tool.</li></ul></section>';
+    return h;
+  }
+
+  /* Credits: when each one resets. Same period rules as the classic wallet. */
+  var TRACKED_CAD = { monthly: 1, quarterly: 1, semiannual: 1, annual: 1 };
+  var TRACKED_TYPE = { credit: 1, discount: 1, activation: 1, passes: 1, certificate: 1 };
+  var PER = { monthly: "each month", quarterly: "each quarter", semiannual: "every 6 months", annual: "each year", every4years: "every 4 years", "per event": "each time" };
+  function periodEnd(b, opened, t) {
+    if (!(TRACKED_CAD[b.cadence] && TRACKED_TYPE[b.type])) return null;
+    var y = t.y, m = t.m;
+    if (b.resets === "anniversary" && b.cadence === "annual") {
+      var nx = nextRenewal(opened, addDays(t, 1));
+      if (!nx) return null;
+      return { end: addDays({ y: nx.y, m: nx.m, d: nx.d || 1 }, -1), anniv: true };
+    }
+    if (b.resets !== "calendar" && b.resets !== "unclear") return null;
+    if (b.cadence === "monthly") return { end: { y: y, m: m, d: daysIn(y, m) } };
+    if (b.cadence === "quarterly") {
+      var qm = Math.ceil(m / 3) * 3;
+      if (b.type === "activation") {
+        /* activate by the 14th of the quarter's last month; once that's past, show next quarter's deadline */
+        if (dayNum(y, qm, 14) < dayNum(t.y, t.m, t.d)) { qm += 3; if (qm > 12) { qm -= 12; y++; } }
+        return { end: { y: y, m: qm, d: 14 }, activate: true };
+      }
+      return { end: { y: y, m: qm, d: daysIn(y, qm) } };
+    }
+    if (b.cadence === "semiannual") { var hm = m <= 6 ? 6 : 12; return { end: { y: y, m: hm, d: daysIn(y, hm) } }; }
+    return { end: { y: y, m: 12, d: 31 } };
+  }
+  function perkLabel(b) {
+    if (b.unit === "usd" && b.amount > 0) return money(b.amount) + " " + b.label.replace(/ Credit$/, " credit");
+    if (b.amount > 0 && b.unit === "points") return fmtNum(Math.round(b.amount)) + " " + b.label.toLowerCase();
+    return b.label;
+  }
+  function pageCredits() {
+    var w = S.wallet, t = today(), byCard = {};
+    (catalog().benefits || []).forEach(function (b) { (byCard[b.card] = byCard[b.card] || []).push(b); });
+    var timed = [], other = [], perks = [];
+    active(w).forEach(function (e) {
+      var c = byId()[e.cardId];
+      if (!c) return;
+      (byCard[e.cardId] || []).forEach(function (b) {
+        var p = periodEnd(b, e.opened, t);
+        if (p) timed.push({ e: e, c: c, b: b, p: p });
+        else if (b.type === "bonus" && b.resets === "anniversary") { var r = nextRenewal(e.opened, t); if (r) timed.push({ e: e, c: c, b: b, p: { end: { y: r.y, m: r.m, d: r.d || 1 }, bonus: true, approx: !r.exact } }); }
+        else other.push({ e: e, c: c, b: b });
+      });
+      if (c.otherPerks) perks.push({ e: e, c: c, list: c.otherPerks.split(/;\s*/).filter(Boolean) });
+    });
+    timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || a.c.name.localeCompare(b.c.name); });
+    var h = '<section style="' + ST.sec + '">' + banner("banner-brisbane.jpg", "60%", "My credits/perks", "to use or lose", "What your cards give you. Use them before they reset.");
+    h += '<h2 style="' + ST.h2 + '">When your credits reset</h2><p style="' + ST.p + '">Use each credit before its date. Monthly credits are the ones people lose most often.</p>';
+    if (!timed.length) h += '<div style="' + ST.row + '">No credits with reset dates yet. They show up here once your cards are in My Cards.</div>';
+    var lastHead = "";
+    timed.forEach(function (x) {
+      var head = (x.p.end.y === t.y && x.p.end.m === t.m ? "This month: " : "") + MONTHS[x.p.end.m - 1] + " " + x.p.end.y;
+      if (head !== lastHead) { h += '<b style="font-size: 16px; margin-top: 4px">' + head + "</b>"; lastHead = head; }
+      var nx = addDays(x.p.end, 1);
+      var when = x.p.bonus ? "Posts on your card anniversary" + (x.p.approx ? "" : ", " + MON[x.p.end.m - 1] + " " + x.p.end.d) :
+        x.p.activate ? "Activate by " + MON[x.p.end.m - 1] + " " + x.p.end.d :
+        x.p.anniv ? "Resets on your card anniversary, " + MON[nx.m - 1] + " " + nx.d : "Resets " + MON[nx.m - 1] + " " + nx.d;
+      h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) +
+        "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">· ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + "</span>" +
+        (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") +
+        (x.b.enroll === "yes" ? '<span style="display: block; font-size: 13.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span></span>" +
+        '<span style="' + ST.warn + '">' + when + "</span></div>";
+    });
+    if (other.length) {
+      h += '<b style="font-size: 16px; margin-top: 4px">Other credits and benefits</b>';
+      other.forEach(function (x) {
+        h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) + "<span><b>" + esc(x.b.label) + '</b> <span style="color: #4a5563">· ' + esc(shortName(x.c.name)) + "</span>" +
+          (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") + "</span></span>" +
+          (PER[x.b.cadence] ? '<span style="' + ST.note + '">' + (x.b.amount > 0 && x.b.unit === "usd" ? money(x.b.amount) + " " : "") + PER[x.b.cadence] + "</span>" : "") + "</div>";
+      });
+    }
+    h += '<label style="' + ST.lab + '; margin-top: 6px">My credit notes<span style="font-size: 13.5px; font-weight: 400; color: #4a5563">Keep track of credits you have used, rollover dates, or deadlines. Only you see this.</span><textarea data-f="creditNote" rows="3" maxlength="1000" placeholder="Example: I used $6 of the Uber Cash on Nov 4." style="' + ST.inp + '; resize: vertical">' + esc(w.creditNote || "") + "</textarea></label>" +
+      '<div style="display: flex; gap: 14px; align-items: center"><button type="button" data-act="noteSave" style="' + ST.gold + '">Save my note</button></div>' + msgLine() + "</section>";
+    if (perks.length) {
+      h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Other perks</h2><p style="' + ST.p + '">Benefits that come with your cards, no deadline.</p>' +
+        perks.map(function (x) {
+          return '<details style="background: #ffffff; border: 1px solid #e4e0da; border-radius: 12px; padding: 10px 14px"><summary style="cursor: pointer; font-weight: 700; font-size: 16px">' + esc(x.c.name) + (x.e.holder && x.e.holder !== first ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(x.e.holder) + ")</span>" : "") + "</summary>" +
+            '<ul style="margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: #3a4452; line-height: 1.55">' + x.list.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></details>";
+        }).join("") + "</section>";
+    }
+    return h;
+  }
+  function icon(c) {
+    return '<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #1b2430; color: #f2a057; display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: Montserrat, sans-serif; font-size: 13px">' + esc((c.code || c.issuer || "?").slice(0, 3).toUpperCase()) + "</span>";
+  }
+  function msgLine() { return S.msg ? '<span role="status" style="font-size: 15px; font-weight: 600; color: #1f5130">' + esc(S.msg) + "</span>" : ""; }
+
+  /* ---------- paint ---------- */
+  function paint() {
+    if (!root || !document.body.contains(root)) return;
+    var h;
+    if (S.err) h = '<section style="' + ST.secW + '"><b>' + esc(S.err) + "</b></section>";
+    else if (!S.wallet) h = '<section style="' + ST.secW + '"><span style="' + ST.p + '">Loading your wallet...</span></section>';
+    else h = page === "points" ? pagePoints() : page === "alerts" ? pageAlerts() : page === "credits" ? pageCredits() : pageCards();
+    root.innerHTML = '<div style="display: flex; flex-direction: column; gap: 16px">' + h + "</div>";
+  }
+
+  /* ---------- actions ---------- */
+  function val(f) { var el = root.querySelector('[data-f="' + f + '"]'); return el ? String(el.value || "").trim() : ""; }
+  function monthOf(t) { return t.y + "-" + (t.m < 10 ? "0" : "") + t.m; }
+  function readCard(existing) {
+    var name = val("card"), c = matchCard(name), out = {};
+    if (!name) return { err: "Type the card's name." };
+    if (c) { out.cardId = c.id; out.custom = undefined; }
+    else {
+      var fee = parseFloat(val("fee").replace(/[^0-9.]/g, ""));
+      out.cardId = "custom"; out.custom = { name: name.slice(0, 60), issuer: val("issuer").slice(0, 40) || undefined, fee: isFinite(fee) ? Math.min(fee, 10000) : 0 };
+      if (!out.custom.issuer) delete out.custom.issuer;
+    }
+    var op = val("opened");
+    out.opened = /^\d{4}-\d{2}$/.test(op) ? (existing && existing.opened && existing.opened.indexOf(op) === 0 ? existing.opened : op) : "";
+    var fd = /^\d{4}-(\d{2})-(\d{2})$/.exec(val("feeDate"));
+    out.feeDate = fd ? fd[1] + "-" + fd[2] : undefined;
+    out.holder = val("holder").slice(0, 30) || undefined;
+    out.note = val("note").slice(0, 500) || undefined;
+    return out;
+  }
+  function apply(e, f) {
+    Object.keys(f).forEach(function (k) { if (k === "err") return; if (f[k] === undefined) delete e[k]; else e[k] = f[k]; });
+  }
+  function newCardFrom(name, from) {
+    var c = matchCard(name), e = { id: store().newId(), opened: from.opened || "" };
+    if (from.holder) e.holder = from.holder;
+    if (c) e.cardId = c.id; else { e.cardId = "custom"; e.custom = { name: name.slice(0, 60), fee: 0 }; }
+    return e;
+  }
+  function onClick(ev) {
+    var b = ev.target.closest("[data-act]");
+    if (!b || !root.contains(b)) return;
+    var act = b.getAttribute("data-act"), id = b.getAttribute("data-id"), t = today();
+    if (act !== "decide") S.msg = "";
+    if (act === "add") { S.ui = { add: true }; paint(); return; }
+    if (act === "close") { S.ui = {}; paint(); return; }
+    if (act === "view") { S.view = b.getAttribute("data-v"); try { localStorage.setItem("hrtW2view", S.view); } catch (e) {} paint(); return; }
+    if (act === "edit") { S.ui = { edit: id }; paint(); return; }
+    if (act === "rm") { S.ui = { rm: id }; paint(); return; }
+    if (act === "rmSwOpen") { S.ui.sw = true; paint(); return; }
+    if (act === "chat") { location.hash = "page=chat"; return; }
+    if (act === "addSave") {
+      var f = readCard(null);
+      if (f.err) { S.msg = f.err; paint(); return; }
+      save(function (w) { var e = { id: store().newId() }; apply(e, f); if (!e.opened) e.opened = ""; w.cards.push(e); }, "Card added. Scottie sees it too.");
+      return;
+    }
+    if (act === "editSave") {
+      var eid = S.ui.edit, f2 = readCard((S.wallet.cards || []).filter(function (x) { return x.id === eid; })[0]), sw = val("switchTo");
+      if (f2.err) { S.msg = f2.err; paint(); return; }
+      save(function (w) {
+        var e = w.cards.filter(function (x) { return x.id === eid; })[0];
+        if (!e) throw new Error("gone");
+        apply(e, f2);
+        if (sw) { e.status = "closed"; e.switchedTo = sw.slice(0, 60); e.changedOn = monthOf(t); w.cards.push(newCardFrom(sw, e)); }
+      });
+      return;
+    }
+    if (act === "rmClosed" || act === "rmDelete" || act === "rmSwSave") {
+      var rid = S.ui.rm, nn = act === "rmSwSave" ? val("swNew") : "";
+      if (act === "rmSwSave" && !nn) { S.msg = "Type the new card's name."; paint(); return; }
+      if (act === "rmDelete" && !window.confirm("Delete this card for good? There's no undo.")) return;
+      save(function (w) {
+        var e = w.cards.filter(function (x) { return x.id === rid; })[0];
+        if (!e) return;
+        if (act === "rmDelete") { w.cards = w.cards.filter(function (x) { return x.id !== rid; }); return; }
+        e.status = "closed"; e.changedOn = monthOf(t);
+        if (nn) { e.switchedTo = nn.slice(0, 60); w.cards.push(newCardFrom(nn, e)); }
+      });
+      return;
+    }
+    if (act === "decide") {
+      var v = b.getAttribute("data-v");
+      save(function (w) { var e = w.cards.filter(function (x) { return x.id === id; })[0]; if (!e) return; if (e.decision === v) delete e.decision; else e.decision = v; }, "Got it. Scottie sees your decision.");
+      return;
+    }
+    if (act === "noteSave") {
+      var note = val("creditNote").slice(0, 1000);
+      save(function (w) { if (note) w.creditNote = note; else delete w.creditNote; }, "Note saved.");
+      return;
+    }
+    if (act === "balSave") {
+      var upd = {}, iso0 = iso(t);
+      Array.prototype.forEach.call(root.querySelectorAll("[data-bal]"), function (el) {
+        var x = String(el.value || "").replace(/[^0-9]/g, "").slice(0, 10);
+        if (x) upd[el.getAttribute("data-bal")] = parseInt(x, 10);
+      });
+      var np = val("newProg"), nb = String(val("newBal")).replace(/[^0-9]/g, "").slice(0, 10), nname = val("newName").slice(0, 40);
+      if (!Object.keys(upd).length && !np) { S.msg = "Type at least one balance first."; paint(); return; }
+      if (np === "other" && !nname) { S.msg = "Type the program's name."; paint(); return; }
+      save(function (w) {
+        var find = function (k) { return w.points.filter(function (p) { return (p.program === "other" ? p.id : p.program) === k; })[0]; };
+        Object.keys(upd).forEach(function (k) {
+          var p = find(k);
+          if (!p) { p = { program: k }; w.points.push(p); }
+          p.balance = upd[k]; p.asOf = iso0;
+        });
+        if (np && np !== "other" && !find(np)) w.points.push({ program: np, balance: nb ? parseInt(nb, 10) : null, asOf: iso0 });
+        if (np === "other") w.points.push({ program: "other", id: "o-" + Date.now().toString(36), name: nname, balance: nb ? parseInt(nb, 10) : null, asOf: iso0 });
+      }, "Balances updated. Scottie sees them too.");
+    }
+  }
+  function onInput(ev) {
+    if (ev.target.getAttribute && ev.target.getAttribute("data-f") === "card") {
+      var box = root.querySelector("[data-custom]");
+      if (box) box.style.display = !ev.target.value.trim() || matchCard(ev.target.value) ? "none" : "grid";
+    }
+  }
+
+  /* ---------- mount ---------- */
+  function check() {
+    var el = document.getElementById("hrtW2");
+    if (!el) { root = null; return; }
+    var pg = el.getAttribute("data-page") || "cards", fn = el.getAttribute("data-first") || "";
+    if (el !== root) {
+      root = el;
+      el.addEventListener("click", onClick);
+      el.addEventListener("input", onInput);
+      try { S.view = localStorage.getItem("hrtW2view") === "grid" ? "grid" : "list"; } catch (e) {}
+      page = pg; first = fn; S.ui = {}; S.msg = "";
+      if (!S.wallet && !S.loading) load(); else paint();
+      return;
+    }
+    if (pg !== page || fn !== first) { page = pg; first = fn; S.ui = {}; S.msg = ""; paint(); }
+  }
+  function start() {
+    new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first"] });
+    check();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.HRT_WALLET2 = { _test: { nextRenewal: nextRenewal, nextFeeDate: nextFeeDate, periodEnd: periodEnd, matchCard: matchCard, shortName: shortName } };
+})();
