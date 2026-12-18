@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   Find Your Exact Flights (internal name: Wayfinder): the server side.
+   Wayfinder (internal name: Wayfinder): the server side.
    Lives at /api/wayfinder on the hrt-app Cloudflare Pages project.
    Spec: claude/Wayfinder-Spec-Dec17.md in the HRT - PRO DASHBOARD project.
 
@@ -18,7 +18,7 @@
      closed     member said "Nah, I'm good" or canceled
 
    Who can do what:
-     Members with Find Your Exact Flights (plan pln_find-your-exact-flights-8t10or0,
+     Members with Wayfinder (plan pln_find-your-exact-flights-8t10or0,
      or metaData.wfComp = true): start searches, see their own, pick an option.
      Research desk (metaData.wfAdmin = true in Memberstack): sees every open
      search, pastes search results, builds and sends shortlists and game plans.
@@ -197,7 +197,7 @@ function describeTrip(req) {
   ].join("\n");
 }
 
-const RULES = `You are the research engine behind Hawaii Reward Travel's "Find Your Exact Flights" tool (also called Scottie's Wayfinder tool). Scottie Kobayashi is the founder. Members are Hawaii based (kama'aina), mostly 40 to 70, many new to points and miles. You speak as Scottie's AI, warm and local, short and clear. You are an AI, never pretend to be Scottie himself.
+const RULES = `You are the research engine behind Hawaii Reward Travel's Wayfinder tool ("Wayfinder: Let Scottie Find Your Flights"). Scottie Kobayashi is the founder. Members are Hawaii based (kama'aina), mostly 40 to 70, many new to points and miles. You speak as Scottie's AI, warm and local, short and clear. You are an AI, never pretend to be Scottie himself.
 
 ELIGIBILITY (an option only appears if every check passes):
 1. Name the loyalty program that books the flight.

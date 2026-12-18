@@ -1,9 +1,9 @@
 /* ---------------------------------------------------------------------------
-   Find Your Exact Flights (Wayfinder): the member's screen and the research desk.
+   Wayfinder (Wayfinder): the member's screen and the research desk.
    Spec: claude/Wayfinder-Spec-Dec17.md (HRT - PRO DASHBOARD project).
 
    Member screen: mounts into <div id="wf-app"> on /v2/#page=wayfinder.
-     Members with the Find Your Exact Flights plan start a search (trip, wallet,
+     Members with the Wayfinder plan start a search (trip, wallet,
      3 tap questions), then watch it move: searching > options > picked > plan.
      Anyone else (design preview, test addresses) sees a working sample.
    Research desk: mounts into <div id="wf-desk"> on /v2/wayfinder-desk.html.
@@ -86,7 +86,7 @@
     date: "Please pick a date between today and one year from now.",
     too_many_open: "You already have 3 searches in progress. Once one of them has its options, you can start another.",
     daily_limit: "You've reached today's search limit. Please try again tomorrow.",
-    no_plan: "Find Your Exact Flights isn't on your account yet.",
+    no_plan: "Wayfinder isn't on your account yet.",
     signed_out: "Please log in again, then try once more."
   };
   function errText(j) { return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
@@ -273,10 +273,10 @@
   function render() {
     if (!root || !document.body.contains(root)) return;
     var h = "";
-    if (S.mode === "loading") { root.innerHTML = '<div class="wf"><p class="wf-small">Loading Find Your Exact Flights...</p></div>'; return; }
+    if (S.mode === "loading") { root.innerHTML = '<div class="wf"><p class="wf-small">Loading Wayfinder...</p></div>'; return; }
     if (S.mode === "error") { root.innerHTML = '<div class="wf">' + bubble("<p>" + esc(S.note) + '</p><p><a class="wf-link" href="sms:+18083545216">Text Scottie</a></p>') + "</div>"; return; }
     h += '<div class="wf">';
-    if (S.mode === "sample") h += '<div class="wf-sample"><b>Sample.</b> This is what members with Find Your Exact Flights see, using a real test search. Log in with an account that has the add-on to run a real search.</div>';
+    if (S.mode === "sample") h += '<div class="wf-sample"><b>Sample.</b> This is what members with Wayfinder see, using a real test search. Log in with an account that has the add-on to run a real search.</div>';
     if (S.admin) h += '<p class="wf-small"><a class="wf-link" href="/v2/wayfinder-desk.html" target="_blank" rel="noopener">Open the research desk &rsaquo;</a></p>';
     var active = S.requests.filter(function (r) { return r.status !== "closed"; });
     var past = S.requests.filter(function (r) { return r.status === "closed"; });
@@ -462,7 +462,7 @@
       return m.getCurrentMember().then(function (r) {
         if (!r || !r.data) return sample();
         return call("GET").then(function (j) {
-          if (j.error === "not_configured" || (!j.ok && j._status >= 500)) { S.mode = "error"; S.note = "Find Your Exact Flights couldn't connect just now. Please try again in a minute."; render(); return; }
+          if (j.error === "not_configured" || (!j.ok && j._status >= 500)) { S.mode = "error"; S.note = "Wayfinder couldn't connect just now. Please try again in a minute."; render(); return; }
           if (!j.ok || j.level !== "wf") return sample();
           S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || [];
           render(); startPoll();
