@@ -243,15 +243,15 @@
         var art = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="width: 100%; aspect-ratio: 1.586; object-fit: contain; border-radius: 12px; background: #f6f4f1">' :
           '<div style="aspect-ratio: 1.586; border-radius: 12px; background: linear-gradient(135deg, #2c3a4b, #1b2430); color: #ffffff; display: flex; align-items: flex-end; padding: 14px 16px; box-sizing: border-box; font-weight: 700; font-size: 16px">' + esc(c.name) + "</div>";
         return '<div style="background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">' + art +
-          '<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px"><b style="font-size: 17px; line-height: 1.25">' + esc(c.name) + '</b><span style="font-size: 14.5px; color: #4a5563">' + esc(owner(e)) + " · " + money(c.fee || 0) + "/yr · Renews " + (hasFee(c) && r ? monYr(r) : "None") + "</span></div>" +
-          '<div style="padding: 0 4px 2px; font-size: 15px"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> · <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></div></div>';
+          '<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px"><b style="font-size: 17px; line-height: 1.25">' + esc(c.name) + '</b><span style="font-size: 14.5px; color: #4a5563">' + esc(owner(e)) + " &middot; " + money(c.fee || 0) + "/yr &middot; Renews " + (hasFee(c) && r ? monYr(r) : "None") + "</span></div>" +
+          '<div style="padding: 0 4px 2px; font-size: 15px"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> &middot; <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></div></div>';
       }).join("") + "</div>";
     } else {
       h += '<div style="' + ST.tblWrap + '"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 17px"><thead><tr style="background: #1b2430; color: #ffffff; text-align: left"><th style="' + ST.th + '">Card</th><th style="' + ST.th + '">Owner</th><th style="' + ST.th + '">Fee/yr</th><th style="' + ST.th + '">Renews</th><th style="' + ST.th + '"></th></tr></thead><tbody>' +
         list.map(function (e) {
           var c = cardFor(e), r = nextRenewal(e.opened, t);
           var ren = !e.opened ? '<span style="' + ST.warn + '">Add the date opened</span>' : hasFee(c) && r ? monYr(r) : "None";
-          return '<tr><td style="' + ST.td + '; font-weight: 600">' + esc(c.name) + (e.nickname ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(e.nickname) + ")</span>" : "") + '</td><td style="' + ST.td + '">' + esc(owner(e)) + '</td><td style="' + ST.td + '">' + money(c.fee || 0) + '</td><td style="' + ST.td + '">' + ren + '</td><td style="' + ST.td + '"><span style="white-space: nowrap"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> · <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></span></td></tr>';
+          return '<tr><td style="' + ST.td + '; font-weight: 600">' + esc(c.name) + (e.nickname ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(e.nickname) + ")</span>" : "") + '</td><td style="' + ST.td + '">' + esc(owner(e)) + '</td><td style="' + ST.td + '">' + money(c.fee || 0) + '</td><td style="' + ST.td + '">' + ren + '</td><td style="' + ST.td + '"><span style="white-space: nowrap"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> &middot; <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></span></td></tr>';
         }).join("") + "</tbody></table></div>";
     }
     h += msgLine() + "</section>";
@@ -264,7 +264,7 @@
         : '<div style="' + ST.row + '">No downgraded or switched cards yet.</div>') + "</section>";
     h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Closed cards</h2><p style="' + ST.p + '">Cards you closed. They show here so Scottie can count them for bank rules.</p>' +
       (cl.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + cl.map(function (e) {
-        return '<div style="' + ST.row + '"><span><b>' + esc(cardFor(e).name) + '</b> <span style="color: #4a5563">· ' + esc(owner(e)) + (e.opened ? " · opened " + esc(openedText(e.opened)) : "") + (e.changedOn ? " · closed " + esc(openedText(e.changedOn)) : "") + "</span></span></div>";
+        return '<div style="' + ST.row + '"><span><b>' + esc(cardFor(e).name) + '</b> <span style="color: #4a5563">&middot; ' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : "") + (e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></span></div>";
       }).join("") + "</div>" : '<div style="' + ST.row + '">No closed cards yet.</div>') + "</section>";
     return h;
   }
@@ -388,7 +388,7 @@
         x.p.activate ? "Activate by " + MON[x.p.end.m - 1] + " " + x.p.end.d :
         x.p.anniv ? "Resets on your card anniversary, " + MON[nx.m - 1] + " " + nx.d : "Resets " + MON[nx.m - 1] + " " + nx.d;
       h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) +
-        "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">· ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + "</span>" +
+        "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + "</span>" +
         (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") +
         (x.b.enroll === "yes" ? '<span style="display: block; font-size: 13.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span></span>" +
         '<span style="' + ST.warn + '">' + when + "</span></div>";
@@ -396,7 +396,7 @@
     if (other.length) {
       h += '<b style="font-size: 16px; margin-top: 4px">Other credits and benefits</b>';
       other.forEach(function (x) {
-        h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) + "<span><b>" + esc(x.b.label) + '</b> <span style="color: #4a5563">· ' + esc(shortName(x.c.name)) + "</span>" +
+        h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) + "<span><b>" + esc(x.b.label) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + "</span>" +
           (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") + "</span></span>" +
           (PER[x.b.cadence] ? '<span style="' + ST.note + '">' + (x.b.amount > 0 && x.b.unit === "usd" ? money(x.b.amount) + " " : "") + PER[x.b.cadence] + "</span>" : "") + "</div>";
       });

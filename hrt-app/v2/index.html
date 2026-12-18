@@ -965,7 +965,7 @@ class Component extends DCLogic {
         /* Dec 17: the real v2 wallet (assets/wallet2.js), testing only: members with metaData.wallet2 = true */
         Object.keys(WPG).forEach((k) => { v['pg_' + k] = false; });
         v.pg_w2 = true; v.w2Page = { wallet: 'cards', points: 'points', alerts: 'alerts', credits: 'credits' }[pgNow]; v.w2First = (this.state.me && this.state.me.first) || '';
-        if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w2', '/assets/wallet2.js?v=1'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); }
+        if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w2', '/assets/wallet2.js?v=2'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); }
       } else if (WPG[pgNow]) {
         Object.keys(WPG).forEach((k) => { v['pg_' + k] = false; });
         v.pg_live = true; v.liveLounge = false; v.livePlain = true;
