@@ -266,8 +266,8 @@
   }
   function moreButtons(r) {
     return '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
-      '<button type="button" class="wf-chip" data-act="again" data-k="airport" data-id="' + esc(r.id) + '">Try a nearby airport</button>' +
-      '<button type="button" class="wf-chip" data-act="close" data-id="' + esc(r.id) + '">Nah, I\'m good</button></div>';
+      '<button type="button" class="wf-chip" data-act="close" data-id="' + esc(r.id) + '">Nah, I\'m good</button>' +
+      '<button type="button" class="wf-chip" data-act="ask" data-id="' + esc(r.id) + '">I have questions</button></div>';
   }
 
   function render() {
@@ -451,6 +451,7 @@
     else if (act === "pick") pick(id, Number(v));
     else if (act === "close") closeReq(id);
     else if (act === "again") again(id, k);
+    else if (act === "ask") { location.hash = "#page=chat"; }
     else if (act === "newsearch") { var ni = document.getElementById("wf-intake"); if (ni) { ni.scrollIntoView({ behavior: "smooth", block: "start" }); var to = document.getElementById("wf-to"); if (to) setTimeout(function () { to.focus(); }, 400); } }
   }
 
