@@ -1,0 +1,487 @@
+/* ---------------------------------------------------------------------------
+   Find Your Exact Flights (internal name: Wayfinder): the server side.
+   Lives at /api/wayfinder on the hrt-app Cloudflare Pages project.
+   Spec: claude/Wayfinder-Spec-Dec17.md in the HRT - PRO DASHBOARD project.
+
+   NOTHING SECRET IS IN THIS FILE. The repo is public. It uses the same
+   Cloudflare settings as Ask Scottie (functions/api/ask-scottie.js):
+     ANTHROPIC_API_KEY       secret   Claude API key
+     MEMBERSTACK_SECRET_KEY  secret   Memberstack secret key
+     ASK_SCOTTIE             KV binding (Wayfinder keys all start with "wf:")
+     WAYFINDER_MODEL         variable optional, defaults to claude-opus-5-5
+
+   How a search moves (status):
+     searching  member sent the trip; waiting for the research desk
+     options    desk sent the shortlist; member picks one
+     picked     member picked; waiting for the desk to build the game plan
+     plan       game plan sent (deep dive with booking steps)
+     closed     member said "Nah, I'm good" or canceled
+
+   Who can do what:
+     Members with Find Your Exact Flights (plan pln_find-your-exact-flights-8t10or0,
+     or metaData.wfComp = true): start searches, see their own, pick an option.
+     Research desk (metaData.wfAdmin = true in Memberstack): sees every open
+     search, pastes search results, builds and sends shortlists and game plans.
+--------------------------------------------------------------------------- */
+
+const WF_PLANS = ["pln_find-your-exact-flights-8t10or0"];
+const MS_API = "https://admin.memberstack.com";
+const BONUS_FEED = "https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json";
+const MAX_OPEN = 3;          /* open searches per member at once */
+const MAX_PER_DAY = 25;      /* new searches per member per day (draft; set with pricing) */
+const MAX_PASTE = 400000;    /* characters per pasted results page */
+const CABINS = ["economy", "premium", "business", "first"];
+const PRIORITIES = ["points", "fastest", "stops", "simple"];
+
+const PROGRAM_LABELS = {
+  chase: "Chase Ultimate Rewards", capone: "Capital One Miles", amex: "Amex Membership Rewards",
+  atmos: "Atmos Rewards (Alaska and Hawaiian)", delta: "Delta SkyMiles", united: "United MileagePlus",
+  american: "American AAdvantage", virgin: "Virgin Atlantic Flying Club", jal: "JAL Mileage Bank"
+};
+
+/* ------------------------------ helpers ------------------------------ */
+
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status: status || 200,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+}
+
+function hawaiiDate(d) {
+  return (d || new Date()).toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" });
+}
+
+function addDays(day, n) {
+  const d = new Date(day + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/* No em or en dashes in anything a member reads, in any string of an object. */
+function noDashes(x) {
+  if (typeof x === "string") return x.replace(/\s*[–—]\s*/g, ", ");
+  if (Array.isArray(x)) return x.map(noDashes);
+  if (x && typeof x === "object") { const o = {}; Object.keys(x).forEach((k) => { o[k] = noDashes(x[k]); }); return o; }
+  return x;
+}
+
+function bearer(request) {
+  const m = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
+  return m ? m[1].trim() : "";
+}
+
+function activePlans(member) {
+  return (member.planConnections || [])
+    .filter((p) => !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || "")) && p.active !== false)
+    .map((p) => p.planId);
+}
+
+/* Verify the member's Memberstack token, then load the member. */
+async function loadMember(env, token) {
+  if (!token) return { error: "signed_out" };
+  const headers = { "x-api-key": env.MEMBERSTACK_SECRET_KEY, "content-type": "application/json" };
+  const v = await fetch(MS_API + "/members/verify-token", { method: "POST", headers, body: JSON.stringify({ token }) });
+  if (v.status !== 200) return { error: "signed_out" };
+  const vid = (await v.json()).data;
+  if (!vid || !vid.id || (vid.type && vid.type !== "member")) return { error: "signed_out" };
+  const r = await fetch(MS_API + "/members/" + encodeURIComponent(vid.id), { headers });
+  if (r.status !== 200) return { error: "member_lookup" };
+  const member = (await r.json()).data;
+  if (!member) return { error: "signed_out" };
+  const md = member.metaData || {};
+  const cf = member.customFields || {};
+  const plans = activePlans(member);
+  return {
+    member,
+    id: member.id,
+    firstName: String(cf["first-name"] || cf.firstName || "").trim().slice(0, 40),
+    email: (member.auth && member.auth.email) || "",
+    wf: plans.some((id) => WF_PLANS.includes(id)) || md.wfComp === true,
+    admin: md.wfAdmin === true
+  };
+}
+
+/* The member's points and miles from their saved wallet (Member JSON "wallet"). */
+function walletPoints(member) {
+  const w = (member.json && member.json.wallet) || {};
+  return (Array.isArray(w.points) ? w.points : []).map((p) => ({
+    program: p.program === "other" ? (String(p.name || "Other program").slice(0, 40)) : (PROGRAM_LABELS[p.program] || p.program),
+    balance: typeof p.balance === "number" ? p.balance : null,
+    asOf: p.asOf || ""
+  }));
+}
+
+async function loadBonuses() {
+  try {
+    const r = await fetch(BONUS_FEED, { cf: { cacheTtl: 1800 } });
+    const d = await r.json();
+    const today = hawaiiDate();
+    return (d.bonuses || []).filter((x) => !x.expiresDate || x.expiresDate >= today);
+  } catch (e) {
+    return [];
+  }
+}
+
+function newId() {
+  return "wf" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+async function getReq(env, id) {
+  if (!/^wf[a-z0-9]{6,24}$/.test(String(id || ""))) return null;
+  try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:req:" + id)) || "null"); } catch (e) { return null; }
+}
+async function putReq(env, req) {
+  req.updatedAt = new Date().toISOString();
+  await env.ASK_SCOTTIE.put("wf:req:" + req.id, JSON.stringify(req));
+}
+async function getRaw(env, id) {
+  try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:raw:" + id)) || "{}") || {}; } catch (e) { return {}; }
+}
+async function myIds(env, memberId) {
+  try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:mine:" + memberId)) || "[]") || []; } catch (e) { return []; }
+}
+
+/* What a member is allowed to see of a search: no raw pastes, no drafts, no desk notes. */
+function forMember(req) {
+  return {
+    id: req.id, status: req.status, createdAt: req.createdAt, updatedAt: req.updatedAt,
+    trip: req.trip, prefs: req.prefs, wallet: req.wallet,
+    shortlist: req.shortlist ? stripNotes(req.shortlist) : null,
+    pick: typeof req.pick === "number" ? req.pick : null,
+    plan: req.plan ? stripNotes(req.plan) : null
+  };
+}
+function stripNotes(o) { const c = Object.assign({}, o); delete c.researcherNotes; return c; }
+
+/* ------------------------------ Claude ------------------------------ */
+
+async function callClaude(env, system, user, tool) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: env.WAYFINDER_MODEL || "claude-opus-5-5",
+      max_tokens: 8000,
+      system,
+      messages: [{ role: "user", content: user }],
+      tools: [tool],
+      tool_choice: { type: "tool", name: tool.name }
+    })
+  });
+  if (!res.ok) throw new Error("claude " + res.status + " " + (await res.text()).slice(0, 300));
+  const out = await res.json();
+  const use = (out.content || []).find((c) => c.type === "tool_use");
+  if (!use) throw new Error("claude gave no " + tool.name);
+  return noDashes(use.input);
+}
+
+/* Shrink a pasted results page: drop blank lines and repeated spaces. */
+function tidy(s) {
+  return String(s || "").slice(0, MAX_PASTE).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+}
+
+const CABIN_TEXT = { economy: "Economy", premium: "Premium economy", business: "Business", first: "First" };
+const PRIORITY_TEXT = { points: "Fewest points", fastest: "Fastest trip", stops: "Fewest stops", simple: "Simplest booking (all online, no phone calls)" };
+
+function describeTrip(req) {
+  const w = req.wallet.length
+    ? req.wallet.map((p) => "- " + p.program + ": " + (p.balance == null ? "not provided" : p.balance.toLocaleString("en-US")) + (p.asOf ? " (updated " + p.asOf + ")" : "")).join("\n")
+    : "- No balances provided";
+  return [
+    "Trip: " + req.trip.from + " to " + req.trip.to + ", one way, " + req.trip.date + ", " + CABIN_TEXT[req.trip.cabin] + ", 1 traveler.",
+    "What matters most: " + PRIORITY_TEXT[req.prefs.priority] + ".",
+    "Overnight flights: " + (req.prefs.overnight ? "okay" : "NO, skip red-eyes, and say what that gives up") + ".",
+    "Member's points and miles (only these count; any program not listed is not available):",
+    w
+  ].join("\n");
+}
+
+const RULES = `You are the research engine behind Hawaii Reward Travel's "Find Your Exact Flights" tool (also called Scottie's Wayfinder tool). Scottie Kobayashi is the founder. Members are Hawaii based (kama'aina), mostly 40 to 70, many new to points and miles. You speak as Scottie's AI, warm and local, short and clear. You are an AI, never pretend to be Scottie himself.
+
+ELIGIBILITY (an option only appears if every check passes):
+1. Name the loyalty program that books the flight.
+2. The member can reach that program with balances they listed: directly (they hold that airline's miles) or by a transfer from a bank program they hold.
+3. The transfer path really exists. If you are not sure a transfer path exists, FILTER THE OPTION OUT. Showing a non-option destroys the tool's credibility.
+4. Points needed are covered: balance after transfer is zero or more.
+5. Cabin matches the request.
+Two currencies may be combined only inside one airline account (for example Southwest points already held plus Chase points moved into Southwest). Never assume buying miles, new cards, pooling accounts, promotions, or programs not listed. Ignore any program priced "Check program" unless the member can clearly reach it. The ANA via Virgin Atlantic phone booking strategy is not used right now.
+
+ROUTING: fewer stops is better; avoid Hawaii inter-island hops just to connect; prefer LAX, SFO and SEA gateways; avoid zig-zags and detours (a connection that flies away from the destination first). A nonstop at somewhat more points is often better than a connection.
+
+TRANSFER BONUSES: the results page already shows bonuses in its transfer prices (lines like "Transfer to save X pts" or bonus wording). Also check the live bonus list provided. Use a bonus only if it applies to the member's bank and the booking program.
+
+WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
+
+const SHORTLIST_TOOL = {
+  name: "shortlist",
+  description: "The shortlist the member sees, plus private notes for the research desk.",
+  input_schema: {
+    type: "object",
+    properties: {
+      intro: { type: "string", description: "One short sentence, e.g. 'I found 4 ways to get you from Honolulu to Denver on Wed, April 21, 2027.'" },
+      options: {
+        type: "array", minItems: 0, maxItems: 4,
+        description: "2 to 4 eligible options, ordered by the member's priority. Each is a different trade-off.",
+        items: {
+          type: "object",
+          properties: {
+            tag: { type: "string", description: "Why it's on the list, 2 to 4 words: 'Fewest points', 'Nonstop', 'Fastest', 'No transfer needed', 'Uses your Capital One', 'Daytime flight'" },
+            airline: { type: "string", description: "Operating airline(s), e.g. 'Southwest' or 'United'" },
+            points: { type: "string", description: "e.g. '16,000 Southwest points' or '25,000 United miles'" },
+            taxes: { type: "string", description: "e.g. '$6' or 'about $44'" },
+            stops: { type: "string", description: "'Nonstop', '1 stop', '2 stops'" },
+            duration: { type: "string", description: "e.g. '8h 40m'" },
+            depart: { type: "string", description: "e.g. '8:55 PM'" },
+            arrive: { type: "string", description: "e.g. '9:35 AM next day' or '7:58 PM same day'" },
+            overnight: { type: "boolean" },
+            payWith: { type: "string", description: "One plain sentence on which points pay and any transfer, e.g. 'Move 11,000 Chase points to Southwest and add them to the 5,000 you already have.'" },
+            note: { type: "string", description: "One short line on why it's worth a look, or empty" }
+          },
+          required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "payWith"]
+        }
+      },
+      gaveUp: { type: "string", description: "Only if the member said no red-eyes: one sentence on what that restriction cost them (e.g. 'The only nonstop is a red-eye, 25,000 United miles.'). Else empty." },
+      nearMiss: { type: "string", description: "Optional one line on an option just out of reach, e.g. 'With 10,000 more Amex points, a nonstop opens up.' Else empty." },
+      noOptions: { type: "string", description: "Only if zero options pass: a kind, encouraging sentence that this is an availability timing issue and suggests trying another date or a nearby airport. Else empty." },
+      researcherNotes: { type: "string", description: "PRIVATE for the research desk, never shown to the member: which programs you filtered out and why, which numbers are estimates, anything you were unsure about, and which source each option came from." }
+    },
+    required: ["intro", "options", "researcherNotes"]
+  }
+};
+
+const PLAN_TOOL = {
+  name: "game_plan",
+  description: "The deep dive (full game plan) for the one option the member picked.",
+  input_schema: {
+    type: "object",
+    properties: {
+      title: { type: "string", description: "e.g. 'Southwest, HNL to DEN: your full game plan'" },
+      glance: {
+        type: "array", description: "At a glance rows, in this order: Airline, Route (with stop count), Date, Departs, Arrives, Total time, Cabin, Points (per person), Taxes and fees (per person), Paid with.",
+        items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] }
+      },
+      flightIntro: { type: "string", description: "One or two sentences on the flight: nonstop or how many stops, and whether it is overnight. Name the connecting city when the data shows it. If the data does not show it, just describe the flight without naming it, and never mention that it is missing or send the member to the airline site to find it." },
+      legs: {
+        type: "array", description: "One row per flight, only when the flight numbers and connecting city are in the data. Otherwise empty. Never guess.",
+        items: {
+          type: "object",
+          properties: {
+            flight: { type: "string", description: "e.g. 'Southwest 1672'" },
+            from: { type: "string", description: "e.g. 'Honolulu (HNL)'" },
+            depart: { type: "string", description: "e.g. '8:55 PM, Wed Apr 21'" },
+            to: { type: "string", description: "e.g. 'Los Angeles (LAX)'" },
+            arrive: { type: "string", description: "e.g. '5:25 AM, Thu Apr 22'" },
+            duration: { type: "string", description: "e.g. '5h 30m'" },
+            layoverAfter: { type: "string", description: "Layover after this flight, e.g. '50 minute layover at LAX', or empty for the last flight" }
+          },
+          required: ["flight", "from", "depart", "to", "arrive", "duration"]
+        }
+      },
+      flightNote: { type: "string", description: "Practical note: one booking or separate tickets, tight connection advice, whether the stop is on the way. Empty if nothing useful." },
+      tradeoffs: { type: "string", description: "Routing Trade-offs, ONLY if the connection is a detour: the city, why it's out of the way, total time vs the best direct alternative in numbers, and why it's still included. Else empty." },
+      portal: { type: "string", description: "Why not the bank's travel portal: portal cost vs transfer cost, if the data shows a portal price. Else empty." },
+      math: {
+        type: "array", description: "Points math rows. Every points figure says 'per person'. Remaining balances say '(based on 1 traveler)'. Show the transfer ratio, points to transfer, balance now, balance after.",
+        items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] }
+      },
+      start: { type: "string", description: "Start here: the first action, normally confirming the exact flight and price on the airline's own site before moving any points." },
+      steps: {
+        type: "array", description: "Numbered booking checklist, plain steps. The transfer step must say 'per traveler' and tell them to multiply by the number of travelers first if others are coming. Include a step to confirm the price still matches before transferring.",
+        items: { type: "string" }
+      },
+      take: { type: "string", description: "Scottie's Take: 3 to 5 sentences, first person, warm and honest, mention the trade-offs and the member's own balance situation. No bullet points." },
+      needsDetails: { type: "boolean", description: "TRUE if the data does not show the flight numbers and connecting city for this option (desk info only; the plan still goes out). Never guess them." },
+      researcherNotes: { type: "string", description: "PRIVATE for the research desk: what you were unsure about, what to double check." }
+    },
+    required: ["title", "glance", "flightIntro", "legs", "math", "start", "steps", "take", "needsDetails", "researcherNotes"]
+  }
+};
+
+function bonusText(bonuses) {
+  if (!bonuses.length) return "Live transfer bonuses: none active right now.";
+  return "Live transfer bonuses (from Hawaii Reward Travel's tracker):\n" + bonuses.slice(0, 30).map((b) => "- " + JSON.stringify(b)).join("\n");
+}
+
+async function buildShortlist(env, req, raw) {
+  const bonuses = await loadBonuses();
+  const user = [
+    "Today in Hawaii: " + hawaiiDate(),
+    describeTrip(req),
+    bonusText(bonuses),
+    "", "=== SEARCH RESULTS PAGE 1 (main source: cash price, card portal price, transfer price, taxes) ===", tidy(raw.pointme) || "(not provided)",
+    "", "=== SEARCH RESULTS PAGE 2 (second source: award prices by program; catches programs page 1 misses; no taxes) ===", tidy(raw.seats) || "(not provided)",
+    raw.extra ? "\n=== SEARCH RESULTS PAGE 3 ===\n" + tidy(raw.extra) : "",
+    "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, ordered by what matters most to the member. Group the same airline, program and price into one option and show its best departure time. Connection cities are NOT needed here. " +
+      (req.prefs.overnight ? "" : "Leave out red-eyes and fill gaveUp. ")
+  ].join("\n");
+  return callClaude(env, RULES, user, SHORTLIST_TOOL);
+}
+
+async function buildPlan(env, req, raw) {
+  const opt = req.shortlist.options[req.pick];
+  const user = [
+    "Today in Hawaii: " + hawaiiDate(),
+    describeTrip(req),
+    "", "The member picked this option from their shortlist:", JSON.stringify(opt, null, 1),
+    "", "=== FLIGHT DETAILS FOR THIS OPTION (flight numbers, connecting city, layover) ===", tidy(raw.details) || "(not provided)",
+    "", "=== SEARCH RESULTS PAGE 1 ===", tidy(raw.pointme) || "(not provided)",
+    "", "=== SEARCH RESULTS PAGE 2 ===", tidy(raw.seats) || "(not provided)",
+    "", "Build the full game plan for the picked option. Name the connecting city from the data when it is there. If the flight numbers or connecting city are not in the data, set needsDetails true, leave legs empty, and write the plan as if nothing is missing: no mention of the connecting city at all, and do not tell the member to look it up on the airline site. Do not guess."
+  ].join("\n");
+  return callClaude(env, RULES, user, PLAN_TOOL);
+}
+
+/* ------------------------------ checks ------------------------------ */
+
+function checkTrip(body) {
+  const t = body.trip || {}, p = body.prefs || {};
+  const from = String(t.from || "").trim().toUpperCase(), to = String(t.to || "").trim().toUpperCase();
+  const today = hawaiiDate();
+  if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) return { error: "airport" };
+  if (from === to) return { error: "same_airport" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.date || "")) || t.date < today || t.date > addDays(today, 366)) return { error: "date" };
+  if (!CABINS.includes(t.cabin)) return { error: "cabin" };
+  if (!PRIORITIES.includes(p.priority)) return { error: "priority" };
+  return { trip: { from, to, date: t.date, cabin: t.cabin }, prefs: { priority: p.priority, overnight: p.overnight !== false } };
+}
+
+function configProblem(env) {
+  const missing = ["ANTHROPIC_API_KEY", "MEMBERSTACK_SECRET_KEY"].filter((k) => !env[k]);
+  if (!env.ASK_SCOTTIE) missing.push("ASK_SCOTTIE (KV binding)");
+  return missing.length ? missing : null;
+}
+
+/* ------------------------------ routes ------------------------------ */
+
+/* GET: the member's own searches. GET ?desk=1: every search (research desk only). */
+export async function onRequestGet({ request, env }) {
+  const missing = configProblem(env);
+  if (missing) return json({ error: "not_configured", missing }, 503);
+  const m = await loadMember(env, bearer(request));
+  if (m.error) return json({ error: m.error }, 401);
+  const url = new URL(request.url);
+
+  if (url.searchParams.get("desk")) {
+    if (!m.admin) return json({ error: "not_desk" }, 403);
+    const list = await env.ASK_SCOTTIE.list({ prefix: "wf:req:" });
+    const all = [];
+    for (const k of list.keys) {
+      try { const r = JSON.parse((await env.ASK_SCOTTIE.get(k.name)) || "null"); if (r) all.push(r); } catch (e) {}
+    }
+    all.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    const out = [];
+    for (const r of all.slice(0, 60)) {
+      const raw = r.status === "closed" ? {} : await getRaw(env, r.id);
+      out.push(Object.assign({}, r, { rawSizes: { pointme: (raw.pointme || "").length, seats: (raw.seats || "").length, details: (raw.details || "").length } }));
+    }
+    return json({ ok: true, requests: out });
+  }
+
+  if (!m.wf && !m.admin) return json({ ok: true, level: "none", admin: false, requests: [] });
+  const ids = await myIds(env, m.id);
+  const reqs = [];
+  for (const id of ids.slice(0, 12)) { const r = await getReq(env, id); if (r) reqs.push(forMember(r)); }
+  return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs });
+}
+
+export async function onRequestPost({ request, env }) {
+  const missing = configProblem(env);
+  if (missing) return json({ error: "not_configured", missing }, 503);
+  const m = await loadMember(env, bearer(request));
+  if (m.error) return json({ error: m.error }, 401);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: "bad_request" }, 400); }
+  const action = String(body.action || "");
+
+  /* ---- member actions ---- */
+  if (action === "create") {
+    if (!m.wf && !m.admin) return json({ error: "no_plan" }, 403);
+    const c = checkTrip(body);
+    if (c.error) return json({ error: c.error }, 400);
+    const ids = await myIds(env, m.id);
+    let open = 0, today = 0;
+    for (const id of ids.slice(0, 20)) {
+      const r = await getReq(env, id);
+      if (!r) continue;
+      if (r.status !== "closed" && r.status !== "plan") open++;
+      if (hawaiiDate(new Date(r.createdAt)) === hawaiiDate()) today++;
+    }
+    if (open >= MAX_OPEN) return json({ error: "too_many_open", max: MAX_OPEN }, 429);
+    if (today >= MAX_PER_DAY) return json({ error: "daily_limit", max: MAX_PER_DAY }, 429);
+    const now = new Date().toISOString();
+    const req = {
+      id: newId(), memberId: m.id, firstName: m.firstName, email: m.email,
+      createdAt: now, updatedAt: now, status: "searching",
+      trip: c.trip, prefs: c.prefs, wallet: walletPoints(m.member),
+      shortlist: null, pick: null, plan: null, draft: {}, log: [{ at: now, what: "member started the search" }]
+    };
+    await putReq(env, req);
+    await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 30)));
+    return json({ ok: true, request: forMember(req) });
+  }
+
+  if (action === "pick" || action === "close") {
+    const req = await getReq(env, body.id);
+    if (!req || (req.memberId !== m.id && !m.admin)) return json({ error: "not_found" }, 404);
+    if (action === "pick") {
+      const n = Number(body.option);
+      if (req.status !== "options" || !req.shortlist || !Number.isInteger(n) || !req.shortlist.options[n]) return json({ error: "cannot_pick" }, 400);
+      req.pick = n; req.status = "picked";
+      req.log.push({ at: new Date().toISOString(), what: "member picked option " + (n + 1) });
+    } else {
+      req.status = "closed";
+      req.log.push({ at: new Date().toISOString(), what: "closed by " + (req.memberId === m.id ? "member" : "desk") });
+    }
+    await putReq(env, req);
+    return json({ ok: true, request: forMember(req) });
+  }
+
+  /* ---- research desk actions ---- */
+  if (!m.admin) return json({ error: "not_desk" }, 403);
+  const req = await getReq(env, body.id);
+  if (!req) return json({ error: "not_found" }, 404);
+  const raw = await getRaw(env, req.id);
+  ["pointme", "seats", "extra", "details"].forEach((k) => { if (typeof body[k] === "string" && body[k].trim()) raw[k] = body[k].slice(0, MAX_PASTE); });
+  await env.ASK_SCOTTIE.put("wf:raw:" + req.id, JSON.stringify(raw));
+
+  try {
+    if (action === "build_shortlist") {
+      if (!raw.pointme && !raw.seats) return json({ error: "no_results" }, 400);
+      req.draft = req.draft || {};
+      req.draft.shortlist = await buildShortlist(env, req, raw);
+      req.log.push({ at: new Date().toISOString(), what: "desk built a shortlist draft" });
+      await putReq(env, req);
+      return json({ ok: true, request: req });
+    }
+    if (action === "send_shortlist") {
+      const s = req.draft && req.draft.shortlist;
+      if (!s) return json({ error: "no_draft" }, 400);
+      req.shortlist = s; req.status = "options"; req.pick = null; req.plan = null;
+      req.log.push({ at: new Date().toISOString(), what: "desk sent the shortlist" });
+      await putReq(env, req);
+      return json({ ok: true, request: req });
+    }
+    if (action === "build_plan") {
+      if (typeof req.pick !== "number" || !req.shortlist) return json({ error: "no_pick" }, 400);
+      req.draft = req.draft || {};
+      req.draft.plan = await buildPlan(env, req, raw);
+      req.log.push({ at: new Date().toISOString(), what: "desk built a game plan draft" });
+      await putReq(env, req);
+      return json({ ok: true, request: req });
+    }
+    if (action === "send_plan") {
+      const p = req.draft && req.draft.plan;
+      if (!p) return json({ error: "no_draft" }, 400);
+      req.plan = p; req.status = "plan";
+      req.log.push({ at: new Date().toISOString(), what: "desk sent the game plan" });
+      await putReq(env, req);
+      return json({ ok: true, request: req });
+    }
+    if (action === "save") return json({ ok: true, request: req });
+  } catch (e) {
+    console.log("wayfinder build failed", String(e).slice(0, 400));
+    return json({ error: "build_failed", detail: String(e).slice(0, 200) }, 502);
+  }
+  return json({ error: "unknown_action" }, 400);
+}

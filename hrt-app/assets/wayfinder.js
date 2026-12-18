@@ -1,0 +1,603 @@
+/* ---------------------------------------------------------------------------
+   Find Your Exact Flights (Wayfinder): the member's screen and the research desk.
+   Spec: claude/Wayfinder-Spec-Dec17.md (HRT - PRO DASHBOARD project).
+
+   Member screen: mounts into <div id="wf-app"> on /v2/#page=wayfinder.
+     Members with the Find Your Exact Flights plan start a search (trip, wallet,
+     3 tap questions), then watch it move: searching > options > picked > plan.
+     Anyone else (design preview, test addresses) sees a working sample.
+   Research desk: mounts into <div id="wf-desk"> on /v2/wayfinder-desk.html.
+     Members with metaData.wfAdmin = true paste search results, build the
+     shortlist and game plan with Claude, check them, and send them.
+   Server: functions/api/wayfinder.js. Balances are saved with HRT_WALLET_STORE.
+--------------------------------------------------------------------------- */
+(function () {
+  "use strict";
+  var API = "/api/wayfinder";
+  var POLL_MS = 60000;
+
+  var CABINS = [["economy", "Economy"], ["premium", "Premium economy"], ["business", "Business"], ["first", "First"]];
+  var PRIORITIES = [["points", "Fewest points"], ["fastest", "Fastest"], ["stops", "Fewest stops"], ["simple", "Simplest booking"]];
+  var PROGRAMS = [["chase", "Chase Ultimate Rewards"], ["capone", "Capital One Miles"], ["amex", "Amex Membership Rewards"],
+    ["atmos", "Atmos Rewards"], ["delta", "Delta SkyMiles"], ["united", "United MileagePlus"], ["american", "American AAdvantage"],
+    ["virgin", "Virgin Atlantic Flying Club"], ["jal", "JAL Mileage Bank"]];
+  var AIRPORTS = ["Honolulu (HNL)", "Maui (OGG)", "Kona (KOA)", "Kauai (LIH)", "Hilo (ITO)", "Los Angeles (LAX)", "San Francisco (SFO)",
+    "Seattle (SEA)", "Las Vegas (LAS)", "Portland (PDX)", "San Diego (SAN)", "San Jose (SJC)", "Oakland (OAK)", "Sacramento (SMF)",
+    "Phoenix (PHX)", "Denver (DEN)", "Salt Lake City (SLC)", "Dallas (DFW)", "Houston (IAH)", "Chicago (ORD)", "New York (JFK)",
+    "Newark (EWR)", "Boston (BOS)", "Washington DC (IAD)", "Atlanta (ATL)", "Orlando (MCO)", "Tokyo Haneda (HND)", "Tokyo Narita (NRT)",
+    "Osaka (KIX)", "Seoul (ICN)", "Taipei (TPE)", "Manila (MNL)", "Sydney (SYD)", "Auckland (AKL)", "Vancouver (YVR)", "London (LHR)", "Paris (CDG)"];
+
+  var MULT = "This transfer amount covers one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party before transferring.";
+  var SAFETY = "Don't transfer until you've confirmed seats for your whole traveling party. Points can't be moved back once they're sent.";
+  var PARTY = "This tool finds flights with at least one open award seat. Airlines release very few award seats on any one flight, and even fewer in business and first, so finding several seats together is rare. If others are coming, check how many seats are open on the airline's site before you move any points, and be ready to split up across flights.";
+
+  /* ------------------------------ helpers ------------------------------ */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function num(n) { return Number(n).toLocaleString("en-US"); }
+  function hiToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" }); }
+  function addDays(day, n) { var d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function fmtDay(day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "")) return day || "";
+    return new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  function fmtStamp(iso) {
+    try { return new Date(iso).toLocaleDateString("en-US", { timeZone: "Pacific/Honolulu", month: "short", day: "numeric", year: "numeric" }); } catch (e) { return ""; }
+  }
+  function cabinName(c) { for (var i = 0; i < CABINS.length; i++) if (CABINS[i][0] === c) return CABINS[i][1]; return c; }
+  function airportCode(s) {
+    var t = String(s || "").trim();
+    var m = t.match(/\(([A-Za-z]{3})\)\s*$/) || t.match(/^([A-Za-z]{3})$/);
+    return m ? m[1].toUpperCase() : "";
+  }
+  function airportName(code) {
+    for (var i = 0; i < AIRPORTS.length; i++) if (AIRPORTS[i].indexOf("(" + code + ")") > 0) return AIRPORTS[i];
+    return code;
+  }
+  function ms() { return window.$memberstackDom; }
+  function token() { try { var m = ms(); return (m && m.getMemberCookie && m.getMemberCookie()) || ""; } catch (e) { return ""; } }
+  function call(method, body, query) {
+    return fetch(API + (query || ""), {
+      method: method, cache: "no-store",
+      headers: { "content-type": "application/json", authorization: "Bearer " + token() },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) { return r.json().catch(function () { return { error: "bad_answer" }; }).then(function (j) { j._status = r.status; return j; }); });
+  }
+  function loadScript(src) {
+    return new Promise(function (ok) {
+      if (document.querySelector('script[src="' + src + '"]')) return ok();
+      var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s);
+    });
+  }
+  function waitForMs(tries) {
+    return new Promise(function (ok) {
+      (function check(n) { if (ms() || n <= 0) return ok(ms()); setTimeout(function () { check(n - 1); }, 250); })(tries);
+    });
+  }
+  function pointsUrl(t) {
+    var cls = t.cabin === "business" ? "business" : t.cabin === "first" ? "first" : "economy";
+    return "https://www.point.me/flight/search?departureIata=" + t.from + "&arrivalIata=" + t.to + "&departureDate=" + t.date + "&classOfService=" + cls + "&legType=oneWay&passengers=1";
+  }
+  function seatsUrl(t) {
+    return "https://seats.aero/search?min_seats=1&applicable_cabin=any&max_fees=40000&disable_live_filtering=false&date=" + t.date + "&origins=" + t.from + "&destinations=" + t.to + "&show_individual=true";
+  }
+  var ERRORS = {
+    airport: "Please pick both airports from the list, or type a 3-letter airport code.",
+    same_airport: "The two airports are the same. Please pick a different destination.",
+    date: "Please pick a date between today and one year from now.",
+    too_many_open: "You already have 3 searches in progress. Once one of them has its options, you can start another.",
+    daily_limit: "You've reached today's search limit. Please try again tomorrow.",
+    no_plan: "Find Your Exact Flights isn't on your account yet.",
+    signed_out: "Please log in again, then try once more."
+  };
+  function errText(j) { return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
+
+  /* ------------------------------ sample data (Dec 17 test) ------------------------------ */
+  var SAMPLE_WALLET = [{ key: "chase", program: "Chase Ultimate Rewards", balance: 76000, asOf: "2026-12-17" },
+    { key: "capone", program: "Capital One Miles", balance: 40000, asOf: "2026-12-17" },
+    { key: "atmos", program: "Atmos Rewards", balance: 108000, asOf: "2026-12-17" },
+    { key: "o-sample", program: "Southwest Rapid Rewards", balance: 5000, asOf: "2026-12-17", other: true }];
+  var SAMPLE_SHORTLIST = {
+    intro: "I found 4 ways to get you from Honolulu to Denver on Wed, Apr 21, 2027.",
+    options: [
+      { tag: "Fewest points", airline: "Southwest", points: "16,000 Southwest points", taxes: "$6", stops: "1 stop", duration: "8h 40m", depart: "8:55 PM", arrive: "9:35 AM next day", overnight: true, payWith: "Move 11,000 Chase points to Southwest and add them to the 5,000 you already have." },
+      { tag: "Nonstop", airline: "United", points: "25,000 United miles", taxes: "$6", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, payWith: "Move 25,000 Chase points to United.", note: "Only 9,000 more points than option 1, and the fastest way there." },
+      { tag: "No transfer needed", airline: "American", points: "25,000 Atmos points", taxes: "about $6", stops: "1 stop", duration: "8h 58m", depart: "7:00 AM", arrive: "7:58 PM same day", overnight: false, payWith: "Booked straight from your Atmos balance, so you don't have to move any points." },
+      { tag: "Save your Chase points", airline: "United", points: "25,000 Aeroplan points", taxes: "about $44", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, payWith: "Move 25,000 Capital One miles to Air Canada Aeroplan.", note: "Same nonstop as option 2. More in fees, but it leaves your Chase points alone." }
+    ]
+  };
+  var SAMPLE_PLAN = {
+    title: "Southwest, HNL to DEN: your full game plan",
+    glance: [["Airline", "Southwest"], ["Route", "Honolulu (HNL) to Denver (DEN), 1 stop"], ["Date", "Wed, April 21, 2027"], ["Departs", "8:55 PM"],
+      ["Arrives", "9:35 AM Thu, April 22"], ["Total time", "8h 40m"], ["Cabin", "Economy"], ["Points", "16,000 Southwest points per person"],
+      ["Taxes and fees", "$6 per person"], ["Paid with", "Your 5,000 Southwest points plus 11,000 Chase points"]].map(function (r) { return { label: r[0], value: r[1] }; }),
+    flightIntro: "This is an overnight flight with one quick stop in Los Angeles.",
+    legs: [
+      { flight: "Southwest 1672", from: "Honolulu (HNL)", depart: "8:55 PM, Wed Apr 21", to: "Los Angeles (LAX)", arrive: "5:25 AM, Thu Apr 22", duration: "5h 30m", layoverAfter: "50 minute layover at LAX" },
+      { flight: "Southwest 2413", from: "Los Angeles (LAX)", depart: "6:15 AM", to: "Denver (DEN)", arrive: "9:35 AM", duration: "2h 20m" }
+    ],
+    flightNote: "Both flights are on one Southwest booking, so if your first flight runs late, Southwest rebooks you. Fifty minutes is tight, so sit near the front on the first flight. LAX is right on the way to Denver.",
+    portal: "The same flight costs about 20,200 Chase points through the Chase Travel portal. Moving points to Southwest costs 16,000, so you save about 4,200 points.",
+    math: [["Flight cost", "16,000 Southwest points per person"], ["Already in your Southwest account", "5,000"], ["Still needed", "11,000 per person"],
+      ["Chase to Southwest rate", "1 to 1"], ["Chase points to transfer", "11,000 per person"], ["Chase now", "76,000"],
+      ["Chase after the transfer", "65,000 (based on 1 traveler)"], ["Southwest after booking", "0 (based on 1 traveler)"]].map(function (r) { return { label: r[0], value: r[1] }; }),
+    start: "Before you move any points, check that the flight is still there on Southwest.com.",
+    steps: ["Log in to Southwest.com with your Rapid Rewards account (it has to be in your name).",
+      "Search HNL to DEN, one way, April 21, 2027, and turn on Points pricing.",
+      "Find the 8:55 PM departure and make sure it still shows 16,000 points. Southwest points prices move, so if it changed, recheck the math before you transfer.",
+      "In a new tab, log in to Chase Ultimate Rewards, go to Transfer to Travel Partners, and choose Southwest Rapid Rewards.",
+      "Transfer 11,000 Chase points per traveler. If you're traveling with others, multiply by the number of travelers before you transfer. Transfers to Southwest usually arrive within minutes.",
+      "Go back to Southwest.com and refresh until your balance shows 16,000.",
+      "Book the flight and pay the $6 in fees with your card.",
+      "Save the confirmation number and check that your name matches your ID."],
+    take: "This is a solid, simple play. Your Southwest points were too few to book anything on their own, so this puts them to work, and one Chase transfer covers the rest. You fly overnight and land with the whole day ahead of you in Denver. Southwest's points prices move with cash fares, so if it drops before you book, you keep the difference. One heads-up: Southwest now charges for checked bags unless you have a Southwest card or status, so check that when you book.",
+    needsDetails: false
+  };
+
+  /* ------------------------------ renderers (shared by member screen and desk) ------------------------------ */
+  function optionLine(o, i, chosen) {
+    return '<div class="wf-opt' + (chosen ? " wf-opt-on" : "") + '"><div class="wf-opt-h"><span class="wf-opt-n">' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
+      '<div class="wf-opt-m">' + esc(o.stops) + ", " + esc(o.duration) + ". Leaves " + esc(o.depart) + ", lands " + esc(o.arrive) + (o.overnight ? ' <span class="wf-tag">Overnight</span>' : "") + "</div>" +
+      '<div class="wf-opt-p">' + esc(o.payWith) + "</div>" + (o.note ? '<div class="wf-opt-note">' + esc(o.note) + "</div>" : "") + "</div>";
+  }
+  function shortlistHTML(s, stamp, chosen) {
+    var h = '<p class="wf-lead">' + esc(s.intro) + "</p>";
+    if (s.noOptions && !(s.options || []).length) return h + '<p>' + esc(s.noOptions) + "</p>";
+    (s.options || []).forEach(function (o, i) { h += optionLine(o, i, chosen === i); });
+    if (s.gaveUp) h += '<p class="wf-small"><b>Skipping red-eyes:</b> ' + esc(s.gaveUp) + "</p>";
+    if (s.nearMiss) h += '<p class="wf-small"><b>Almost:</b> ' + esc(s.nearMiss) + "</p>";
+    if (stamp) h += '<p class="wf-fine">Searched ' + esc(stamp) + ". Seats change fast, so check again before you move any points.</p>";
+    return h;
+  }
+  function rowsTable(rows) {
+    return '<table class="wf-tbl"><tbody>' + (rows || []).map(function (r) { return "<tr><th>" + esc(r.label) + "</th><td>" + esc(r.value) + "</td></tr>"; }).join("") + "</tbody></table>";
+  }
+  function planHTML(p, stamp) {
+    var h = '<h3 class="wf-h3">' + esc(p.title) + "</h3>" + rowsTable(p.glance);
+    h += '<h4 class="wf-h4">The flight</h4><p>' + esc(p.flightIntro) + "</p>";
+    if ((p.legs || []).length) {
+      h += '<div class="wf-legs">' + p.legs.map(function (l) {
+        return '<div class="wf-leg"><b>' + esc(l.flight) + '</b><span>' + esc(l.from) + ", " + esc(l.depart) + "</span><span>to " + esc(l.to) + ", " + esc(l.arrive) + '</span><span class="wf-small">' + esc(l.duration) + " in the air</span></div>" +
+          (l.layoverAfter ? '<div class="wf-lay">' + esc(l.layoverAfter) + "</div>" : "");
+      }).join("") + "</div>";
+    }
+    if (p.flightNote) h += "<p>" + esc(p.flightNote) + "</p>";
+    if (p.tradeoffs) h += '<div class="wf-box wf-warn"><b>Routing trade-offs</b><p>' + esc(p.tradeoffs) + "</p></div>";
+    if (p.portal) h += '<h4 class="wf-h4">Why not the bank\'s travel portal?</h4><p>' + esc(p.portal) + "</p>";
+    h += '<h4 class="wf-h4">Your points math</h4>' + rowsTable(p.math) + '<p class="wf-small"><i>' + esc(MULT) + "</i></p>";
+    h += '<div class="wf-box"><b>Start here:</b> ' + esc(p.start) + "</div>";
+    h += '<h4 class="wf-h4">Booking checklist</h4><ol class="wf-steps">' + (p.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
+    h += '<p><b>Safety rule:</b> ' + esc(SAFETY) + "</p>";
+    h += '<p><b>Availability note:</b> At least one award seat was open when we searched' + (stamp ? " on " + esc(stamp) : "") + ". Check how many seats are actually open for your party on the airline's site before you transfer and book.</p>";
+    h += '<div class="wf-take"><b>Scottie\'s Take</b><p>' + esc(p.take) + "</p></div>";
+    return h;
+  }
+
+  /* ------------------------------ member screen ------------------------------ */
+  var S = {
+    mode: "loading", first: "", admin: false, requests: [], wallet: null, walletErr: "",
+    intake: { from: "Honolulu (HNL)", to: "", date: "", cabin: "economy", priority: null, overnight: null },
+    party: false, editBal: false, balRows: [], addKey: "", addName: "", busy: false, msg: "", saved: "", note: "", showPast: false
+  };
+  var root = null, pollTimer = null, started = false;
+
+  function walletRows() {
+    return S.mode === "live" ? (S.wallet || []) : SAMPLE_WALLET;
+  }
+
+  function chips(name, list, cur) {
+    return '<div class="wf-chips">' + list.map(function (c) {
+      return '<button type="button" class="wf-chip' + (cur === c[0] ? " on" : "") + '" data-act="set" data-k="' + name + '" data-v="' + esc(c[0]) + '">' + esc(c[1]) + "</button>";
+    }).join("") + "</div>";
+  }
+
+  function bubble(inner, cls) {
+    return '<div class="wf-bub ' + (cls || "") + '"><img class="wf-av" src="/v2/img/scottie-cutout.png" alt=""><div class="wf-bub-in">' + inner + "</div></div>";
+  }
+
+  function intakeHTML() {
+    var I = S.intake, today = hiToday(), w = walletRows();
+    var h = '<div class="wf-intake" id="wf-intake">';
+    h += bubble("<p><b>" + (S.first ? "Aloha, " + esc(S.first) + "!" : "Aloha!") + "</b> I'm Scottie's AI. Tell me the trip, and Scottie's team will find the exact flights your points can book, then walk you through booking them, step by step.</p>");
+    h += '<div class="wf-card"><div class="wf-card-h">Your trip</div><div class="wf-grid">' +
+      '<label>From<input list="wf-airports" data-in="from" value="' + esc(I.from) + '" placeholder="City or airport code"></label>' +
+      '<label>To<input list="wf-airports" data-in="to" value="' + esc(I.to) + '" placeholder="City or airport code" id="wf-to"></label>' +
+      '<label>Date (one way)<input type="date" data-in="date" value="' + esc(I.date) + '" min="' + today + '" max="' + addDays(today, 365) + '" id="wf-date"></label>' +
+      '<label>Travelers<span class="wf-fixed">1 (default)</span><a href="#" data-act="party" class="wf-link">Traveling with others?</a></label></div>' +
+      (S.party ? '<p class="wf-small wf-party">' + esc(PARTY) + "</p>" : "") +
+      '<div class="wf-q">Cabin</div>' + chips("cabin", CABINS, I.cabin) +
+      '<datalist id="wf-airports">' + AIRPORTS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join("") + "</datalist></div>";
+
+    h += '<div class="wf-card"><div class="wf-card-h">Your points and miles</div>';
+    if (S.mode === "live" && S.wallet === null && !S.walletErr) h += '<p class="wf-small">Loading your balances...</p>';
+    else if (S.walletErr) h += '<p class="wf-small wf-err">' + esc(S.walletErr) + "</p>";
+    else if (!w.length) h += '<p class="wf-small">No balances saved yet. Tap "Let me update them" below to add yours.</p>';
+    else h += '<table class="wf-tbl"><tbody>' + w.map(function (r) { return "<tr><th>" + esc(r.program) + "</th><td>" + (r.balance == null ? "Not provided" : num(r.balance)) + (r.asOf ? ' <span class="wf-small">updated ' + esc(fmtStamp(r.asOf + "T12:00:00Z")) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
+    if (S.saved) h += '<p class="wf-ok">' + esc(S.saved) + "</p>";
+    h += "</div>";
+
+    h += '<div class="wf-card"><div class="wf-q">1. What matters most?</div>' + chips("priority", PRIORITIES, I.priority) +
+      '<div class="wf-q">2. Overnight flights okay?</div>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) +
+      '<div class="wf-q">3. Are your balances current?</div>';
+    if (!S.editBal) {
+      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, search now") + '</button><button type="button" class="wf-chip" data-act="editbal">Let me update them</button></div>';
+    } else {
+      h += '<div class="wf-baled">' + S.balRows.map(function (r, i) {
+        return '<label class="wf-balrow"><span>' + esc(r.program) + '</span><input inputmode="numeric" data-bal="' + i + '" value="' + (r.value == null ? "" : esc(num(r.value))) + '" placeholder="Balance"></label>';
+      }).join("");
+      var unused = PROGRAMS.filter(function (p) { return !S.balRows.some(function (r) { return r.key === p[0]; }); });
+      h += '<div class="wf-addrow"><select data-in="addKey"><option value="">Add another program...</option>' + unused.map(function (p) { return '<option value="' + p[0] + '"' + (S.addKey === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("") +
+        '<option value="other"' + (S.addKey === "other" ? " selected" : "") + '>Something else (Southwest, Bilt, Citi...)</option></select>' +
+        (S.addKey === "other" ? '<input data-in="addName" value="' + esc(S.addName) + '" placeholder="Program name" maxlength="40">' : "") +
+        '<button type="button" class="wf-chip" data-act="addrow">Add</button></div>';
+      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="savebal"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Saving..." : "Save and search") + '</button><button type="button" class="wf-chip" data-act="canceledit">Cancel</button></div></div>';
+    }
+    if (S.msg) h += '<p class="wf-err">' + esc(S.msg) + "</p>";
+    h += "</div></div>";
+    return h;
+  }
+
+  function statusPill(st) {
+    var map = { searching: ["Searching", "wf-pill-wait"], options: ["Pick one", "wf-pill-go"], picked: ["Building your plan", "wf-pill-wait"], plan: ["Ready", "wf-pill-done"], closed: ["Done", "wf-pill-off"] };
+    var m = map[st] || [st, ""];
+    return '<span class="wf-pill ' + m[1] + '">' + m[0] + "</span>";
+  }
+
+  function requestHTML(r) {
+    var t = r.trip, stamp = fmtStamp(r.updatedAt);
+    var h = '<div class="wf-req" id="wf-r-' + esc(r.id) + '"><div class="wf-req-h"><b>' + esc(t.from) + " to " + esc(t.to) + "</b><span>" + esc(fmtDay(t.date)) + ", " + esc(cabinName(t.cabin)) + ", 1 traveler</span>" + statusPill(r.status) + "</div>";
+    if (r.status === "searching") {
+      h += bubble("<p>Got it! Scottie's team is searching every way your points can get you from " + esc(airportName(t.from)) + " to " + esc(airportName(t.to)) + ". Your options will show up right here. Nothing else is needed from you.</p>" +
+        '<p class="wf-small"><a href="#" class="wf-link" data-act="close" data-id="' + esc(r.id) + '">Cancel this search</a></p>');
+    } else if (r.status === "options" && r.shortlist) {
+      var opts = r.shortlist.options || [];
+      h += bubble(shortlistHTML(r.shortlist, stamp) + (opts.length ? '<p class="wf-q">Which one do you want the full game plan for?</p><div class="wf-chips">' + opts.map(function (o, i) {
+        return '<button type="button" class="wf-chip" data-act="pick" data-id="' + esc(r.id) + '" data-v="' + i + '">' + (i + 1) + ". " + esc(o.tag) + "</button>";
+      }).join("") + "</div>" : moreButtons(r)));
+    } else if (r.status === "picked" && r.shortlist) {
+      var o = r.shortlist.options[r.pick] || {};
+      h += bubble("<p>Great pick: <b>" + esc(o.tag) + ", " + esc(o.airline) + ", " + esc(o.points) + "</b>. Scottie's team is pulling the exact flight details and building your step-by-step game plan. It will show up right here.</p>" +
+        '<details class="wf-more"><summary>See your shortlist again</summary>' + shortlistHTML(r.shortlist, stamp, r.pick) + "</details>");
+    } else if (r.status === "plan" && r.plan) {
+      h += bubble(planHTML(r.plan, stamp) + '<p class="wf-q">Want to see more options?</p>' + moreButtons(r));
+    } else if (r.status === "closed") {
+      h += '<p class="wf-small">' + (r.plan ? "Game plan below. " : "") + "This search is closed.</p>" + (r.plan ? '<details class="wf-more"><summary>See the game plan</summary>' + planHTML(r.plan, stamp) + "</details>" : "");
+    }
+    return h + "</div>";
+  }
+  function moreButtons(r) {
+    return '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
+      '<button type="button" class="wf-chip" data-act="again" data-k="airport" data-id="' + esc(r.id) + '">Try a nearby airport</button>' +
+      '<button type="button" class="wf-chip" data-act="close" data-id="' + esc(r.id) + '">Nah, I\'m good</button></div>';
+  }
+
+  function render() {
+    if (!root || !document.body.contains(root)) return;
+    var h = "";
+    if (S.mode === "loading") { root.innerHTML = '<div class="wf"><p class="wf-small">Loading Find Your Exact Flights...</p></div>'; return; }
+    if (S.mode === "error") { root.innerHTML = '<div class="wf">' + bubble("<p>" + esc(S.note) + '</p><p><a class="wf-link" href="sms:+18083545216">Text Scottie</a></p>') + "</div>"; return; }
+    h += '<div class="wf">';
+    if (S.mode === "sample") h += '<div class="wf-sample"><b>Sample.</b> This is what members with Find Your Exact Flights see, using a real test search. Log in with an account that has the add-on to run a real search.</div>';
+    if (S.admin) h += '<p class="wf-small"><a class="wf-link" href="/v2/wayfinder-desk.html" target="_blank" rel="noopener">Open the research desk &rsaquo;</a></p>';
+    var active = S.requests.filter(function (r) { return r.status !== "closed"; });
+    var past = S.requests.filter(function (r) { return r.status === "closed"; });
+    if (active.length) h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="newsearch">+ New search</button></div><h3 class="wf-sec">Your searches</h3>' + active.map(requestHTML).join("");
+    h += '<h3 class="wf-sec">' + (active.length ? "Start another search" : "Start a search") + "</h3>" + intakeHTML();
+    if (past.length) {
+      h += '<details class="wf-more wf-past"' + (S.showPast ? " open" : "") + '><summary>Past searches (' + past.length + ")</summary>" + past.map(requestHTML).join("") + "</details>";
+    }
+    h += "</div>";
+    root.innerHTML = h;
+  }
+
+  /* Read inputs into state without re-rendering (keeps the cursor where it is). */
+  function onInput(e) {
+    var el = e.target;
+    if (el.hasAttribute("data-in")) {
+      var k = el.getAttribute("data-in");
+      if (k === "addKey") { S.addKey = el.value; render(); return; }
+      if (k === "addName") { S.addName = el.value; return; }
+      S.intake[k] = el.value;
+    } else if (el.hasAttribute("data-bal")) {
+      var v = String(el.value).replace(/[^\d]/g, "");
+      S.balRows[Number(el.getAttribute("data-bal"))].value = v === "" ? null : parseInt(v, 10);
+    }
+  }
+
+  function validTrip() {
+    var I = S.intake, from = airportCode(I.from), to = airportCode(I.to);
+    if (!from || !to) return ERRORS.airport;
+    if (from === to) return ERRORS.same_airport;
+    if (!I.date || I.date < hiToday() || I.date > addDays(hiToday(), 366)) return ERRORS.date;
+    if (!I.priority) return "Please answer question 1: what matters most?";
+    if (!I.overnight) return "Please answer question 2: are overnight flights okay?";
+    return "";
+  }
+
+  function submit() {
+    var bad = validTrip();
+    if (bad) { S.msg = bad; render(); return; }
+    var I = S.intake;
+    var body = { action: "create", trip: { from: airportCode(I.from), to: airportCode(I.to), date: I.date, cabin: I.cabin }, prefs: { priority: I.priority, overnight: I.overnight === "yes" } };
+    S.msg = "";
+    if (S.mode === "sample") {
+      var now = new Date().toISOString();
+      S.requests.unshift({ id: "sample" + Date.now(), status: "searching", trip: body.trip, prefs: body.prefs, createdAt: now, updatedAt: now, sampleNew: true });
+      resetIntake(); render(); scrollTo(S.requests[0].id); return;
+    }
+    S.busy = true; render();
+    call("POST", body).then(function (j) {
+      S.busy = false;
+      if (j.ok && j.request) { S.requests.unshift(j.request); resetIntake(); render(); scrollTo(j.request.id); startPoll(); }
+      else { S.msg = errText(j); render(); }
+    }).catch(function () { S.busy = false; S.msg = errText(null); render(); });
+  }
+  function resetIntake() { S.intake = { from: S.intake.from, to: "", date: "", cabin: S.intake.cabin, priority: null, overnight: null }; S.editBal = false; S.party = false; }
+  function scrollTo(id) { setTimeout(function () { var el = document.getElementById("wf-r-" + id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); }
+
+  function openEditor() {
+    S.balRows = walletRows().map(function (r) { return { key: r.key, program: r.program, value: r.balance, other: !!r.other }; });
+    S.editBal = true; S.addKey = ""; S.addName = ""; S.saved = ""; render();
+  }
+  function addRow() {
+    if (!S.addKey) return;
+    if (S.addKey === "other") {
+      var name = String(S.addName || "").trim().slice(0, 40); if (!name) return;
+      S.balRows.push({ key: "new-other", program: name, value: null, other: true });
+    } else {
+      var p = PROGRAMS.filter(function (x) { return x[0] === S.addKey; })[0]; if (!p) return;
+      S.balRows.push({ key: p[0], program: p[1], value: null });
+    }
+    S.addKey = ""; S.addName = ""; render();
+    var ins = root.querySelectorAll("[data-bal]"); if (ins.length) ins[ins.length - 1].focus();
+  }
+
+  function saveBalances() {
+    var bad = validTrip();
+    if (bad) { S.msg = bad; render(); return; }
+    var changed = [], today = hiToday();
+    var before = {}; walletRows().forEach(function (r) { before[r.key] = r.balance; });
+    S.balRows.forEach(function (r) { if (r.value != null && before[r.key] !== r.value) changed.push(r.program + " " + num(r.value)); });
+    var done = function () {
+      S.editBal = false;
+      S.saved = changed.length ? "Got it, your profile is updated: " + joinList(changed) + "." : "No changes, your balances are the same.";
+      submit();
+    };
+    if (S.mode === "sample") {
+      SAMPLE_WALLET = S.balRows.map(function (r) { return { key: r.key === "new-other" ? "o-" + Math.random().toString(36).slice(2, 8) : r.key, program: r.program, balance: r.value, asOf: today, other: r.other }; });
+      done(); return;
+    }
+    var store = window.HRT_WALLET_STORE;
+    if (!store) { S.msg = "Your balances couldn't be saved right now. Please try again."; render(); return; }
+    S.busy = true; render();
+    store.update(function (w) {
+      S.balRows.forEach(function (r) {
+        if (r.value == null && r.key === "new-other") return;
+        var hit = null;
+        w.points.forEach(function (p) { if ((r.other && p.program === "other" && p.id === r.key) || (!r.other && p.program === r.key)) hit = p; });
+        if (hit) { if (hit.balance !== r.value) { hit.balance = r.value; hit.asOf = today; } }
+        else if (r.key === "new-other") w.points.push({ program: "other", id: "o-" + Math.random().toString(36).slice(2, 10), name: r.program, balance: r.value, asOf: today });
+        else w.points.push({ program: r.key, balance: r.value, asOf: today });
+      });
+    }).then(function (w) {
+      S.busy = false; S.wallet = toRows(w); done();
+    }).catch(function () { S.busy = false; S.msg = "Your balances couldn't be saved right now. Please try again, or update them in My points & miles."; render(); });
+  }
+  function joinList(a) { return a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + ", and " + a[a.length - 1]; }
+  function toRows(w) {
+    return ((w && w.points) || []).map(function (p) {
+      var lbl = p.program === "other" ? (p.name || "Other program") : ((PROGRAMS.filter(function (x) { return x[0] === p.program; })[0] || [0, p.program])[1]);
+      return { key: p.program === "other" ? p.id : p.program, program: lbl, balance: p.balance, asOf: p.asOf || "", other: p.program === "other" };
+    });
+  }
+
+  function pick(id, n) {
+    var r = S.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    if (S.mode === "sample") {
+      if (n !== 0) { r.status = "options"; S.note = ""; alertInline(id, "In this sample, option 1 has the full game plan. In a real search, every option does."); return; }
+      r.pick = 0; r.status = "plan"; r.plan = SAMPLE_PLAN; render(); scrollTo(id); return;
+    }
+    call("POST", { action: "pick", id: id, option: n }).then(function (j) {
+      if (j.ok) { replace(j.request); render(); scrollTo(id); startPoll(); } else alertInline(id, errText(j));
+    });
+  }
+  function closeReq(id) {
+    var r = S.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    if (S.mode === "sample") { r.status = "closed"; render(); return; }
+    call("POST", { action: "close", id: id }).then(function (j) { if (j.ok) { replace(j.request); render(); } else alertInline(id, errText(j)); });
+  }
+  function again(id, kind) {
+    var r = S.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    S.intake = { from: airportName(r.trip.from), to: kind === "airport" ? "" : airportName(r.trip.to), date: kind === "date" ? "" : r.trip.date, cabin: r.trip.cabin,
+      priority: r.prefs ? r.prefs.priority : null, overnight: r.prefs ? (r.prefs.overnight ? "yes" : "no") : null };
+    S.msg = kind === "airport" ? "Change either airport. Nearby options from Honolulu include Maui (OGG), Kona (KOA), and Kauai (LIH)." : "";
+    render();
+    setTimeout(function () { var el = document.getElementById(kind === "date" ? "wf-date" : "wf-to"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); } }, 50);
+  }
+  function alertInline(id, text) {
+    var el = document.getElementById("wf-r-" + id); if (!el) return;
+    var p = el.querySelector(".wf-inline-err"); if (!p) { p = document.createElement("p"); p.className = "wf-inline-err wf-err"; el.appendChild(p); }
+    p.textContent = text;
+  }
+  function replace(req) { for (var i = 0; i < S.requests.length; i++) if (S.requests[i].id === req.id) S.requests[i] = req; }
+
+  /* While anything is waiting on the desk, check for news once a minute. */
+  function startPoll() {
+    if (pollTimer || S.mode !== "live") return;
+    pollTimer = setInterval(function () {
+      if (document.hidden) return;
+      if (!root || !document.body.contains(root)) { clearInterval(pollTimer); pollTimer = null; return; }
+      if (!S.requests.some(function (r) { return r.status === "searching" || r.status === "picked"; })) { clearInterval(pollTimer); pollTimer = null; return; }
+      call("GET").then(function (j) {
+        if (!j.ok) return;
+        var before = JSON.stringify(S.requests.map(function (r) { return r.status; }));
+        S.requests = j.requests || [];
+        if (JSON.stringify(S.requests.map(function (r) { return r.status; })) !== before && !isTyping()) render();
+      });
+    }, POLL_MS);
+  }
+  function isTyping() { var a = document.activeElement; return a && root && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
+
+  function onClick(e) {
+    var b = e.target.closest("[data-act]"); if (!b || !root.contains(b)) return;
+    e.preventDefault();
+    var act = b.getAttribute("data-act"), k = b.getAttribute("data-k"), v = b.getAttribute("data-v"), id = b.getAttribute("data-id");
+    if (act === "set") { S.intake[k] = v; S.msg = ""; render(); }
+    else if (act === "party") { S.party = !S.party; render(); }
+    else if (act === "search") submit();
+    else if (act === "editbal") openEditor();
+    else if (act === "canceledit") { S.editBal = false; render(); }
+    else if (act === "addrow") addRow();
+    else if (act === "savebal") saveBalances();
+    else if (act === "pick") pick(id, Number(v));
+    else if (act === "close") closeReq(id);
+    else if (act === "again") again(id, k);
+    else if (act === "newsearch") { var ni = document.getElementById("wf-intake"); if (ni) { ni.scrollIntoView({ behavior: "smooth", block: "start" }); var to = document.getElementById("wf-to"); if (to) setTimeout(function () { to.focus(); }, 400); } }
+  }
+
+  function boot() {
+    if (started) { render(); return; }
+    started = true;
+    waitForMs(40).then(function (m) {
+      if (!m) return sample();
+      return m.getCurrentMember().then(function (r) {
+        if (!r || !r.data) return sample();
+        return call("GET").then(function (j) {
+          if (j.error === "not_configured" || (!j.ok && j._status >= 500)) { S.mode = "error"; S.note = "Find Your Exact Flights couldn't connect just now. Please try again in a minute."; render(); return; }
+          if (!j.ok || j.level !== "wf") return sample();
+          S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || [];
+          render(); startPoll();
+          loadScript("/assets/wallet-store.js").then(function () {
+            var store = window.HRT_WALLET_STORE;
+            if (!store) { S.walletErr = "Your saved balances couldn't load. You can still search, or add them with \"Let me update them.\""; S.wallet = []; render(); return; }
+            store.load().then(function (w) { S.wallet = toRows(w); if (!isTyping()) render(); })
+              .catch(function () { S.walletErr = "Your saved balances couldn't load. You can still search, or add them with \"Let me update them.\""; S.wallet = []; render(); });
+          });
+        });
+      });
+    }).catch(sample);
+  }
+  function sample() {
+    S.mode = "sample"; S.first = "";
+    var now = new Date().toISOString();
+    S.requests = [{ id: "sample1", status: "options", trip: { from: "HNL", to: "DEN", date: "2027-04-21", cabin: "economy" }, prefs: { priority: "points", overnight: true },
+      shortlist: SAMPLE_SHORTLIST, pick: null, plan: null, createdAt: now, updatedAt: "2026-12-17T20:00:00Z" }];
+    render();
+  }
+
+  function mountMember(el) {
+    root = el; el.setAttribute("data-mounted", "1");
+    el.addEventListener("click", onClick);
+    el.addEventListener("input", onInput);
+    el.addEventListener("change", onInput);
+    boot();
+  }
+
+  /* ------------------------------ research desk ------------------------------ */
+  var D = { list: [], msg: "", busy: {}, paste: {} };
+  var droot = null;
+
+  function deskCall(method, body, q) { return call(method, body, q); }
+  function deskLoad() {
+    return deskCall("GET", null, "?desk=1").then(function (j) {
+      if (j.error === "not_desk") { D.msg = "This login isn't set up for the research desk. In Memberstack, add metaData wfAdmin = true to this member."; D.list = []; }
+      else if (!j.ok) D.msg = j.error === "signed_out" ? "Please log in to the dashboard first, then reload this page." : "Couldn't load searches (" + (j.error || "error") + ").";
+      else { D.msg = ""; D.list = j.requests || []; }
+      deskRender();
+    });
+  }
+  function wallText(r) { return (r.wallet || []).map(function (p) { return p.program + ": " + (p.balance == null ? "not provided" : num(p.balance)); }).join(", ") || "No balances"; }
+  function prefText(r) {
+    var pr = (PRIORITIES.filter(function (x) { return x[0] === r.prefs.priority; })[0] || [0, r.prefs.priority])[1];
+    return pr + ". Overnight " + (r.prefs.overnight ? "okay" : "NOT okay") + ".";
+  }
+  function deskReq(r) {
+    var t = r.trip, busy = D.busy[r.id], p = D.paste[r.id] || {}, dr = r.draft || {};
+    var h = '<div class="wf-req" id="wf-d-' + esc(r.id) + '"><div class="wf-req-h"><b>' + esc(t.from) + " to " + esc(t.to) + "</b><span>" + esc(fmtDay(t.date)) + ", " + esc(cabinName(t.cabin)) + "</span>" + statusPill(r.status) + "</div>";
+    h += '<p class="wf-small"><b>' + esc(r.firstName || "Member") + "</b> (" + esc(r.email || r.memberId) + "), started " + esc(fmtStamp(r.createdAt)) + ". " + esc(prefText(r)) + "<br>" + esc(wallText(r)) + "</p>";
+    if (r.status === "searching" || r.status === "options") {
+      h += '<div class="wf-card"><div class="wf-card-h">Step 1: run the searches (one at a time, unhurried)</div><p class="wf-small">Open each link, wait for the page to load, scroll to the very bottom (the Careers footer) so every result loads, then select all, copy, and paste below.</p>' +
+        '<p><a class="wf-link" target="_blank" rel="noopener" href="' + esc(pointsUrl(t)) + '">Open the point.me search &rsaquo;</a> &nbsp; <a class="wf-link" target="_blank" rel="noopener" href="' + esc(seatsUrl(t)) + '">Open the seats.aero search &rsaquo;</a></p>' +
+        '<label class="wf-lbl">point.me results' + (r.rawSizes && r.rawSizes.pointme ? ' <span class="wf-small">(saved: ' + num(r.rawSizes.pointme) + " characters)</span>" : "") + '<textarea rows="4" data-paste="pointme" data-id="' + esc(r.id) + '" placeholder="Paste the whole point.me results page">' + esc(p.pointme || "") + "</textarea></label>" +
+        '<label class="wf-lbl">seats.aero results' + (r.rawSizes && r.rawSizes.seats ? ' <span class="wf-small">(saved: ' + num(r.rawSizes.seats) + " characters)</span>" : "") + '<textarea rows="4" data-paste="seats" data-id="' + esc(r.id) + '" placeholder="Paste the whole seats.aero results page">' + esc(p.seats || "") + "</textarea></label>" +
+        '<button type="button" class="wf-go" data-dact="build_shortlist" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (busy === "build_shortlist" ? "Building the shortlist (about a minute)..." : (dr.shortlist ? "Rebuild the shortlist" : "Build the shortlist")) + "</button></div>";
+      if (dr.shortlist) {
+        h += '<div class="wf-card"><div class="wf-card-h">Step 2: check the draft, then send it</div><div class="wf-preview">' + shortlistHTML(dr.shortlist, fmtStamp(r.updatedAt)) + "</div>" +
+          '<div class="wf-box wf-notes"><b>Desk notes (member never sees these)</b><p>' + esc(dr.shortlist.researcherNotes || "None") + "</p></div>" +
+          '<button type="button" class="wf-go" data-dact="send_shortlist" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (r.status === "options" ? "Send this version instead" : "Send to member") + "</button></div>";
+      }
+      if (r.status === "options") h += '<p class="wf-small">Sent. Waiting for the member to pick an option.</p>';
+    }
+    if (r.status === "picked" || (r.status === "plan" && dr.plan)) {
+      var o = (r.shortlist && r.shortlist.options[r.pick]) || {};
+      h += '<div class="wf-card"><div class="wf-card-h">Member picked option ' + (r.pick + 1) + "</div>" + optionLine(o, r.pick, true) +
+        '<p class="wf-small">Open the point.me search, find this exact flight, and click its expand arrow once. Copy the flight details (flight numbers, connecting city, layover) and paste them here.</p>' +
+        '<p><a class="wf-link" target="_blank" rel="noopener" href="' + esc(pointsUrl(t)) + '">Open the point.me search &rsaquo;</a></p>' +
+        '<label class="wf-lbl">Flight details for this option' + (r.rawSizes && r.rawSizes.details ? ' <span class="wf-small">(saved)</span>' : "") + '<textarea rows="4" data-paste="details" data-id="' + esc(r.id) + '" placeholder="e.g. 8:55 PM Honolulu (HNL) Southwest WN1672 5h 30m 5:25 AM Los Angeles (LAX) 50m layover...">' + esc(p.details || "") + "</textarea></label>" +
+        '<button type="button" class="wf-go" data-dact="build_plan" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (busy === "build_plan" ? "Building the game plan (about a minute)..." : (dr.plan ? "Rebuild the game plan" : "Build the game plan")) + "</button></div>";
+      if (dr.plan) {
+        h += '<div class="wf-card"><div class="wf-card-h">Check the game plan, then send it</div>' +
+          (dr.plan.needsDetails ? '<div class="wf-box wf-warn"><b>No connecting city in this plan.</b> The flight details weren\'t in the data, so the plan leaves the connecting city out. You can send it as is, or paste the flight details above and rebuild.</div>' : "") +
+          '<div class="wf-preview">' + planHTML(dr.plan, fmtStamp(r.updatedAt)) + "</div>" +
+          '<div class="wf-box wf-notes"><b>Desk notes (member never sees these)</b><p>' + esc(dr.plan.researcherNotes || "None") + "</p></div>" +
+          '<button type="button" class="wf-go" data-dact="send_plan" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (r.status === "plan" ? "Send this version instead" : "Send to member") + "</button></div>";
+      }
+    }
+    if (D.err && D.err[r.id]) h += '<p class="wf-err">' + esc(D.err[r.id]) + "</p>";
+    return h + "</div>";
+  }
+  function deskRender() {
+    if (!droot) return;
+    var groups = [["searching", "Needs a search"], ["picked", "Needs a game plan"], ["options", "Waiting on the member"], ["plan", "Game plan sent"], ["closed", "Closed"]];
+    var h = '<div class="wf">';
+    if (D.msg) h += '<p class="wf-err">' + esc(D.msg) + "</p>";
+    h += '<div class="wf-box"><b>Pacing rule.</b> One search per member request. Let each page load fully, scroll, copy, and stop. Never fire several dates back to back. Click into flight details only for the option the member picked.</div>';
+    h += '<p><button type="button" class="wf-chip" data-dact="reload">Refresh the list</button></p>';
+    groups.forEach(function (g) {
+      var list = D.list.filter(function (r) { return r.status === g[0]; });
+      if (!list.length) return;
+      if (g[0] === "closed") h += '<details class="wf-more"><summary>' + g[1] + " (" + list.length + ")</summary>" + list.map(deskReq).join("") + "</details>";
+      else h += '<h3 class="wf-sec">' + g[1] + " (" + list.length + ")</h3>" + list.map(deskReq).join("");
+    });
+    if (!D.list.length && !D.msg) h += "<p>No searches yet.</p>";
+    droot.innerHTML = h + "</div>";
+  }
+  function deskClick(e) {
+    var b = e.target.closest("[data-dact]"); if (!b) return;
+    e.preventDefault();
+    var act = b.getAttribute("data-dact"), id = b.getAttribute("data-id");
+    if (act === "reload") { deskLoad(); return; }
+    var body = Object.assign({ action: act, id: id }, D.paste[id] || {});
+    D.busy[id] = act; D.err = D.err || {}; D.err[id] = ""; deskRender();
+    deskCall("POST", body).then(function (j) {
+      D.busy[id] = null;
+      if (j.ok && j.request) {
+        for (var i = 0; i < D.list.length; i++) if (D.list[i].id === id) { var sizes = D.list[i].rawSizes || {}; D.list[i] = j.request; D.list[i].rawSizes = sizes; }
+        D.paste[id] = {};
+        deskLoad();
+      } else { D.err[id] = "Didn't work: " + (j.error || "error") + (j.detail ? " (" + j.detail + ")" : ""); deskRender(); }
+    }).catch(function () { D.busy[id] = null; D.err[id] = "Network problem. Try again."; deskRender(); });
+  }
+  function deskInput(e) {
+    var el = e.target; if (!el.hasAttribute("data-paste")) return;
+    var id = el.getAttribute("data-id"); D.paste[id] = D.paste[id] || {}; D.paste[id][el.getAttribute("data-paste")] = el.value;
+  }
+  function mountDesk(el) {
+    droot = el; el.setAttribute("data-mounted", "1");
+    el.addEventListener("click", deskClick);
+    el.addEventListener("input", deskInput);
+    el.innerHTML = '<div class="wf"><p class="wf-small">Loading the research desk...</p></div>';
+    waitForMs(40).then(function (m) {
+      if (!m) { D.msg = "Memberstack didn't load. Reload the page."; deskRender(); return; }
+      deskLoad();
+    });
+  }
+
+  /* ------------------------------ mounting ------------------------------ */
+  function scan() {
+    var a = document.getElementById("wf-app"); if (a && !a.getAttribute("data-mounted")) mountMember(a);
+    var d = document.getElementById("wf-desk"); if (d && !d.getAttribute("data-mounted")) mountDesk(d);
+  }
+  if (typeof MutationObserver !== "undefined") new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  window.HRT_WAYFINDER = { _sample: { shortlist: SAMPLE_SHORTLIST, plan: SAMPLE_PLAN }, _render: { shortlistHTML: shortlistHTML, planHTML: planHTML } };
+})();
