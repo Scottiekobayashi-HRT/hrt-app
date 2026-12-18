@@ -20,8 +20,8 @@
   "use strict";
 
   var API = "/api/ask-scottie";
-  var PHOTO = "assets/scottie.jpg";   /* small round photo next to replies */
-  var CUT = "assets/scottie-cutout.png"; /* Scottie cut out, no background: button and header */
+  var PHOTO = "assets/scottie.jpg?v=c2";   /* small round photo next to replies */
+  var CUT = "assets/scottie-cutout.png?v=c2"; /* Scottie cut out, no background: button and header */
   var STORE = "hrtAskScottie.v1";
   /* The My Seat Alerts card on the Dashboard home is switched off for now
      (Scottie, Oct 18). Alerts still work in the chat. Set to true to bring it back. */

@@ -191,7 +191,7 @@
   }
 
   function bubble(inner, cls) {
-    return '<div class="wf-bub ' + (cls || "") + '"><img class="wf-av" src="/v2/img/scottie-cutout.png" alt=""><div class="wf-bub-in">' + inner + "</div></div>";
+    return '<div class="wf-bub ' + (cls || "") + '"><img class="wf-av" src="/v2/img/scottie-cutout.png?v=c2" alt=""><div class="wf-bub-in">' + inner + "</div></div>";
   }
 
   function intakeHTML() {
