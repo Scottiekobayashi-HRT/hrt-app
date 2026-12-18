@@ -598,6 +598,10 @@ div[style*="padding: 18px 24px 0 30px"] form button[type="button"]{width:46px !i
         <button type="button" onClick="{{ asPro }}" style="{{ asProBtn }}">Pro member</button>
         <button type="button" onClick="{{ asProCal }}" style="{{ asProCalBtn }}">Pro with Atmos Points Calendar</button>
         <button type="button" onClick="{{ asProPlus }}" style="{{ asProPlusBtn }}">Pro with Find Your Exact Flights</button>
+        <div style="flex-basis: 100%; margin-top: 8px; padding-top: 10px; border-top: 1px solid #efebe6; font-size: 14px; color: #4a5563; display: flex; flex-direction: column; gap: 6px">
+          <template data-if="pvNotReal"><span>These views are samples, not a real login. To test a real account:</span><a href="#" onClick="{{ msLogin }}" style="font-weight: 700; color: #b4501f">Log in with a test account &rsaquo;</a></template>
+          <template data-if="pvReal"><span>Logged in as <b>{{ pvWho }}</b>.</span><a href="#" onClick="{{ msLogout }}" style="font-weight: 700; color: #b4501f">Log out &rsaquo;</a></template>
+        </div>
       </div></template>
     <template data-if="isGuest"><section style="background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
       <span style="font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase">Free to join</span>
@@ -702,6 +706,8 @@ class Component extends DCLogic {
     const PREVIEW = typeof location === 'undefined' || !/hawaiirewardtravel\.com$/.test(location.hostname) || /(?:^|[#&])preview=1/.test(location.hash);
     this._preview = PREVIEW;
     v.showPreview = PREVIEW;
+    v.pvReal = !!this.state.realMember; v.pvNotReal = !this.state.realMember;
+    v.pvWho = (this.state.me && (this.state.me.email || this.state.me.first)) || 'a real account';
     const viewer0 = this.state.viewer || (PREVIEW ? 'free' : 'guest');
     const viewer = (viewer0 === 'proplus' || viewer0 === 'procal') ? 'pro' : viewer0;
     const hasCal = viewer0 === 'procal' || viewer0 === 'proplus';
@@ -1268,7 +1274,7 @@ class Component extends DCLogic {
     const isProNow = vwNow === 'pro' || vwNow === 'procal' || vwNow === 'proplus';
     v.msJoin = (e) => { stop(e); modal('SIGNUP', { signup: { plans: [MS.free] } }).then((r) => { if (r) reload(); }); };
     v.msLogin = (e) => { stop(e); modal('LOGIN', { signup: { plans: [MS.free] } }).then((r) => { if (r) reload(); }); };
-    v.msLogout = (e) => { stop(e); const ms = msd(); if (!ms) return; ms.logout().then(() => { location.href = location.pathname + '#go=home'; reload(); }).catch(reload); };
+    v.msLogout = (e) => { stop(e); if (this._preview && !this.state.realMember) { try { history.replaceState(null, '', location.pathname + '#go=home'); } catch (x) {} this.setState({ viewer: 'guest', shown: null, pg: null, nav: null }); return; } const ms = msd(); if (!ms) return; ms.logout().then(() => { location.href = location.pathname + '#go=home'; reload(); }).catch(reload); };
     v.msProfile = (e) => { stop(e); modal('PROFILE'); };
     v.msReset = (e) => { stop(e); modal('FORGOT_PASSWORD'); };
     v.msBilling = (e) => { stop(e); const ms = msd(); if (!ms || !this.state.realMember) return;
