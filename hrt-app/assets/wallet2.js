@@ -152,7 +152,7 @@
   function hasFee(c) { return !!(c && c.fee > 0 && (c.feeBasis === "anniversary" || c.custom)); }
 
   /* ---------- state ---------- */
-  var S = { wallet: null, loading: false, err: "", ui: {}, msg: "", view: "list" };
+  var S = { wallet: null, loading: false, err: "", ui: {}, msg: "", view: "grid" };
   var root = null, page = "cards", first = "";
 
   function store() { return window.HRT_WALLET_STORE; }
@@ -601,7 +601,7 @@
       root = el;
       el.addEventListener("click", onClick);
       el.addEventListener("input", onInput);
-      try { S.view = localStorage.getItem("hrtW2view") === "grid" ? "grid" : "list"; } catch (e) {}
+      try { S.view = localStorage.getItem("hrtW2view") === "list" ? "list" : "grid"; } catch (e) {}
       page = pg; first = fn; S.ui = {}; S.msg = "";
       if (!S.wallet && !S.loading) load(); else paint();
       return;

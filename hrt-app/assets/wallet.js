@@ -2150,7 +2150,7 @@
       "</dl></details>";
   }
   function cpView() {
-    if (!state.cpView) { try { state.cpView = localStorage.getItem("hrt-wl-cpview") === "grid" ? "grid" : "list"; } catch (e) { state.cpView = "list"; } }
+    if (!state.cpView) { try { state.cpView = localStorage.getItem("hrt-wl-cpview") === "list" ? "list" : "grid"; } catch (e) { state.cpView = "grid"; } }
     return state.cpView;
   }
 
