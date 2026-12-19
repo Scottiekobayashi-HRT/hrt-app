@@ -21,7 +21,7 @@
    Secrecy rule (Nov 13): cards with status "next" (planned, not opened) are
    never shown.
 
-   Mount: v2 renders <div id="hrtW2" data-page="home|cards|points|alerts|credits"
+   Mount: v2 renders <div id="hrtW2" data-page="home|build|cards|points|alerts|credits"
    data-first="Name">. This file watches for it and draws into it.
 --------------------------------------------------------------------------- */
 (function () {
@@ -738,7 +738,125 @@
     ], points: [
       { program: "atmos", balance: 132000, asOf: iso(addDays(t, -6)) }, { program: "amex", balance: 84200, asOf: iso(addDays(t, -6)) },
       { program: "chase", balance: 61500, asOf: iso(addDays(t, -20)) }
-    ] };
+    ], ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000 } } };
+  }
+
+  /* ---------- Home: Build Points, all of it on one page (Dec 18) ----------
+     v2 Home renders <div id="hrtW2" data-page="build" data-tier="pro|free|guest"> when Build Points is open.
+     Tile 1, Which card should I get next?  Pro: Scottie's pick from wallet.ops.nextCard (Master Sheet): bonus,
+             value, when to apply, the application link once the date arrives. Free and guests: what a next card
+             is worth, and how to get Scottie's pick.
+     Tile 2, Why have Scottie recommend your cards? (free and guests only; Pro already knows. Pro can still
+             open the list from tile 1.)
+     Tile 3, Which card should I use? Each card in the wallet, and the purchases it earns the most on.
+             Sample cards when the wallet is empty. */
+  var GROUPS = [["dining", "Restaurants"], ["grocery", "Groceries"], ["flights", "Flights"], ["hotels", "Hotels"], ["car-rental", "Rental cars"],
+    ["travel", "Other travel"], ["gas", "Gas"], ["transit", "Transit"], ["streaming", "Streaming"], ["drugstores", "Drugstores"],
+    ["entertainment", "Entertainment"], ["online", "Online shopping"], ["business", "Business"], ["everyday", "Everything else"]];
+  var WHY = [["Velocity", "How long since your last application, and the spacing each bank wants between cards"],
+    ["Rules", "Each bank&#39;s own approval rules, like Chase 5/24, Bank of America 3/12 and 2/60, and Capital One&#39;s velocity rules"],
+    ["Eligibility", "Whether you&#39;re still eligible for that card&#39;s welcome bonus"],
+    ["Spend rate", "The card&#39;s minimum required spend versus your household&#39;s normal spending"],
+    ["Destinations", "Where you&#39;re traveling. Some points work better for some places than others."],
+    ["Points mix", "Which point currencies you hold now"],
+    ["Spouse", "Whether you&#39;re applying alongside a spouse or partner, and whose turn it is"],
+    ["Loans", "Mortgages, auto loans, HELOCs and other plans that a new card could affect"],
+    ["Big expenses", "Turning one-off purchases into huge welcome bonus points"]];
+  function whyList() {
+    return '<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px">' + WHY.map(function (x) {
+      return '<li style="display: flex; gap: 10px; font-size: 14.5px; color: #3a4452; line-height: 1.4"><span aria-hidden="true" style="flex: none; color: #d97040; font-weight: 800">&#10003;</span><span><b style="color: #1b2430">' + x[0] + ".</b> " + x[1] + "</span></li>";
+    }).join("") + "</ul>";
+  }
+  function bigNum(n, label, sub) {
+    return '<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 0 10px"><span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 40px; line-height: 1; color: #1b2430">' + n + "</span>" +
+      '<span style="font-size: 15px; font-weight: 700; color: #1b2430">' + label + '</span><span style="font-size: 14px; color: #4a5563">' + sub + "</span></div>";
+  }
+  function worth(p) { var r = function (x) { return "$" + fmtNum(Math.round(x / 100) * 100); }; return "Worth about " + r(p * 0.015) + " to " + r(p * 0.02) + " in flights and hotel stays."; }
+  function sms(body) { return "sms:8083545216" + (/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?") + "body=" + encodeURIComponent(body); }
+  function buildNext(t, tier) {
+    var h = '<section aria-label="Which card should I get next" style="' + H.tile + '">' + H.head("Which card should I get next?", "") + '<div style="' + H.grp + '; padding: 4px 16px 14px">';
+    var gold = ST.gold + "; text-align: center; align-self: stretch";
+    if (tier === "pro") {
+      var nc = S.wallet && S.wallet.ops && S.wallet.ops.nextCard;
+      if (nc && (nc.bonusPts || nc.date)) {
+        var p = nc.bonusPts || 0, d = nc.date ? parseOpened(nc.date) : null, days = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
+        h += '<span style="display: block; padding-top: 10px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">Scottie&#39;s pick for you</span>';
+        h += p ? bigNum(fmtNum(p), "welcome points expected", worth(p)) : "";
+        var when = days === null ? "Scottie will tell you" : days > 1 ? MON[d.m - 1] + " " + d.d + " (in " + days + " days)" : days === 1 ? "Tomorrow" : days === 0 ? "Today" : "Now. You&#39;re " + (-days >= 14 ? Math.round(-days / 7) + " weeks" : -days + (days === -1 ? " day" : " days")) + " past the date.";
+        h += '<div style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 0.5px solid rgba(60,60,67,0.18); font-size: 15px"><span style="color: #4a5563">When to apply</span><b style="text-align: right">' + when + "</b></div>";
+        if (days !== null && days <= 0 && nc.applyUrl) h += '<a href="' + esc(nc.applyUrl) + '" target="_blank" rel="noopener sponsored" style="' + gold + '">Here&#39;s your application link &rsaquo;</a>';
+        else h += '<span style="display: block; font-size: 14px; color: #4a5563; padding-bottom: 8px">No action needed yet. Scottie will text you the link and steps when it&#39;s time.</span>';
+        h += '<a href="' + sms("Hey Scottie, I'm ready for my next card. Send the link and instructions.") + '" style="' + gold + '; margin-top: 8px">Hey Scottie, I&#39;m ready. Send link &amp; steps</a>';
+      } else {
+        h += bigNum("&hellip;", "Scottie is picking your next card", "He looks at your wallet, your points and where you want to go, then texts you the card, the date to apply and the link.");
+        h += '<a href="' + sms("Hey Scottie, which card should I get next?") + '" style="' + gold + '">Text Scottie about my next card</a>';
+      }
+      h += '</div><button type="button" data-act="hWhy" aria-expanded="' + !!S.ui.why + '" style="font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: center">' + (S.ui.why ? "Hide what Scottie weighs" : "What Scottie weighs when he picks your card") + "</button>";
+      if (S.ui.why) h += '<div style="' + H.grp + '; padding: 14px 16px">' + whyList() + "</div>";
+      return h + "</section>";
+    }
+    h += bigNum("75,000", "welcome points, a typical next card", worth(75000));
+    if (tier === "guest") h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">The fastest way to build points is a welcome bonus. Join for free, add your cards, and see what you could earn next.</span><button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Join for free to get started</button>';
+    else h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">Pro members get Scottie&#39;s pick for their household: the card, the date to apply and the link, so no bonus is missed.</span>' +
+      '<button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Get Scottie&#39;s pick with Pro</button>' +
+      '<a href="' + sms("Hey Scottie, which card should I get next?") + '" style="display: block; text-align: center; margin-top: 10px; font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none">Or text Scottie a question &rsaquo;</a>';
+    return h + "</div></section>";
+  }
+  function buildWhy() {
+    return '<section aria-label="Why have Scottie recommend your cards" style="' + H.tile + '">' + H.head("Why have Scottie recommend your cards?", "") +
+      '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><span style="font-size: 14.5px; font-weight: 700; color: #1b2430">Scottie&#39;s picks are based on:</span>' + whyList() +
+      '<span style="font-size: 14.5px; color: #3a4452; border-top: 0.5px solid rgba(60,60,67,0.18); padding-top: 12px">Play your cards wrong and you can miss out on huge welcome bonuses. That&#39;s why you should let Scottie recommend your next card.</span></div></section>';
+  }
+  /* Best card per purchase type, from the earning list. Rates that need a bank travel site or app ("via") don't count here. */
+  /* Conservative value of one point, in cents, so a 7X hotel point doesn't "beat" a 4X bank point.
+     Chase cash-back points count as full Ultimate Rewards points when the member also holds a Sapphire or Ink Preferred. */
+  var CPP = { "Membership Rewards points": 1.5, "Ultimate Rewards points": 1.5, "Ultimate Rewards points (cash back)": 1, "Capital One miles": 1.5,
+    "Atmos Rewards points": 1.3, "% cash back": 1, "Rapid Rewards points": 1.3, "United MileagePlus miles": 1.2, "Marriott Bonvoy points": 0.7,
+    "SkyMiles": 1.1, "Hilton Honors points": 0.5, "Bilt Points": 1.5, "points": 1 };
+  function bestUse(entries) {
+    var E = catalog().earning || [], byCard = {};
+    var urPair = entries.some(function (e) { return /^chase-(sapphire|ink-business-preferred)/.test(e.cardId); });
+    var val = function (r) { var c = CPP[r.currency]; if (c == null) return 0; if (r.currency === "Ultimate Rewards points (cash back)" && urPair) c = 1.5; return r.rate * c; };
+    E.forEach(function (r) { if (!r.via && r.rate && CPP[r.currency] != null) (byCard[r.card] = byCard[r.card] || []).push(r); });
+    var cards = entries.map(function (e) { return { e: e, c: cardFor(e), wins: [] }; }).filter(function (x) { return x.c && x.c.id; });
+    var seen = {}; cards = cards.filter(function (x) { if (seen[x.c.id + "|" + (x.e.holder || "")]) return false; seen[x.c.id + "|" + (x.e.holder || "")] = 1; return true; });
+    var top = function (rs) { var b = null; rs.forEach(function (r) { if (!b || val(r) > val(b)) b = r; }); return b; };
+    GROUPS.forEach(function (g) {
+      var best = null, bestR = null, v = 0;
+      cards.forEach(function (x) {
+        var mine = byCard[x.c.id] || [];
+        var r = top(mine.filter(function (r) { return r.groups.indexOf(g[0]) > -1; })) || top(mine.filter(function (r) { return r.groups.indexOf("everyday") > -1; }));
+        var rv = r ? val(r) : 1;
+        if (rv > v + 0.001) { v = rv; best = x; bestR = r; }
+      });
+      if (best && bestR && (g[0] === "everyday" || bestR.rate > 1)) best.wins.push(g[1] + " " + (Math.round(bestR.rate * 10) / 10) + (bestR.currency === "% cash back" ? "%" : "X"));
+    });
+    return cards;
+  }
+  function buildUse(tier) {
+    var list = S.wallet ? active(S.wallet) : [], sample = !list.length;
+    if (sample) list = [{ id: "u1", cardId: "chase-sapphire-preferred" }, { id: "u2", cardId: "capone-venture-x" }, { id: "u3", cardId: "amex-gold" }, { id: "u4", cardId: "atmos-summit" }];
+    var cards = bestUse(list).sort(function (a, b) { return b.wins.length - a.wins.length; });
+    var h = '<section aria-label="Which card should I use" style="' + H.tile + '">' + H.head("Which card should I use?", "Best for");
+    h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">' + (sample ? "Sample wallet. Add your cards under My Stuff and this shows your own." : tier === "pro" ? "Your cards, and the purchases each one earns the most on." : "The cards in My Stuff, and the purchases each one earns the most on.") + "</span>";
+    h += '<div style="' + H.grp + '">' + cards.map(function (x, i) {
+      return '<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; padding: 11px 0; ' + (i === cards.length - 1 ? "" : H.sep) + '">' +
+        '<span style="display: flex; align-items: center; gap: 10px; min-width: 0">' + chip(x.c) + '<span style="font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere">' + (x.e.cardId ? nick(x.e) : "") + "</span></span>" +
+        '<span style="display: flex; flex-wrap: wrap; gap: 5px">' + (x.wins.length ? x.wins.map(function (w) {
+          return '<span style="font-size: 12.5px; font-weight: 700; color: #1b2430; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 3px 8px; white-space: nowrap">' + esc(w) + "</span>";
+        }).join("") : '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>') + "</span></div>";
+    }).join("") + "</div>";
+    h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Bonus rates that need the bank&#39;s travel site aren&#39;t shown here. Check the full tool for those, and for caps.</span>';
+    h += '<button type="button" data-act="go" data-pg="whichcard" style="' + H.btn + '">Open the full Which card tool <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>';
+    return h + "</section>";
+  }
+  function pageBuild() {
+    var t = today(), tier = root.getAttribute("data-tier") || "guest";
+    var h = '<div style="display: flex; flex-direction: column; gap: 16px">';
+    if (S.sample) h += '<span style="font-size: 13px; color: #6e6e73; padding: 0 6px">Sample for the preview. Members see their own cards' + (tier === "pro" ? " and Scottie&#39;s pick for them" : "") + ".</span>";
+    h += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
+      buildNext(t, tier) + (tier === "pro" ? "" : buildWhy()) + buildUse(tier) + "</div>";
+    return h + "</div>";
   }
 
   /* ---------- paint ---------- */
@@ -749,6 +867,7 @@
     if (S.err) h = '<section style="' + ST.secW + '"><b>' + esc(S.err) + "</b></section>";
     else if (!S.wallet) h = '<section style="' + ST.secW + '"><span style="' + ST.p + '">Loading your wallet...</span></section>';
     else if (page === "home") { root.innerHTML = pageHome(); return; }
+    else if (page === "build") { root.innerHTML = pageBuild(); return; }
     else h = page === "overview" ? pageOverview() : page === "points" ? pagePoints() : page === "alerts" ? pageAlerts() : page === "credits" ? pageCredits() : pageCards();
     root.innerHTML = '<div style="display: flex; flex-direction: column; gap: 16px">' + h + "</div>";
   }
@@ -789,6 +908,7 @@
     if (act !== "decide") S.msg = "";
     if (act !== "decide") S.msgAt = b.getAttribute("data-at") || S.msgAt;
     if (act === "hOpen") { S.ui = S.ui.open === id && !S.ui.edit && !S.ui.rm ? {} : { open: id }; S.msgAt = "cards"; paint(); return; }
+    if (act === "hWhy") { S.ui = { why: !S.ui.why }; paint(); return; }
     if (act === "hClosed") { S.ui = { closed: !S.ui.closed }; paint(); return; }
     if (act === "hBal") { S.ui = { bal: true }; S.msgAt = "points"; paint(); return; }
     if (act === "hProg") { S.ui = { prog: true }; S.msgAt = "points"; paint(); return; }
@@ -976,14 +1096,15 @@
       el.addEventListener("click", onClick);
       el.addEventListener("input", onInput);
       try { S.view = localStorage.getItem("hrtW2view") === "list" ? "list" : "grid"; } catch (e) {}
-      page = pg; first = fn; S.ui = {}; S.msg = "";
+      page = pg; first = fn; S.tier = el.getAttribute("data-tier") || ""; S.ui = {}; S.msg = "";
       if (!S.wallet && !S.loading) load(); else paint();
       return;
     }
-    if (pg !== page || fn !== first) { page = pg; first = fn; S.ui = {}; S.msg = ""; paint(); }
+    var tr = el.getAttribute("data-tier") || "";
+    if (pg !== page || fn !== first || tr !== S.tier) { page = pg; first = fn; S.tier = tr; S.ui = {}; S.msg = ""; paint(); }
   }
   function start() {
-    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample"] });
+    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample", "data-tier"] });
     check(); checkHome();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
