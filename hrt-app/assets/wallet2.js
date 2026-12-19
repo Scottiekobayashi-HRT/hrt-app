@@ -754,7 +754,7 @@
      Tile 3, Which card should I use? Each card in the wallet, and the purchases it earns the most on.
              Sample cards when the wallet is empty. */
   var GROUPS = [["dining", "Restaurants"], ["grocery", "Groceries"], ["flights", "Flights"], ["hotels", "Hotels"], ["car-rental", "Rental cars"],
-    ["travel", "Other travel"], ["gas", "Gas"], ["transit", "Transit"], ["streaming", "Streaming"], ["drugstores", "Drugstores"],
+    ["travel", "Other travel"], ["gas", "Gas"], ["transit", "Rideshare & local transit"], ["streaming", "Streaming"], ["drugstores", "Drugstores"],
     ["entertainment", "Entertainment"], ["online", "Online shopping"], ["business", "Business"], ["everyday", "Everything else"]];
   var WHY = [["Velocity", "How long since your last application, and the spacing each bank wants between cards"],
     ["Rules", "Each bank&#39;s own approval rules, like Chase 5/24, Bank of America 3/12 and 2/60, and Capital One&#39;s velocity rules"],
@@ -911,7 +911,8 @@
   }
   var DEFN = '<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4a5563; padding: 0 6px; line-height: 1.45">' +
     '<span><b style="color: #1b2430">What &ldquo;3X&rdquo; means:</b> &ldquo;Gas 3X&rdquo; means every $1 you spend at a gas station earns 3 points.</span>' +
-    '<span><b style="color: #1b2430">How we pick:</b> compared by what the points are worth, not just the multiplier, so a 7X hotel point doesn&#39;t beat a 4X bank point. Bonus rates that need the bank&#39;s travel site, and short-term promos, aren&#39;t counted. Rotating categories need you to activate them each quarter.</span>' +
+    '<span><b style="color: #1b2430">How we pick:</b> it&#39;s based on what the points are actually worth, not just the multiplier. So a 7X hotel point multiplier won&#39;t beat a 4X bank point. Bonus rates that need the bank&#39;s travel site, and short-term promos, aren&#39;t counted.</span>' +
+    '<span>Rotating categories need you to activate them each quarter.</span>' +
     '<span><b style="color: #1b2430">Booking travel:</b> the card that protects your trip comes first (trip delay, cancellation, lost bags, primary rental car coverage), even when another card earns more. Sapphire leads. Atmos Summit is close, but its trip cancellation coverage is only $2,500.</span></div>';
   function buildUse(tier, t) {
     var list = S.wallet ? active(S.wallet) : [], sample = !list.length;
@@ -926,15 +927,15 @@
       '<span aria-hidden="true" style="display: block; position: relative; width: 64px; height: 41px; border-radius: 6px; background: linear-gradient(135deg, #2c3a4b, #1b2430); box-shadow: 0 1px 4px rgba(0,0,0,0.25)"><span style="position: absolute; left: 9px; top: 14px; width: 12px; height: 9px; border-radius: 2px; background: rgba(255,230,160,0.9)"></span></span>'; };
     var h = '<section aria-label="Card strengths" style="' + H.tile + '">' + H.head("Card Strengths", "") + useHead(sample, tier);
     h += '<div style="' + H.grp + '">' + colHead("Card", "Best used for", C1) + cards.map(function (x, i) {
-      var r = (x.pr >= 2 ? pill("Travel protection", "pr") : "") + x.wins.map(function (w) { return pill(esc(w)); }).join("") + x.rot.map(rotPill).join("") + (x.fx ? pill("0% foreign fee", "fx") : "");
+      var r = (x.pr >= 2 ? pill("Travel protection", "fx") : "") + x.wins.map(function (w) { return pill(esc(w)); }).join("") + x.rot.map(rotPill).join("") + (x.fx ? pill("0% foreign fee", "fx") : "");
       return row('<span style="display: flex; flex-direction: column; gap: 6px">' + big(x.c) + '<span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + "</span></span>",
         r || '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>', i === cards.length - 1, C1);
     }).join("") + "</div>" + DEFN + "</section>";
     /* Chart 2: Spend Categories (purchase first) */
     var C2 = "minmax(0, 0.8fr) minmax(0, 1.2fr)";
     var lab = function (tx, sub) { return '<span style="display: block; font-size: 15px; font-weight: 600; color: #1b2430; line-height: 1.25">' + tx + "</span>" + (sub ? '<span style="display: block; font-size: 12.5px; color: #4a5563; margin-top: 2px">' + sub + "</span>" : ""); };
-    var line = function (x, pills) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + '</span><span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end">' + pills + "</span></span>"; };
-    var use = function (u) { return u.map(function (o) { return line(o.x, pill(esc(o.tag)) + (o.pr >= 2 ? pill("Protected", "pr") : "")); }).join(""); };
+    var line = function (x, pills) { return '<span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + '</span><span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto">' + pills + "</span></span>"; };
+    var use = function (u) { return u.map(function (o) { return line(o.x, pill(esc(o.tag)) + (o.pr >= 2 ? pill("Travel protection") : "")); }).join(""); };
     var lines = [];
     B.rows.forEach(function (r) { if (r.label !== "Everything else") lines.push([lab(r.label), use(r.use)]); });
     lines.push([lab("Foreign transaction fee"), B.fx.length ? B.fx.map(function (x) { return line(x, pill("0%", "fx")); }).join("") :
@@ -945,7 +946,7 @@
     if (ev) lines.push([lab("Everything else"), use(ev.use)]);
     var h2 = '<section aria-label="Spend categories" style="' + H.tile + '">' + H.head("Spend Categories", "") + useHead(sample, tier);
     h2 += '<div style="' + H.grp + '">' + colHead("", "Best card to use", C2) + lines.map(function (l, i) { return row(l[0], l[1], i === lines.length - 1, C2); }).join("") + "</div>";
-    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Two cards in a row means either works. For travel, the first card protects your trip best.</span></section>';
+    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">Two cards in a row means either works. For travel, the first card has the better travel protection (trip delay, cancellation, lost bags, rental car coverage). Rotating categories need you to activate them each quarter.</span></section>';
     return h + h2;
   }
   function pageBuild() {
