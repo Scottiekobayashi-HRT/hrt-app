@@ -614,7 +614,7 @@
       if (!!a.f !== !!b.f) return a.f ? -1 : 1;
       return a.f && b.f ? a.f.days - b.f.days : 0;
     });
-    if (!rows.length) { el.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 16px; color: #111111"><span>No cards yet. Tap to add your cards.</span><span style="color: #c4c4c7; font-size: 22px; font-weight: 600">&rsaquo;</span></div>'; return; }
+    if (!rows.length) { el.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 16px; color: #111111"><span>No cards yet. Tap to add your cards.</span><span style="color: #c4c4c7; font-size: 22px; font-weight: 600">&rsaquo;</span></div>'; paintHomeMore(t, SEP); return; }
     el.innerHTML = rows.map(function (x, i) {
       var c = x.c, hot = x.f && x.f.days <= 60;
       var pic = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="flex: none; width: 40px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: #f6f4f1">' :
@@ -625,6 +625,48 @@
         '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" +
         '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span></div>';
     }).join("");
+    paintHomeMore(t, SEP);
+  }
+  /* Home: My points & miles (balances) and My credits & perks (the next 5 to use). Same data as the full pages. */
+  function paintHomeMore(t, SEP) {
+    var CH = '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span>';
+    var row = function (left, label, sub, right, rightStyle, last) {
+      return '<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; ' + (last ? "" : SEP) + '">' + left +
+        '<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500; color: #111111">' + label + "</span>" +
+        (sub ? '<span style="display: block; font-size: 13px; color: #8e8e93">' + sub + "</span>" : "") + "</span>" +
+        '<span style="flex: none; font-size: 13.5px; ' + rightStyle + '">' + right + "</span>" + CH + "</div>";
+    };
+    var pe = document.getElementById("hrtW2HomePts");
+    if (pe) {
+      var pts = S.wallet.points || [], byProg = {};
+      pts.forEach(function (p) { byProg[p.program === "other" ? p.id : p.program] = p; });
+      var items = PROGRAMS.filter(function (p) { return ALWAYS.indexOf(p.id) > -1 || byProg[p.id]; })
+        .map(function (p) { return { label: p.label, b: byProg[p.id] }; })
+        .concat(pts.filter(function (p) { return p.program === "other"; }).map(function (p) { return { label: p.name || "Other program", b: p }; }));
+      items.sort(function (a, b) { var x = a.b && a.b.balance != null ? a.b.balance : -1, y = b.b && b.b.balance != null ? b.b.balance : -1; return y - x; });
+      var dot = '<span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #2d4a6e, #1b2430)"></span>';
+      pe.innerHTML = items.length ? items.map(function (x, i) {
+        var has = x.b && x.b.balance != null;
+        return row(dot, esc(x.label), "", has ? fmtNum(x.b.balance) : "Add", has ? "color: #111111; font-weight: 600" : "color: #c2410c; font-weight: 700", i === items.length - 1);
+      }).join("") : '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No balances yet. Tap to add them.</div>';
+    }
+    var ce = document.getElementById("hrtW2HomeCr");
+    if (ce) {
+      var byCard = {}, timed = [];
+      (catalog().benefits || []).forEach(function (b) { (byCard[b.card] = byCard[b.card] || []).push(b); });
+      active(S.wallet).forEach(function (e) {
+        var c = byId()[e.cardId]; if (!c) return;
+        (byCard[e.cardId] || []).forEach(function (b) { var p = periodEnd(b, e.opened, t); if (p && b.unit === "usd" && b.amount > 0) timed.push({ e: e, c: c, b: b, p: p }); });
+      });
+      timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || a.c.name.localeCompare(b.c.name); });
+      var top = timed.slice(0, 5);
+      ce.innerHTML = top.length ? top.map(function (x, i) {
+        var nx = addDays(x.p.end, 1), soon = dayNum(x.p.end.y, x.p.end.m, x.p.end.d) - dayNum(t.y, t.m, t.d) <= 14;
+        var who = x.e.holder && first && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "";
+        return row("", esc(perkLabel(x.b)), esc(shortName(x.c.name)) + who, x.p.activate ? "Activate by " + MON[x.p.end.m - 1] + " " + x.p.end.d : "Resets " + MON[nx.m - 1] + " " + nx.d,
+          soon ? "color: #c2410c; font-weight: 700" : "color: #8e8e93", i === top.length - 1);
+      }).join("") : '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No credits to track yet. They show up once your cards are added.</div>';
+    }
   }
   function checkHome() {
     var el = document.getElementById("hrtW2Home");
