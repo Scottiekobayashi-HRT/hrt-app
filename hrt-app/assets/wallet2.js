@@ -505,6 +505,8 @@
      A "Heads up" strip at the top lists any annual fee posting in the next 30 days. */
   var H = {
     tile: "display: flex; flex-direction: column; gap: 10px; background: #f3f6fa; border: 1.5px solid #e8915a; border-radius: 22px; padding: 14px 12px 12px; min-width: 0",
+    /* Dec 18: the next-card subject gets its own look (warm cream, navy border) so it reads apart from the spending charts */
+    tileNext: "display: flex; flex-direction: column; gap: 10px; background: #fdf3e4; border: 1.5px solid #1b2430; border-radius: 22px; padding: 14px 12px 12px; min-width: 0",
     grp: "background: #ffffff; border-radius: 18px; padding: 2px 14px; box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.08)",
     sep: "border-bottom: 0.5px solid rgba(60,60,67,0.18); ",
     btn: "font: inherit; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 14px; border: 0; border-radius: 14px; background: #ffffff; color: #c2410c; font-size: 15.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.07)",
@@ -775,7 +777,7 @@
   function worth(p) { var r = function (x) { return "$" + fmtNum(Math.round(x / 100) * 100); }; return "Worth about " + r(p * 0.015) + " to " + r(p * 0.02) + " in flights and hotel stays."; }
   function sms(body) { return "sms:8083545216" + (/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?") + "body=" + encodeURIComponent(body); }
   function buildNext(t, tier) {
-    var h = '<section aria-label="Which card should I get next" style="' + H.tile + '">' + H.head("Which card should I get next?", "") + '<div style="' + H.grp + '; padding: 4px 16px 14px">';
+    var h = '<section aria-label="Which card should I get next" style="' + H.tileNext + '">' + H.head("Which card should I get next?", "") + '<div style="' + H.grp + '; padding: 4px 16px 14px">';
     var gold = ST.gold + "; text-align: center; align-self: stretch";
     if (tier === "pro") {
       var nc = S.wallet && S.wallet.ops && S.wallet.ops.nextCard;
@@ -814,7 +816,7 @@
     return h + "</div></section>";
   }
   function buildWhy() {
-    return '<section aria-label="Why have Scottie recommend your cards" style="' + H.tile + '">' + H.head("Why have Scottie recommend your cards?", "") +
+    return '<section aria-label="Why have Scottie recommend your cards" style="' + H.tileNext + '">' + H.head("Why have Scottie recommend your cards?", "") +
       '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><span style="font-size: 14.5px; font-weight: 700; color: #1b2430">Scottie&#39;s picks are based on:</span>' + whyList() +
       '<span style="font-size: 14.5px; color: #3a4452; border-top: 0.5px solid rgba(60,60,67,0.18); padding-top: 12px">That&#39;s why you should let Scottie recommend your next card. Play your cards wrong and you can miss out on huge welcome bonuses.</span></div></section>';
   }
