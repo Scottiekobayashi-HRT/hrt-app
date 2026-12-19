@@ -1058,10 +1058,13 @@
       lvl(1, "Simple", "Book with points on the airline&#39;s website", "Like Atmos points on alaskaair.com for Hawaiian and Alaska flights. Or book through your bank&#39;s travel site. No transfers, no thinking.") +
       lvl(2, "Intermediate", "Move bank points to an airline partner", "Chase, Amex, Capital One and other bank points move to airlines like United, Southwest, ANA and Virgin Atlantic, usually one to one. Some partners use a different rate, like Capital One to JAL at 4 to 3. Find your award seat first: moved points can&#39;t come back." +
         '<button type="button" data-act="go" data-pg="transfers" style="display: block; font: inherit; background: transparent; border: 0; padding: 0; margin-top: 6px; text-align: left; color: #c2410c; font-size: 14px; font-weight: 700; cursor: pointer">See my airline partners &rsaquo;</button>') +
-      lvl(3, "Advanced", "Let Scottie&#39;s two Pro tools do the work", "Pro members can add either one:" +
-        tool("3A", "Scottie&#39;s Atmos Points Calendar", "Every open Hawaiian and Alaska award seat from Honolulu, by date.") +
-        tool("3B", "Wayfinder", "Scottie finds your exact award flights and walks you through booking them.") +
-        '<span style="display: block; margin-top: 6px; color: #4a5563">Both are explained in the next column.</span>', true) +
+      lvl(3, "Advanced", "Fly one airline using another airline&#39;s points", "The best deals often hide here. You move your bank points to an airline partner, then book a flight on a different airline from that partner&#39;s website. Like moving Chase points to Virgin Atlantic to book a Delta flight." +
+        '<span style="display: block; margin-top: 8px">It works, but it&#39;s a lot of work: which airlines fly your route, which programs can book them, how many points each one charges, and catching the open seats when they appear. Open seats are everything.</span>' +
+        '<span style="display: block; margin-top: 8px; color: #1b2430; font-weight: 600">You can do all of it yourself. Two Pro tools make it a whole lot easier:</span>' +
+        tool("&#10003;", "Scottie&#39;s Atmos Points Calendar", "Flying Hawaiian or Alaska with Atmos points? See every open award seat from Honolulu by date, and the days that cost the fewest points. No more checking day by day.") +
+        tool("&#10003;", "Wayfinder", "Flying any other airline? Scottie finds your exact flights, which points to use and how to book them. It often saves 10 to 20 hours of research.") +
+        '<span style="display: block; margin-top: 8px">Paying 20,000 points too many on one ticket is like leaving $200 to $400 on the table. Points you don&#39;t overspend go toward your next trip.</span>' +
+        '<span style="display: block; margin-top: 6px; color: #4a5563">Both tools are in the next column.</span>', true) +
       "</div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 14.5px; color: #1b2430">What are my points worth?</b>' +
       '<span style="font-size: 14px; color: #3a4452; line-height: 1.45">Some people aim to get 1 cent out of each point. Others aim for 1.5 cents. And some aren&#39;t satisfied unless they get at least 2 cents a point.</span>' +
