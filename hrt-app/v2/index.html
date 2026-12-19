@@ -1078,7 +1078,7 @@ class Component extends DCLogic {
     v.pg_w2 = false; v.w2Page = ''; v.w2First = (this.state.me && this.state.me.first) || '';
     /* Dec 17: real members get the real v2 wallet (assets/wallet2.js) on the My Wallet & Points overview too */
     v.w2Ov = !!(this.state.realMember && this.state.w2 && this.state.nav === 'cards' && !this.state.pg); v.w2OvNo = !v.w2Ov;
-    const loadW2 = () => { if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w2', '/assets/wallet2.js?v=9'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); } };
+    const loadW2 = () => { if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w2', '/assets/wallet2.js?v=10'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); } };
     if (v.w2Ov || v.hb_o_cards) loadW2();
     if (this.state.realMember) {
       const WPG = { wallet: 1, points: 1, alerts: 1, credits: 1 };

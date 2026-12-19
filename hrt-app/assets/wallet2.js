@@ -531,6 +531,7 @@
   function cardPanel(e, t) {
     var c = cardFor(e), f = feeOf(e, t), rec = REC[e.status], bank = c.issuer || "the bank", ph = bankPhone(c);
     var p = '<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 0 14px">';
+    p += '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px; color: #1b2430; line-height: 1.25">' + esc(c.name) + "</b>";
     p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
     if (hasFee(c) && f) {
       var soon = f.days <= 30;
@@ -579,7 +580,7 @@
     h += list.map(function (x, i) {
       var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
       return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
-        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + nick(e) + "</span>" +
+        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere">' + nick(e) + "</span>" +
         '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" + H.chev(open) + "</button>" +
         (open ? cardPanel(e, t) : "") + "</div>";
     }).join("");
@@ -675,15 +676,15 @@
   }
   function homeCredits(t, all) {
     var top = all.timed.filter(function (x) { return x.b.unit === "usd" && x.b.amount > 0 && !x.p.bonus; }).slice(0, 5);
-    var h = '<section aria-label="My Credits and Perks" style="' + H.tile + '">' + H.head("My Credits &amp; Perks", "Use by");
+    var h = '<section id="hrtW2Cred" aria-label="My Credits and Perks" style="' + H.tile + '; scroll-margin-top: 80px">' + H.head("My Credits &amp; Perks", "Use by");
     h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">The next credits to use before they reset.</span><div style="' + H.grp + '">';
     h += top.length ? top.map(function (x, i) { return credRow(x, t, i === top.length - 1, false); }).join("") : '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No credits to track yet. They show up once your cards are added.</div>';
     h += "</div>";
-    if (all.timed.length || all.perks.length) h += '<button type="button" data-act="hAll" style="' + H.btn + '">See all my credits and perks <span style="font-size: 18px; line-height: 1">&darr;</span></button>';
+    if (all.timed.length || all.perks.length) h += '<button type="button" data-act="hAll" aria-expanded="' + !!S.allOpen + '" aria-controls="hrtW2All" style="' + H.btn + '">' + (S.allOpen ? "Hide all my credits and perks" : "See all my credits and perks") + ' <span style="font-size: 18px; line-height: 1">' + (S.allOpen ? "&uarr;" : "&darr;") + "</span></button>";
     return h + "</section>";
   }
   function homeAll(t, all) {
-    if (!all.timed.length && !all.perks.length) return "";
+    if (!S.allOpen || (!all.timed.length && !all.perks.length)) return "";
     var h = '<section id="hrtW2All" aria-label="All my credits and perks" style="' + H.tile + '; scroll-margin-top: 80px">' + H.head("All My Credits &amp; Perks", "") +
       '<span style="font-size: 14px; color: #4a5563; padding: 0 6px">Every credit your cards give you, in the order to use them. Then each card&#39;s other perks.</span>';
     var months = [], byM = {};
@@ -702,6 +703,7 @@
           '<ul style="margin: 0; padding-left: 18px; font-size: 14px; color: #3a4452; line-height: 1.45">' + x.list.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>";
       }).join("") + "</div>";
     }
+    h += '<button type="button" data-act="hAll" data-from="bottom" aria-expanded="true" aria-controls="hrtW2All" style="' + H.btn + '; max-width: 420px; align-self: center">Hide all my credits and perks <span style="font-size: 18px; line-height: 1">&uarr;</span></button>';
     return h + "</section>";
   }
   function pageHome() {
@@ -790,7 +792,12 @@
     if (act === "hClosed") { S.ui = { closed: !S.ui.closed }; paint(); return; }
     if (act === "hBal") { S.ui = { bal: true }; S.msgAt = "points"; paint(); return; }
     if (act === "hProg") { S.ui = { prog: true }; S.msgAt = "points"; paint(); return; }
-    if (act === "hAll") { var all = document.getElementById("hrtW2All"); if (all) all.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (act === "hAll") {
+      S.allOpen = !S.allOpen; var from = b.getAttribute("data-from"); paint();
+      var tgt = document.getElementById(S.allOpen ? "hrtW2All" : "hrtW2Cred");
+      if (tgt && (S.allOpen || from === "bottom")) tgt.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     if (act === "add") { S.ui = { add: true }; S.msgAt = "cards"; paint(); return; }
     if (act === "close") { S.ui = page === "home" && S.ui.open && (S.ui.edit || S.ui.rm) ? { open: S.ui.open } : {}; paint(); return; }
     if (act === "view") { S.view = b.getAttribute("data-v"); try { localStorage.setItem("hrtW2view", S.view); } catch (e) {} paint(); return; }
