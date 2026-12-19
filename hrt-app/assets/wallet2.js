@@ -228,13 +228,13 @@
   function pageCards() {
     var w = S.wallet, list = active(w), t = today();
     var h = '<section style="' + ST.sec + '">' + banner("banner-london.jpg", "50%", "My", "Cards", "Add, edit, or remove your cards. Scottie sees every change, so your alerts stay right.");
-    h += '<button type="button" data-act="add" style="' + ST.gold + '">Add a card</button>';
+    var tog = '<div role="group" aria-label="Show cards as" style="flex: none; display: flex; gap: 4px; background: #ffffff; border: 1px solid #e4e0da; border-radius: 99px; padding: 3px">' +
+      ["grid", "list"].map(function (v) { return '<button type="button" data-act="view" data-v="' + v + '" style="font: inherit; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 0; cursor: pointer; ' + (S.view === v ? "background: #1b2430; color: #ffffff" : "background: transparent; color: #1b2430") + '">' + (v === "grid" ? "Grid" : "List") + "</button>"; }).join("") + "</div>";
+    h += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap"><button type="button" data-act="add" style="' + ST.gold + '">Add a card</button>' + tog + '</div>';
     if (S.ui.add) h += cardForm("add", null);
     var sel = S.ui.edit || S.ui.rm ? (w.cards || []).filter(function (e) { return e.id === (S.ui.edit || S.ui.rm); })[0] : null;
     if (sel && S.ui.edit) h += cardForm("edit", sel);
     if (sel && S.ui.rm) h += rmBox(sel);
-    h += '<div role="group" aria-label="Show cards as" style="align-self: flex-end; display: flex; gap: 4px; background: #ffffff; border: 1px solid #e4e0da; border-radius: 99px; padding: 3px">' +
-      ["grid", "list"].map(function (v) { return '<button type="button" data-act="view" data-v="' + v + '" style="font: inherit; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 0; cursor: pointer; ' + (S.view === v ? "background: #1b2430; color: #ffffff" : "background: transparent; color: #1b2430") + '">' + (v === "grid" ? "Grid" : "List") + "</button>"; }).join("") + "</div>";
     if (!list.length) {
       h += '<div style="' + ST.row + '"><span>No cards yet. Add the cards you have now. It takes about 2 minutes.</span></div>';
     } else if (S.view === "grid") {
