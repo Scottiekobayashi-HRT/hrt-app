@@ -802,8 +802,8 @@
           (open ? '<div style="padding: 0 0 14px">' + body + "</div>" : "") + "</div>";
       };
       var waitBody = '<div style="display: flex; flex-direction: column; gap: 10px">' + (S.waitWhy ? '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">' + esc(S.waitWhy) + "</span>" :
-          '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">Scottie is spacing your applications so the bank says yes and you stay eligible for the full welcome bonus. Text him and he&#39;ll tell you exactly what he&#39;s waiting on.</span>') +
-        '<a href="' + sms("Hey Scottie, what are we waiting for on my next card?") + '" style="font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none">Ask Scottie about it &rsaquo;</a></div>';
+          '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">Scottie is spacing your applications so the bank says yes and you stay eligible for the full welcome bonus.</span>') +
+        '</div>';
       h += '</div><div style="' + H.grp + '">' + (nc && S.waiting ? disc("hWait", S.ui.wait, "What are we waiting for?", waitBody, false) : "") +
         disc("hWhy", S.ui.why, "What Scottie weighs when he recommends your card", whyList(), true) + "</div>";
       return h + "</section>";
@@ -958,11 +958,14 @@
     return h + "</div>";
   }
 
-  /* ---------- Home: Redeem Points, all of it on one page (Dec 18) ----------
+  /* ---------- Home: Redeem Points, all of it on one page (Dec 18, second pass) ----------
      v2 Home renders <div id="hrtW2" data-page="redeem" data-tier data-cal data-wf> when Redeem Points is open.
-     Tile 1, Quick Start Guide: three levels (simple, medium, advanced = Wayfinder) and what points are worth.
-     Tile 2, Atmos Deals & Open Seats: Scottie's Atmos Points Calendar.
-     Tile 3, Deals & Transfer Bonuses: deal pages, and the live transfer bonuses (hrt-bonuses feed). */
+     Column 1, Quick Start Guide: Simple, Intermediate, Advanced (the two Pro tools), and what points are worth.
+     Column 2, Atmos Deals & Open Seats (a calendar month shown right there, Atmos deals drop-down, "Choose to Earn"),
+               and below it Find My Award Flights (Wayfinder).
+     Column 3, Deals & Transfer Bonuses: Japan / U.S. Mainland / Global drop down to deal tiles; Live Transfer
+               Bonuses (Chase, Capital One, Amex first) drop down to step-by-step transfer instructions.
+     No "text Scottie" links here (Dec 18, Scottie: keep redeeming self-serve). */
   var TB_URL = "https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json", TB_BACKUP = "https://cdn.jsdelivr.net/gh/Scottiekobayashi-HRT/hrt-bonuses@main/bonuses.json";
   function loadTB() {
     if (S.tb || S.tbLoading) return;
@@ -972,7 +975,18 @@
       .then(function (d) { S.tb = (d && d.bonuses) || []; }, function () { S.tb = "err"; })
       .then(function () { S.tbLoading = false; if (page === "redeem") paint(); });
   }
+  var MAJOR = { chase: 1, "capital-one": 2, amex: 3 };
   var BANKP = { chase: "chase", amex: "amex", "capital-one": "capone", bilt: "bilt", citi: "citi" };
+  var PROGRAM_SFX = /\s+(Asia Miles|Flying Club|Privilege Club|Maharaja Club|Mileage Bank|Mileage Club|MileagePlus|Miles&Smiles|ConnectMiles|SkyMiles|Aeroplan|AAdvantage|Avios|TrueBlue|Rewards|Loyalty Program|Loyalty|Program|Miles|Club|Plus)$/i;
+  function partnerName(p) {
+    p = String(p || "").trim();
+    if (/^Air France-KLM/i.test(p)) return "Air France-KLM Flying Blue";
+    if (/^Hilton/i.test(p)) return "Hilton";
+    if (/^Marriott/i.test(p)) return "Marriott Bonvoy";
+    var q = p, prev;
+    do { prev = q; q = q.replace(PROGRAM_SFX, "").trim(); } while (q !== prev && q);
+    return q || p;
+  }
   function heldBanks() {
     var out = {};
     if (S.wallet) active(S.wallet).forEach(function (e) {
@@ -984,69 +998,137 @@
     });
     return out;
   }
-  function navRow(label, sub, act, extra, last) {
-    return '<button type="button" data-act="' + act + '" ' + extra + ' style="' + H.row + (last ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 600; color: #1b2430">' + label + "</span>" +
+  /* A drop-down row: label, small line under it, down arrow that flips. */
+  function ddRow(key, label, sub, right, body, last) {
+    var open = !!(S.dd && S.dd[key]);
+    return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="dd" data-k="' + esc(key) + '" aria-expanded="' + open + '" style="' + H.row + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 600; color: #1b2430; line-height: 1.3">' + label + "</span>" +
+      (sub ? '<span style="display: block; font-size: 13px; color: #6e6e73">' + sub + "</span>" : "") + "</span>" + (right || "") +
+      '<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #fdf1e6; transition: transform 0.2s; transform: rotate(' + (open ? 180 : 0) + 'deg)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></button>' +
+      (open ? '<div style="padding: 0 0 12px">' + body + "</div>" : "") + "</div>";
+  }
+  function linkRow(label, sub, h, last) {
+    return '<button type="button" data-act="nav" data-h="' + h + '" style="' + H.row + (last ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 600; color: #1b2430">' + label + "</span>" +
       (sub ? '<span style="display: block; font-size: 13px; color: #6e6e73">' + sub + "</span>" : "") + "</span>" + H.chev(false) + "</button>";
   }
-  function redeemStart(tier, hasWf) {
-    var lvl = function (n, name, title, body, extra) {
-      return '<div style="display: flex; gap: 12px; padding: 12px 0; ' + (n === 3 ? "" : H.sep) + '"><span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: ' + (n === 3 ? "#1b2430" : "#fdf1e6") + "; color: " + (n === 3 ? "#f5c75a" : "#c2410c") + '; display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 14px">' + n + "</span>" +
-        '<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + name + '</span><b style="font-size: 15.5px; color: #1b2430; line-height: 1.3">' + title + '</b><span style="font-size: 14px; color: #3a4452; line-height: 1.45">' + body + "</span>" + (extra || "") + "</span></div>";
+  /* Sample deals, the same ones on the Deals page, until the live deal feed is built. */
+  var DEALS = {
+    atmos: [["anchorage.jpg", "Anchorage", "HNL to ANC", "15,000 pts", "One way, economy, nonstop", "15 dates open"],
+      ["osaka.jpg", "Osaka", "HNL to KIX", "30,000 pts", "One way, economy, nonstop", "15 dates open"],
+      ["seattle.jpg", "West Coast in business", "HNL to the Mainland", "Business class", "One way, nonstop", "See which days have open business seats"]],
+    japan: [["tokyo.jpg", "Tokyo-Haneda", "HNL to HND", "30,000 pts", "One way, economy, nonstop", "22 dates open"],
+      ["osaka.jpg", "Osaka", "HNL to KIX", "30,000 pts", "One way, economy, nonstop", "22 dates open"],
+      ["tokyo-blur.jpg", "Tokyo-Haneda in business", "HNL to HND", "60,000 pts", "One way, business, nonstop", "9 dates open"]],
+    mainland: [["vegas.jpg", "Las Vegas", "HNL to LAS", "17,500 pts", "One way, economy, nonstop", "23 dates open"],
+      ["seattle.jpg", "Seattle", "HNL to SEA", "15,000 pts", "One way, economy, 1-stop", "7 dates open"],
+      ["nyc.jpg", "New York-JFK", "HNL to JFK", "25,000 pts", "One way, economy, 1-stop", "26 dates open"]],
+    global: [["manila-blur.jpg", "Manila in business", "HNL to MNL", "70,000 pts", "One way, business, nonstop", "4 dates open"]]
+  };
+  function dealTiles(k) {
+    return '<div style="display: flex; flex-direction: column; gap: 8px">' + DEALS[k].map(function (d) {
+      return '<div style="display: flex; gap: 12px; align-items: center; background: #f6f8fb; border: 1px solid #e3e9f0; border-radius: 14px; padding: 8px"><img src="./img/' + d[0] + '" alt="" loading="lazy" style="flex: none; width: 68px; height: 68px; object-fit: cover; border-radius: 10px; background: #dfe6ee">' +
+        '<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><b style="font-size: 14.5px; color: #1b2430">' + d[1] + '</b><span style="font-size: 12.5px; color: #6e6e73">' + d[2] + " &middot; " + d[4] + "</span>" +
+        '<span style="display: flex; align-items: center; gap: 8px; margin-top: 3px">' + pill(d[3]) + '<span style="font-size: 12.5px; color: #4a5563">' + d[5] + "</span></span>" +
+        '<button type="button" data-act="go" data-pg="calendar" style="font: inherit; background: transparent; border: 0; padding: 0; margin-top: 3px; text-align: left; color: #c2410c; font-size: 13.5px; font-weight: 700; cursor: pointer">See open dates &rsaquo;</button></span></div>';
+    }).join("") + '<span style="font-size: 12px; color: #8e8e93">Sample deals for now. Live deals are coming.</span></div>';
+  }
+  /* A sample month of the Atmos Points Calendar, so everyone can see what it shows. */
+  function calSample(t) {
+    var m = t.m % 12 + 1, y = t.m === 12 ? t.y + 1 : t.y, first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = daysIn(y, m);
+    var P = [28, 25, 33, 0, 42, 30, 33, 25, 0, 0, 42, 35, 28, 45, 0, 30, 25, 33, 0, 35, 42, 28, 0, 30, 33, 45, 25, 0, 35, 28, 30];
+    var cells = "";
+    for (var i = 0; i < first; i++) cells += "<span></span>";
+    for (var d = 1; d <= n; d++) {
+      var p = P[(d - 1) % P.length], low = p === 25;
+      cells += p ? '<span style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: 7px; background: ' + (low ? "#e3f4e8" : "#ffffff") + "; border: 1px solid " + (low ? "#9fd3ae" : "#e3e9f0") + '"><b style="font-size: 11.5px; color: #1b2430">' + d + '</b><span style="font-size: 10.5px; font-weight: 700; color: ' + (low ? "#1f7a3a" : "#4a5563") + '">' + p + "k</span></span>" :
+        '<span style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; color: #b0b7c0"><b style="font-size: 11.5px; font-weight: 500">' + d + '</b><span style="font-size: 10.5px">&nbsp;</span></span>';
+    }
+    return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 14px; padding: 10px"><div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px"><b style="font-size: 14px; color: #1b2430">' + MONTHS[m - 1] + " &middot; HNL to Tokyo-HND</b>" +
+      '<span style="font-size: 12px; color: #6e6e73">Economy, one way</span></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center">' +
+      ["S", "M", "T", "W", "T", "F", "S"].map(function (x) { return '<span style="font-size: 11px; font-weight: 700; color: #8e8e93">' + x + "</span>"; }).join("") + cells + "</div>" +
+      '<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: #4a5563"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #e3f4e8; border: 1px solid #9fd3ae; vertical-align: -1px"></span> Fewest points</span><span>Gray days: no open seats</span></div></div>';
+  }
+  function redeemStart(tier) {
+    var lvl = function (n, name, title, body, last) {
+      return '<div style="display: flex; gap: 12px; padding: 12px 0; ' + (last ? "" : H.sep) + '"><span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: ' + (n === 3 ? "#1b2430" : "#fdf1e6") + "; color: " + (n === 3 ? "#f5c75a" : "#c2410c") + '; display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 14px">' + n + "</span>" +
+        '<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + name + '</span><b style="font-size: 15.5px; color: #1b2430; line-height: 1.3">' + title + '</b><span style="font-size: 14px; color: #3a4452; line-height: 1.45">' + body + "</span></span></div>";
     };
-    var wfBtn = '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; margin-top: 6px; font-size: 15px; padding: 9px 16px">' + (hasWf ? "Find my flights" : tier === "pro" ? "Add Wayfinder to Pro" : "See how Wayfinder works") + "</button>";
+    var tool = function (k, name, txt) { return '<span style="display: flex; gap: 8px; margin-top: 4px"><b style="flex: none; color: #c2410c">' + k + '</b><span><b style="color: #1b2430">' + name + ".</b> " + txt + "</span></span>"; };
     var h = '<section aria-label="Quick start guide" style="' + H.tileNext + '">' + H.head("Quick Start Guide", "") +
       '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Three ways to turn points into trips, from easy to expert.</span><div style="' + H.grp + '">' +
-      lvl(1, "Simple", "Book with points on the airline&#39;s website", "Like Atmos points on alaskaair.com for Hawaiian and Alaska flights. Or use your bank&#39;s travel site, at about 1 cent a point. No transfers, no thinking.") +
-      lvl(2, "Medium", "Move bank points to an airline partner", "Chase, Amex, Capital One and Bilt points move to airlines like United, Southwest, ANA and Virgin Atlantic, often for 1.5 cents a point or more. Find an open award seat first. Moved points can&#39;t come back.",
-        '<button type="button" data-act="go" data-pg="transfers" style="font: inherit; background: transparent; border: 0; padding: 0; text-align: left; color: #c2410c; font-size: 14px; font-weight: 700; cursor: pointer">See who my points move to &rsaquo;</button>') +
-      lvl(3, "Advanced", "Let Scottie find your exact flights", "Wayfinder: you say where and when. Scottie finds the flights, ranks your options and walks you through booking, step by step. Often saves 10 to 20 hours of research.", wfBtn) +
+      lvl(1, "Simple", "Book with points on the airline&#39;s website", "Like Atmos points on alaskaair.com for Hawaiian and Alaska flights. Or book through your bank&#39;s travel site. No transfers, no thinking.") +
+      lvl(2, "Intermediate", "Move bank points to an airline partner", "Chase, Amex, Capital One and other bank points move to airlines like United, Southwest, ANA and Virgin Atlantic, usually one to one. Some partners use a different rate, like Capital One to JAL at 4 to 3. Find your award seat first: moved points can&#39;t come back." +
+        '<button type="button" data-act="go" data-pg="transfers" style="display: block; font: inherit; background: transparent; border: 0; padding: 0; margin-top: 6px; text-align: left; color: #c2410c; font-size: 14px; font-weight: 700; cursor: pointer">See my airline partners &rsaquo;</button>') +
+      lvl(3, "Advanced", "Let Scottie&#39;s two Pro tools do the work", "Pro members can add either one:" +
+        tool("3A", "Scottie&#39;s Atmos Points Calendar", "Every open Hawaiian and Alaska award seat from Honolulu, by date.") +
+        tool("3B", "Wayfinder", "Scottie finds your exact award flights and walks you through booking them.") +
+        '<span style="display: block; margin-top: 6px; color: #4a5563">Both are explained in the next column.</span>', true) +
       "</div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 14.5px; color: #1b2430">What are my points worth?</b>' +
-      '<span style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #4a5563">The easy way</span><b>1 cent each</b></span>' +
-      '<span style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #4a5563">A solid target</span><b>1.5 cents</b></span>' +
-      '<span style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #4a5563">A great redemption</span><b>2 cents or more</b></span>' +
-      '<span style="font-size: 12.5px; color: #6e6e73">So 100,000 points can be worth $1,000, $1,500, or $2,000 and up, depending on how you use them.</span></div>' +
-      '<a href="' + sms("Hey Scottie, I need help using my points.") + '" style="font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none; text-align: center">Stuck? Text Scottie &rsaquo;</a>';
+      '<span style="font-size: 14px; color: #3a4452; line-height: 1.45">Some people aim to get 1 cent out of each point. Others aim for 1.5 cents. And some aren&#39;t satisfied unless they get at least 2 cents a point.</span>' +
+      '<span style="font-size: 12.5px; color: #6e6e73">So 100,000 points can be worth $1,000, $1,500, or $2,000 and up, depending on how you use them.</span></div>';
     return h + "</section>";
   }
-  function redeemAtmos(hasCal) {
+  function redeemAtmos(t, hasCal, tier, hasWf) {
     var h = '<section aria-label="Atmos deals and open seats" style="' + H.tile + '">' + H.head("Atmos Deals &amp; Open Seats", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Every open Hawaiian and Alaska award seat from Honolulu, by date, so you can grab the days that cost the fewest points.</span>';
-    h += '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px"><b style="font-size: 15.5px; color: #1b2430">Scottie&#39;s Atmos Points Calendar</b>' +
-      '<ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>See the open seats and the points each day costs.</li><li>Book the cheapest day on alaskaair.com with your Atmos points.</li></ol>' +
-      (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my Atmos Points Calendar</button>' :
-        '<span style="font-size: 13.5px; color: #4a5563">A Pro add-on. Members who have it see every open seat, every day.</span><button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">See the Atmos Points Calendar</button>') + "</div>";
-    h += '<div style="' + H.grp + '">' + navRow("Atmos deals", "Scottie&#39;s picks for open award seats", "nav", 'data-h="go=deals:0"', false) +
-      navRow("Atmos Communities", "Fly more on Atmos with your neighbors", "nav", 'data-h="go=atmos:2"', false) +
-      navRow("Atmos&#39; &ldquo;Choose to Earn&rdquo;", "Pick how you earn status points", "nav", 'data-h="go=atmos:1"', true) + "</div>";
-    return h + "</section>";
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s Atmos Points Calendar shows every open Hawaiian and Alaska award seat from Honolulu, by date, so you can grab the days that cost the fewest points.</span>' +
+      calSample(t) +
+      '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green days cost the fewest points. Gray days have no open seats.</li><li>Book that day on alaskaair.com with your Atmos points.</li></ol></div>' +
+      (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
+        '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Sample month. Pro members can add the calendar and see every route, updated daily.</span><button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
+    h += '<div style="' + H.grp + '">' + ddRow("atmosDeals", "Atmos deals", "Scottie&#39;s picks for open award seats", "", dealTiles("atmos"), false) +
+      linkRow("Atmos&#39; &ldquo;Choose to Earn&rdquo;", "Pick how you earn status points", "go=atmos:1", true) + "</div>";
+    h += "</section>";
+    /* Wayfinder */
+    var steps = '<ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>You say where and when.</li><li>Scottie finds the award flights and ranks your best options.</li><li>You get step-by-step booking instructions.</li></ol>';
+    h += '<section aria-label="Find my award flights" style="' + H.tile + '">' + H.head("Find My Award Flights", hasWf ? "You have this" : "Pro add-on") +
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s Wayfinder tool. Often saves 10 to 20 hours of research.</span>' +
+      '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b>' + steps + "</div>" +
+      '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : tier === "pro" ? "Add Wayfinder to Pro" : "See how Wayfinder works") + "</button></section>";
+    return '<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">' + h + "</div>";
+  }
+  function transferSteps(b) {
+    var p = partnerName(b.partner), k = b.bank, st;
+    if (k === "chase") st = ["Log in to chase.com or the Chase app.", "Open Chase Ultimate Rewards (tap your points balance).", "Choose Travel, then Transfer points to partners.", "Pick " + esc(p) + ".", "Link your " + esc(p) + " account with its member number. No account yet? Open a free one on the " + esc(p) + " website first. The names must match.", "Enter the points to move (in 1,000-point steps) and confirm."];
+    else if (k === "amex") st = ["Log in to americanexpress.com or the Amex app.", "Open Membership Rewards.", "Choose Transfer points.", "Pick " + esc(p) + ".", "Link your " + esc(p) + " account with its member number. No account yet? Open a free one on the " + esc(p) + " website first. The names must match.", "Enter the points to move and confirm."];
+    else if (k === "capital-one") st = ["Log in to capitalone.com or the Capital One app.", "Open your card, then View rewards.", "Choose Transfer miles.", "Pick " + esc(p) + ".", "Link your " + esc(p) + " account with its member number. No account yet? Open a free one on the " + esc(p) + " website first. The names must match.", "Enter the miles to move and confirm."];
+    else st = ["Log in to your " + esc(b.bankName || b.bank) + " account or app.", "Open your rewards and choose Transfer points.", "Pick " + esc(p) + ".", "Link your " + esc(p) + " account with its member number. No account yet? Open a free one first. The names must match.", "Enter the points to move and confirm."];
+    var ratio = b.transferRatio && b.bonusRatio ? '<span style="display: block; font-size: 13px; color: #4a5563; margin-bottom: 8px">With the bonus, ' + esc(b.transferRatio) + " becomes " + esc(b.bonusRatio) + " (bank points to " + esc(p) + " points)." + (b.notes ? " " + esc(b.notes) : "") + "</span>" : "";
+    return '<div style="background: #f6f8fb; border: 1px solid #e3e9f0; border-radius: 12px; padding: 10px 12px">' + ratio +
+      '<ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #1b2430; line-height: 1.5">' + st.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" +
+      '<span style="display: block; margin-top: 8px; font-size: 13.5px; font-weight: 700; color: #b4501f; line-height: 1.4">Before you transfer: know exactly which flight you&#39;ll book, and make sure the award seat is open. Transferring points can&#39;t be undone.</span></div>';
   }
   function redeemDeals(t) {
     var h = '<section aria-label="Deals and transfer bonuses" style="' + H.tile + '">' + H.head("Deals &amp; Transfer Bonuses", "");
-    h += '<div style="' + H.grp + '">' + navRow("Japan", "Tokyo and Osaka from Honolulu", "nav", 'data-h="go=deals:1"', false) +
-      navRow("U.S. Mainland", "LA, San Francisco, Seattle, Las Vegas and New York", "nav", 'data-h="go=deals:2"', false) +
-      navRow("Global", "Asia, Europe and the South Pacific", "nav", 'data-h="go=deals:3"', true) + "</div>";
-    h += '<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 6px 0"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16px; color: #1b2430">Transfer bonuses now</b><span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">Ends</span></div>';
+    h += '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", dealTiles("japan"), false) +
+      ddRow("dMain", "U.S. Mainland", "Las Vegas, Seattle, New York and more", "", dealTiles("mainland"), false) +
+      ddRow("dGlobal", "Global", "Asia, Europe and the South Pacific", "", dealTiles("global"), true) + "</div>";
+    h += '<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 6px 0"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16px; color: #1b2430">Live Transfer Bonuses</b><span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">Ends</span></div>';
     var today0 = iso(t), mine = heldBanks();
     if (!S.tb) { loadTB(); h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Loading the latest bonuses...</div>'; }
     else if (S.tb === "err") h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Live bonuses are unavailable right now. Check back shortly.</div>';
     else {
       var live = S.tb.filter(function (b) { return b && b.bank && b.partner && +b.bonusPct > 0 && (!b.expiresDate || b.expiresDate >= today0); })
-        .sort(function (a, b) { var ma = mine[BANKP[a.bank]] ? 1 : 0, mb = mine[BANKP[b.bank]] ? 1 : 0; return mb - ma || String(a.expiresDate || "9").localeCompare(String(b.expiresDate || "9")); });
-      h += '<div style="' + H.grp + '">' + (live.length ? live.map(function (b, i) {
+        .sort(function (a, b) { return (MAJOR[a.bank] || 9) - (MAJOR[b.bank] || 9) || String(a.expiresDate || "9").localeCompare(String(b.expiresDate || "9")); });
+      var major = live.filter(function (b) { return MAJOR[b.bank]; }), other = live.filter(function (b) { return !MAJOR[b.bank]; });
+      var row = function (b, i, n) {
         var d = b.expiresDate ? parseOpened(b.expiresDate) : null, left = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null, my = mine[BANKP[b.bank]];
-        return '<div style="display: flex; align-items: center; gap: 10px; padding: 10px 0; ' + (i === live.length - 1 ? "" : H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600; color: #1b2430; line-height: 1.3">' + esc(b.bankName || b.bank) + " to " + esc(b.partner) + "</span>" +
-          (my ? '<span style="display: block; font-size: 12.5px; font-weight: 700; color: #0f5c6e">You have these points</span>' : "") + "</span>" +
-          pill("+" + esc(b.bonusPct) + "%") + '<span style="flex: none; min-width: 48px; text-align: right; font-size: 13.5px; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? MON[d.m - 1] + " " + d.d : "Open") + "</span></div>";
-      }).join("") : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No transfer bonuses running right now.</div>') + "</div>";
-      h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">A +30% bonus turns 10,000 bank points into 13,000 airline or hotel points. Only move points once you&#39;ve found the award seat. Some offers are targeted, so check your bank&#39;s site first.</span>';
+        var right = pill("+" + esc(b.bonusPct) + "%") + '<span style="flex: none; min-width: 44px; text-align: right; font-size: 13.5px; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? MON[d.m - 1] + " " + d.d : "Open") + "</span>";
+        return ddRow("tb" + (b.id || i), esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)), my ? '<span style="font-weight: 700; color: #0f5c6e">You have these points</span>' : "", right, transferSteps(b), i === n - 1);
+      };
+      h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("") : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No Chase, Capital One or Amex bonuses running right now.</div>') + "</div>";
+      if (other.length) h += '<div style="' + H.grp + '">' + ddRow("tbOther", "Other banks (" + other.length + ")", "Citi, Bilt and smaller programs", "",
+        '<div style="display: flex; flex-direction: column">' + other.map(function (b, i) {
+          var d = b.expiresDate ? parseOpened(b.expiresDate) : null;
+          return '<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; ' + (i === other.length - 1 ? "" : H.sep) + '"><span style="flex: 1; font-size: 14.5px; color: #1b2430">' + esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)) + "</span>" + pill("+" + esc(b.bonusPct) + "%") + '<span style="font-size: 13px; color: #8e8e93">' + (d ? MON[d.m - 1] + " " + d.d : "") + "</span></div>";
+        }).join("") + "</div>", true) + "</div>";
+      h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">A +30% bonus turns 10,000 bank points into 13,000 airline or hotel points. Tap a bonus for the steps. Some offers are targeted, so check your bank&#39;s site first.</span>';
     }
     return h + "</section>";
   }
   function pageRedeem() {
     var t = today(), tier = root.getAttribute("data-tier") || "guest", hasCal = root.getAttribute("data-cal") === "1", hasWf = root.getAttribute("data-wf") === "1";
     return '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
-      redeemStart(tier, hasWf) + redeemAtmos(hasCal) + redeemDeals(t) + "</div>";
+      redeemStart(tier) + redeemAtmos(t, hasCal, tier, hasWf) + redeemDeals(t) + "</div>";
   }
 
   /* ---------- paint ---------- */
@@ -1120,6 +1202,7 @@
     if (act === "chat") { location.hash = "page=chat"; return; }
     if (act === "go") { location.hash = "page=" + b.getAttribute("data-pg"); return; }
     if (act === "nav") { location.hash = b.getAttribute("data-h"); return; }
+    if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
     if (act === "addSave") {
       var f = readCard(null);
       if (f.err) { S.msg = f.err; paint(); return; }
