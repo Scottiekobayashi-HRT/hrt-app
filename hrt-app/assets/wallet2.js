@@ -123,7 +123,25 @@
     if (e.cardId === "custom" && e.custom) return { id: "custom", custom: true, name: e.custom.name, issuer: e.custom.issuer || "", fee: +e.custom.fee || 0, feeBasis: "anniversary" };
     return byId()[e.cardId] || { id: e.cardId, name: e.cardId, issuer: "", fee: 0, feeBasis: "" };
   }
+  /* Card nicknames for customer-facing lists (Dec 18: Scottie wants the two-word nickname, e.g. "Atmos Ascent").
+     Cards not listed here use the rule below, which already gives the right nickname for them. */
+  var NICK = {
+    "Ink Business Preferred": "Ink Preferred", "Ink Business Unlimited": "Ink Unlimited", "Ink Business Cash": "Ink Cash", "Ink Business Premier Credit Card": "Ink Premier",
+    "Southwest Rapid Rewards Plus Credit Card": "Southwest Plus", "Southwest Rapid Rewards Premier Credit Card": "Southwest Premier",
+    "Southwest Rapid Rewards Priority Credit Card": "Southwest Priority", "Southwest Rapid Rewards Premier Business Credit Card": "Southwest Premier Business",
+    "Southwest Rapid Rewards Performance Business Credit Card": "Southwest Performance Business",
+    "Marriott Bonvoy Boundless Credit Card": "Marriott Boundless", "Marriott Bonvoy Bold Credit Card": "Marriott Bold",
+    "Marriott Bonvoy Bevy American Express Card": "Marriott Bevy", "Marriott Bonvoy Brilliant American Express Card": "Marriott Brilliant",
+    "Delta SkyMiles Blue American Express Card": "Delta Blue", "Delta SkyMiles Gold American Express Card": "Delta Gold",
+    "Delta SkyMiles Platinum American Express Card": "Delta Platinum", "Delta SkyMiles Reserve American Express Card": "Delta Reserve",
+    "Hilton Honors American Express Card": "Hilton Honors", "Hilton Honors American Express Surpass Card": "Hilton Surpass",
+    "Hilton Honors American Express Aspire Card": "Hilton Aspire", "Atmos Rewards Visa Signature Business Card": "Atmos Business",
+    "Hawaiian Airlines World Elite Mastercard": "Hawaiian Mastercard", "Hawaiian Airlines Business Mastercard": "Hawaiian Business",
+    "Bank of America Customized Cash Rewards Credit Card": "BofA Customized Cash", "Bank of America Premium Rewards Credit Card": "BofA Premium Rewards",
+    "Bank of America Travel Rewards Credit Card": "BofA Travel Rewards"
+  };
   function shortName(name) {
+    if (NICK[name]) return NICK[name];
     var n = String(name || "").replace(/^The /, ""), amex = /American Express/.test(n);
     n = n.replace(/ Card from American Express$/, "").replace(/^American Express /, "").replace(/ Card$/, "")
       .replace(/ Visa (Infinite|Signature)$/, "").replace(/^Atmos Rewards /, "Atmos ").replace(/^Capital One /, "").replace(/^Chase /, "").replace(/ Rewards$/, "");
