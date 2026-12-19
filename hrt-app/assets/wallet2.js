@@ -21,7 +21,7 @@
    Secrecy rule (Nov 13): cards with status "next" (planned, not opened) are
    never shown.
 
-   Mount: v2 renders <div id="hrtW2" data-page="cards|points|alerts|credits"
+   Mount: v2 renders <div id="hrtW2" data-page="home|cards|points|alerts|credits"
    data-first="Name">. This file watches for it and draws into it.
 --------------------------------------------------------------------------- */
 (function () {
@@ -30,15 +30,15 @@
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var MON = MONTHS.map(function (m) { return m.slice(0, 3); });
   var PROGRAMS = [
-    { id: "chase", label: "Chase Ultimate Rewards", sub: "Transfers to airline and hotel partners, like United, Southwest, Virgin, British Airways, and more" },
-    { id: "capone", label: "Capital One miles", sub: "Transfers to airline and hotel partners, like JAL, Air France, and more" },
-    { id: "amex", label: "Amex Membership Rewards", sub: "Transfers to airline and hotel partners, like Delta, ANA, Qantas, and more" },
-    { id: "atmos", label: "Atmos Rewards points", sub: "Redeem for Hawaiian, Alaska, and partner flights on alaskaair.com" },
-    { id: "delta", label: "Delta SkyMiles", sub: "Redeem on delta.com" },
-    { id: "united", label: "United MileagePlus", sub: "Redeem on united.com" },
-    { id: "american", label: "American AAdvantage", sub: "Redeem on aa.com" },
-    { id: "virgin", label: "Virgin Atlantic Flying Club", sub: "Redeem on virginatlantic.com" },
-    { id: "jal", label: "JAL Mileage Bank", sub: "Redeem on jal.co.jp" }
+    { id: "chase", short: "Chase", label: "Chase Ultimate Rewards", sub: "Transfers to airline and hotel partners, like United, Southwest, Virgin, British Airways, and more" },
+    { id: "capone", short: "Capital One", label: "Capital One miles", sub: "Transfers to airline and hotel partners, like JAL, Air France, and more" },
+    { id: "amex", short: "Amex", label: "Amex Membership Rewards", sub: "Transfers to airline and hotel partners, like Delta, ANA, Qantas, and more" },
+    { id: "atmos", short: "Atmos", label: "Atmos Rewards points", sub: "Redeem for Hawaiian, Alaska, and partner flights on alaskaair.com" },
+    { id: "delta", short: "Delta", label: "Delta SkyMiles", sub: "Redeem on delta.com" },
+    { id: "united", short: "United", label: "United MileagePlus", sub: "Redeem on united.com" },
+    { id: "american", short: "American", label: "American AAdvantage", sub: "Redeem on aa.com" },
+    { id: "virgin", short: "Virgin Atlantic", label: "Virgin Atlantic Flying Club", sub: "Redeem on virginatlantic.com" },
+    { id: "jal", short: "JAL", label: "JAL Mileage Bank", sub: "Redeem on jal.co.jp" }
   ];
   var ALWAYS = ["chase", "capone", "amex", "atmos"];
   var REC = { "keep": "Keep", "keep-for-now": "Keep for now", "downgrade": "Downgrade", "cancel": "Cancel" };
@@ -189,17 +189,24 @@
     var st = store();
     if (!st || !window.$memberstackDom) { setTimeout(load, 300); return; }
     S.loading = true; S.err = ""; paint();
-    st.load().then(function (w) { S.wallet = w; S.loading = false; paint(); }, function (e) {
+    st.load().then(function (w) { S.loading = false; if (S.sample) S.realW = w; else S.wallet = w; paint(); }, function (e) {
       S.loading = false;
       S.err = e && e.code === "NEWER_VERSION" ? "Your wallet was saved by a newer version of the dashboard. Refresh the page." : "We couldn't load your wallet right now. Refresh the page, or text Scottie at 808-354-5216.";
       paint();
     });
   }
   function save(change, okMsg) {
+    var keepOpen = page === "home" ? S.ui.open : null;
+    if (S.sample) {
+      /* Design preview: change the sample wallet in memory only. Nothing is saved anywhere. */
+      try { change(S.wallet); } catch (x) {}
+      S.ui = keepOpen ? { open: keepOpen } : {}; S.msg = "Sample wallet: that worked, but nothing is saved in the preview."; paint();
+      return Promise.resolve(S.wallet);
+    }
     S.msg = "Saving...";
     paint();
     return store().update(change).then(function (w) {
-      S.wallet = w; S.ui = {}; S.msg = okMsg || "Saved. Scottie sees the change too."; paint();
+      S.wallet = w; S.ui = keepOpen ? { open: keepOpen } : {}; S.msg = okMsg || "Saved. Scottie sees the change too."; paint();
     }, function (e) {
       S.msg = e && e.code === "TOO_BIG" ? "That didn't save: your wallet is full. Text Scottie and we'll tidy it up." : "That didn't save. Check your connection and try again.";
       paint();
@@ -490,6 +497,248 @@
   }
   function msgLine() { return S.msg ? '<span role="status" style="font-size: 15px; font-weight: 600; color: #1f5130">' + esc(S.msg) + "</span>" : ""; }
 
+  /* ---------- Home: My Stuff, all of it on one page (Dec 18) ----------
+     v2 Home renders <div id="hrtW2" data-page="home">. Three tiles side by side on a laptop (stacked on a phone):
+     My Cards (tap a card for its panel: fee, Scottie's recommendation, exact steps, Keep/Downgrade/Cancel, Edit,
+     It changed or I closed it), My Points & Miles (edit balances in place, add a program), My Credits & Perks
+     (the next 5 to use). Below them, the full list of credits by month and every card's other perks.
+     A "Heads up" strip at the top lists any annual fee posting in the next 30 days. */
+  var H = {
+    tile: "display: flex; flex-direction: column; gap: 10px; background: #f3f6fa; border: 1.5px solid #e8915a; border-radius: 22px; padding: 14px 12px 12px; min-width: 0",
+    grp: "background: #ffffff; border-radius: 18px; padding: 2px 14px; box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.08)",
+    sep: "border-bottom: 0.5px solid rgba(60,60,67,0.18); ",
+    btn: "font: inherit; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 14px; border: 0; border-radius: 14px; background: #ffffff; color: #c2410c; font-size: 15.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.07)",
+    row: "font: inherit; text-align: left; width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: transparent; color: #111111; cursor: pointer",
+    chev: function (open) { return '<span aria-hidden="true" style="flex: none; color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1; display: inline-block; transition: transform 0.2s; transform: rotate(' + (open ? 90 : 0) + 'deg)">&rsaquo;</span>'; },
+    head: function (a, b) {
+      return '<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 6px 0"><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; color: #1b2430">' + a + "</h2>" +
+        (b ? '<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + b + "</span>" : "") + "</div>";
+    }
+  };
+  function hMsg(at) { return S.msg && (S.msgAt || "cards") === at ? '<span role="status" style="font-size: 14.5px; font-weight: 600; color: #1f5130; padding: 0 6px">' + esc(S.msg) + "</span>" : ""; }
+  function feeOf(e, t) { var c = cardFor(e); return hasFee(c) ? (nextFeeDate(e, t) || nextRenewal(e.opened, t)) : null; }
+  function fullDate(r) { return r ? (r.d ? MON[r.m - 1] + " " + r.d + ", " + r.y : MONTHS[r.m - 1] + " " + r.y) : ""; }
+  function plus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, 30); return MON[x.m - 1] + " " + x.d; } var m = r.m % 12 + 1; return "early " + MONTHS[m - 1]; }
+  function minus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, -30); return MON[x.m - 1] + " " + x.d; } var m = (r.m + 10) % 12 + 1; return MONTHS[m - 1]; }
+  function bankPhone(c) { return String(c.phone || "").replace(/\s*\((recon|reconsideration)[^)]*\)/i, "").trim(); }
+  function chip(c) {
+    return c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="flex: none; width: 40px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: #f6f4f1">' :
+      '<span aria-hidden="true" style="flex: none; position: relative; width: 40px; height: 26px; border-radius: 5px; background: linear-gradient(135deg, #2c3a4b, #1b2430); box-shadow: 0 1px 3px rgba(0,0,0,0.25)"><span style="position: absolute; left: 6px; top: 9px; width: 8px; height: 6px; border-radius: 1.5px; background: rgba(255,230,160,0.9)"></span></span>';
+  }
+  function nick(e) { var c = cardFor(e); return esc(shortName(c.name)) + (e.holder && first && e.holder !== first ? ' <span style="color: #8e8e93; font-weight: 400">(' + esc(e.holder) + ")</span>" : ""); }
+
+  /* The action panel under a card: what Scottie recommends before the fee, the exact steps, and the buttons. */
+  function cardPanel(e, t) {
+    var c = cardFor(e), f = feeOf(e, t), rec = REC[e.status], bank = c.issuer || "the bank", ph = bankPhone(c);
+    var p = '<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 0 14px">';
+    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
+    if (hasFee(c) && f) {
+      var soon = f.days <= 30;
+      p += '<div style="background: ' + (soon ? "#fff4ec" : "#f6f8fb") + "; border: 1px solid " + (soon ? "#f2c3a3" : "#e3e9f0") + '; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">';
+      p += '<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + (soon ? "Fee coming up in " + f.days + (f.days === 1 ? " day" : " days") : "Before your fee posts") + "</span>";
+      p += '<b style="font-size: 16px; color: #1b2430">' + (rec ? "Scottie recommends: " + esc(rec) : "Scottie hasn&#39;t weighed in on this card yet") + "</b>";
+      if (e.plan) p += '<span style="font-size: 14.5px; color: #3a4452">' + esc(e.plan) + "</span>";
+      else if (c.cancelHow) p += '<span style="font-size: 14.5px; color: #3a4452">' + esc(c.cancelHow) + "</span>";
+      var steps = [];
+      if (e.status === "keep" || e.status === "keep-for-now") {
+        steps.push("Nothing to call about. Let the " + money(c.fee) + " fee post around " + fullDate(f) + ".");
+        if (e.status === "keep-for-now") steps.push("Scottie will look at this card again before next year&#39;s fee.");
+        if (c.best) steps.push("Keep using it for what it does best: " + esc(c.best));
+      } else if (e.status === "downgrade" || e.status === "cancel") {
+        steps.push("Let the fee post on your statement around " + fullDate(f) + ".");
+        steps.push("Between then and " + plus30(f) + ", call " + esc(bank) + (ph ? " at " + esc(ph) : "") + ".");
+        steps.push(e.status === "downgrade" ? "Ask to downgrade this card" + (e.plan ? " the way Scottie described above" : " to a no-fee card Scottie approves") + ", and ask them to refund the annual fee." : "Ask to cancel the card and refund the annual fee.");
+        steps.push("Done? Tap &ldquo;It changed or I closed it&rdquo; below so your wallet stays right.");
+      } else {
+        steps.push("Decide between " + minus30(f) + " and " + plus30(f) + ".");
+        steps.push("Not sure? Tap Ask Scottie, or text Scottie at 808-354-5216, before you call " + esc(bank) + ".");
+        steps.push("If you downgrade or cancel, do it within 30 days after the fee posts, so the bank refunds it.");
+      }
+      if (c.cancelAfter && !/^never$/i.test(c.cancelAfter) && e.status === "cancel") steps.push("Bank rule: don&#39;t cancel before " + esc(c.cancelAfter) + ".");
+      p += '<ol style="margin: 0; padding-left: 20px; font-size: 14.5px; color: #1b2430; line-height: 1.5">' + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
+      p += '<span style="font-size: 13px; font-weight: 700; color: #4a5563">What do you plan to do?</span><span style="display: flex; flex-wrap: wrap; gap: 6px">' +
+        ["keep", "downgrade", "cancel"].map(function (k) {
+          return '<button type="button" data-act="decide" data-at="cards" data-id="' + esc(e.id) + '" data-v="' + k + '" aria-pressed="' + (e.decision === k) + '" style="' + (e.decision === k ? ST.pillOn : ST.pill) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>";
+        }).join("") + '<button type="button" data-act="chat" style="' + ST.pill + '">Ask Scottie</button></span>';
+      p += "</div>";
+    }
+    p += '<span style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" data-act="edit" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">Edit card</button><button type="button" data-act="rm" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">It changed or I closed it</button></span>';
+    if (S.ui.edit === e.id) p += oneCol(cardForm("edit", e));
+    if (S.ui.rm === e.id) p += rmBox(e);
+    return p + "</div>";
+  }
+  function oneCol(html) { return html.split(ST.grid2).join("display: grid; grid-template-columns: 1fr; gap: 10px").replace(/class="hrt-g4" /g, ""); }
+
+  function homeCards(t) {
+    var list = active(S.wallet).map(function (e) { return { e: e, f: feeOf(e, t) }; })
+      .sort(function (a, b) { if (!!a.f !== !!b.f) return a.f ? -1 : 1; return a.f && b.f ? a.f.days - b.f.days : 0; });
+    var h = '<section aria-label="My Cards" style="' + H.tile + '">' + H.head("My Cards", "Next fee") + hMsg("cards");
+    if (S.ui.add) h += oneCol(cardForm("add", null));
+    h += '<div style="' + H.grp + '">';
+    if (!list.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No cards yet. Tap Add a card. It takes about 2 minutes.</div>';
+    h += list.map(function (x, i) {
+      var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
+      return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
+        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + nick(e) + "</span>" +
+        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" + H.chev(open) + "</button>" +
+        (open ? cardPanel(e, t) : "") + "</div>";
+    }).join("");
+    h += "</div>";
+    h += '<button type="button" data-act="add" data-at="cards" style="' + H.btn + '">Add a card <span style="font-size: 20px; line-height: 1">+</span></button>';
+    var closed = visible(S.wallet).filter(function (e) { return e.status === "closed"; });
+    if (closed.length) {
+      h += '<button type="button" data-act="hClosed" aria-expanded="' + !!S.ui.closed + '" style="font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: center">' + (S.ui.closed ? "Hide" : "Show") + " closed and downgraded cards (" + closed.length + ")</button>";
+      if (S.ui.closed) h += '<div style="' + H.grp + '">' + closed.map(function (e, i) {
+        return '<div style="padding: 10px 0; font-size: 14.5px; ' + (i === closed.length - 1 ? "" : H.sep) + '"><b style="font-weight: 600">' + esc(shortName(cardFor(e).name)) + '</b> <span style="color: #8e8e93">' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : "") + (e.switchedTo ? " &middot; changed to " + esc(e.switchedTo) : e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></div>";
+      }).join("") + '<div style="padding: 8px 0 10px; font-size: 13px; color: #8e8e93">Scottie still counts these for bank rules like Chase 5/24.</div></div>';
+    }
+    return h + "</section>";
+  }
+
+  /* Which bank or program a card earns in, so Points shows the programs this member actually uses. */
+  function progOfCard(id) {
+    if (/^chase-(sapphire|freedom|ink)/.test(id)) return "chase";
+    if (/^capone-/.test(id)) return "capone";
+    if (/^amex-(gold|platinum|business-gold|business-platinum)$/.test(id)) return "amex";
+    if (/^amex-delta/.test(id)) return "delta";
+    if (/^chase-united/.test(id)) return "united";
+    if (/^atmos-/.test(id)) return "atmos";
+    return "";
+  }
+  function homePoints(t) {
+    var pts = S.wallet.points || [], byProg = {}, held = {};
+    pts.forEach(function (p) { byProg[p.program === "other" ? p.id : p.program] = p; });
+    active(S.wallet).forEach(function (e) { var k = progOfCard(e.cardId); if (k) held[k] = 1; });
+    var any = Object.keys(held).length || pts.length;
+    var items = PROGRAMS.filter(function (p) { return byProg[p.id] || held[p.id] || (!any && ALWAYS.indexOf(p.id) > -1); })
+      .map(function (p) { return { id: p.id, label: p.short || p.label, b: byProg[p.id] }; })
+      .concat(pts.filter(function (p) { return p.program === "other"; }).map(function (p) { return { id: p.id, label: p.name || "Other program", b: p }; }));
+    items.sort(function (a, b) { var x = a.b && a.b.balance != null ? a.b.balance : -1, y = b.b && b.b.balance != null ? b.b.balance : -1; return y - x; });
+    var h = '<section aria-label="My Points and Miles" style="' + H.tile + '">' + H.head("My Points &amp; Miles", "Balance") + hMsg("points");
+    h += '<div style="' + H.grp + '">';
+    if (!items.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No programs yet. Tap Add a program.</div>';
+    h += items.map(function (x, i) {
+      var has = x.b && x.b.balance != null, a = x.b && x.b.asOf ? parseOpened(x.b.asOf) : null, last = i === items.length - 1;
+      var right = S.ui.bal ? '<input data-bal="' + esc(x.id) + '" inputmode="numeric" aria-label="' + esc(x.label) + ' balance" placeholder="' + (has ? fmtNum(x.b.balance) : "0") + '" style="' + ST.inp + '; width: 130px; text-align: right; padding: 7px 10px">' :
+        '<span style="flex: none; font-size: 15px; ' + (has ? "color: #111111; font-weight: 600" : "color: #c2410c; font-weight: 700") + '">' + (has ? fmtNum(x.b.balance) : "Add") + "</span>";
+      var inner = '<span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #2d4a6e, #1b2430)"></span>' +
+        '<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + esc(x.label) + "</span>" +
+        (a && !S.ui.bal ? '<span style="display: block; font-size: 12.5px; color: #8e8e93">Updated ' + MON[a.m - 1] + " " + (a.d || "") + "</span>" : "") + "</span>" + right;
+      return S.ui.bal ? '<label style="display: flex; align-items: center; gap: 12px; padding: 8px 0; ' + (last ? "" : H.sep) + '">' + inner + "</label>" :
+        '<button type="button" data-act="hBal" style="' + H.row + (last ? "" : "; " + H.sep) + '">' + inner + H.chev(false) + "</button>";
+    }).join("");
+    h += "</div>";
+    if (S.ui.bal) {
+      h += '<span style="display: flex; gap: 10px; align-items: center; padding: 0 4px"><button type="button" data-act="balSave" data-at="points" style="' + ST.gold + '">Save balances</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></span>' +
+        '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">Leave a box empty to keep what&#39;s there. Your balance is on your bank&#39;s or program&#39;s app.</span>';
+    } else if (S.ui.prog) {
+      var shown = {}; items.forEach(function (x) { shown[x.id] = 1; });
+      h += '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px"><b style="font-size: 15.5px">Add a program</b>' +
+        '<label style="' + ST.lab + '">Program<select data-f="newProg" style="' + ST.inp + '"><option value="">Choose one</option>' +
+        PROGRAMS.filter(function (p) { return !shown[p.id]; }).map(function (p) { return '<option value="' + p.id + '">' + esc(p.label) + "</option>"; }).join("") + '<option value="other">Something else (type the name)</option></select></label>' +
+        '<label style="' + ST.lab + '">Name, if it&#39;s something else<input data-f="newName" placeholder="Like Hilton Honors" maxlength="40" style="' + ST.inp + '"></label>' +
+        '<label style="' + ST.lab + '">Balance<input data-f="newBal" inputmode="numeric" placeholder="0" style="' + ST.inp + '"></label>' +
+        '<span style="display: flex; gap: 10px; align-items: center"><button type="button" data-act="balSave" data-at="points" style="' + ST.gold + '">Add program</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></span></div>';
+    } else {
+      h += '<button type="button" data-act="hBal" data-at="points" style="' + H.btn + '">Update my balances <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>' +
+        '<button type="button" data-act="hProg" data-at="points" style="' + H.btn + '">Add a program <span style="font-size: 20px; line-height: 1">+</span></button>';
+    }
+    return h + "</section>";
+  }
+
+  function creditsAll(t) {
+    var byCard = {}, timed = [], perks = [];
+    (catalog().benefits || []).forEach(function (b) { (byCard[b.card] = byCard[b.card] || []).push(b); });
+    active(S.wallet).forEach(function (e) {
+      var c = byId()[e.cardId]; if (!c) return;
+      var other = [];
+      (byCard[e.cardId] || []).forEach(function (b) {
+        var p = periodEnd(b, e.opened, t);
+        if (p) timed.push({ e: e, c: c, b: b, p: p });
+        else other.push(perkLabel(b) + (b.note ? ": " + b.note : ""));
+      });
+      if (c.otherPerks) other = other.concat(c.otherPerks.split(/;\s*/).filter(Boolean));
+      if (other.length) perks.push({ e: e, c: c, list: other });
+    });
+    timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || (b.b.amount || 0) - (a.b.amount || 0) || a.c.name.localeCompare(b.c.name); });
+    return { timed: timed, perks: perks };
+  }
+  function useBy(x, t) {
+    var left = dayNum(x.p.end.y, x.p.end.m, x.p.end.d) - dayNum(t.y, t.m, t.d);
+    var txt = x.p.bonus ? "Posts " + (x.p.approx ? MONTHS[x.p.end.m - 1] : MON[x.p.end.m - 1] + " " + x.p.end.d) : (x.p.activate ? "Activate by " : "") + MON[x.p.end.m - 1] + " " + x.p.end.d;
+    return '<span style="flex: none; font-size: 13.5px; ' + (left <= 14 && !x.p.bonus ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + txt + "</span>";
+  }
+  function credRow(x, t, last, full) {
+    return '<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; ' + (last ? "" : H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500; color: #111111">' + esc(perkLabel(x.b)) + "</span>" +
+      '<span style="display: block; font-size: 13px; color: #8e8e93">' + nick(x.e) + (full && x.b.note ? " &middot; " + esc(x.b.note) : "") + "</span>" +
+      (x.b.enroll === "yes" ? '<span style="display: block; font-size: 12.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span>" + useBy(x, t) + "</div>";
+  }
+  function homeCredits(t, all) {
+    var top = all.timed.filter(function (x) { return x.b.unit === "usd" && x.b.amount > 0 && !x.p.bonus; }).slice(0, 5);
+    var h = '<section aria-label="My Credits and Perks" style="' + H.tile + '">' + H.head("My Credits &amp; Perks", "Use by");
+    h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">The next credits to use before they reset.</span><div style="' + H.grp + '">';
+    h += top.length ? top.map(function (x, i) { return credRow(x, t, i === top.length - 1, false); }).join("") : '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No credits to track yet. They show up once your cards are added.</div>';
+    h += "</div>";
+    if (all.timed.length || all.perks.length) h += '<button type="button" data-act="hAll" style="' + H.btn + '">See all my credits and perks <span style="font-size: 18px; line-height: 1">&darr;</span></button>';
+    return h + "</section>";
+  }
+  function homeAll(t, all) {
+    if (!all.timed.length && !all.perks.length) return "";
+    var h = '<section id="hrtW2All" aria-label="All my credits and perks" style="' + H.tile + '; scroll-margin-top: 80px">' + H.head("All My Credits &amp; Perks", "") +
+      '<span style="font-size: 14px; color: #4a5563; padding: 0 6px">Every credit your cards give you, in the order to use them. Then each card&#39;s other perks.</span>';
+    var months = [], byM = {};
+    all.timed.forEach(function (x) { var k = x.p.end.y + "-" + x.p.end.m; if (!byM[k]) { byM[k] = []; months.push(k); } byM[k].push(x); });
+    months.forEach(function (k) {
+      var x0 = byM[k][0].p.end, label = (x0.y === t.y && x0.m === t.m ? "Use by the end of this month" : "Use by " + MONTHS[x0.m - 1] + " " + x0.y);
+      h += '<b style="font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; padding: 6px 6px 0">' + label + "</b>";
+      h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px">' + byM[k].map(function (x) {
+        return '<div style="' + H.grp + '">' + credRow(x, t, true, true) + "</div>";
+      }).join("") + "</div>";
+    });
+    if (all.perks.length) {
+      h += '<b style="font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; padding: 10px 6px 0">Other perks, card by card</b>';
+      h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; align-items: start">' + all.perks.map(function (x) {
+        return '<div style="' + H.grp + '; padding: 12px 14px"><span style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">' + chip(x.c) + '<b style="font-size: 15.5px">' + nick(x.e) + "</b></span>" +
+          '<ul style="margin: 0; padding-left: 18px; font-size: 14px; color: #3a4452; line-height: 1.45">' + x.list.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>";
+      }).join("") + "</div>";
+    }
+    return h + "</section>";
+  }
+  function pageHome() {
+    var t = today(), all = creditsAll(t), h = '<div style="display: flex; flex-direction: column; gap: 16px">';
+    if (S.sample) h += '<span style="font-size: 13px; color: #6e6e73; padding: 0 6px">Sample wallet for the preview. Members see their own cards, points and credits, and their changes save.</span>';
+    /* Heads up: fees posting in the next 30 days (the on-dashboard side of the renewal reminder) */
+    var soon = active(S.wallet).map(function (e) { return { e: e, f: feeOf(e, t) }; }).filter(function (x) { return x.f && x.f.days <= 30; }).sort(function (a, b) { return a.f.days - b.f.days; });
+    if (soon.length) h += '<div role="note" style="display: flex; flex-direction: column; gap: 8px; background: #fff4ec; border: 1.5px solid #e8915a; border-radius: 18px; padding: 12px 14px">' +
+      '<b style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">Heads up: annual fees in the next 30 days</b>' +
+      soon.map(function (x) {
+        var c = cardFor(x.e), rec = REC[x.e.status];
+        return '<button type="button" data-act="hOpen" data-id="' + esc(x.e.id) + '" style="font: inherit; text-align: left; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; cursor: pointer; color: #1b2430">' + chip(c) +
+          '<span style="flex: 1; min-width: 0; font-size: 15px"><b>' + nick(x.e) + "</b>: " + money(c.fee) + " fee posts " + monDay(x.f) + ". " + (rec ? "Scottie recommends: " + esc(rec) + "." : "Decide what to do.") + "</span>" +
+          '<span style="flex: none; font-size: 14px; font-weight: 700; color: #c2410c">See what to do &rsaquo;</span></button>';
+      }).join("") + "</div>";
+    h += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' + homeCards(t) + homePoints(t) + homeCredits(t, all) + "</div>";
+    h += homeAll(t, all);
+    return h + "</div>";
+  }
+  /* Sample wallet for the Design preview (not a real member). Kept in memory only. */
+  function sampleWallet() {
+    var t = today(), soon = addDays(t, 23), y0 = t.y - 2;
+    var op = function (r, y) { return y + "-" + (r.m < 10 ? "0" : "") + r.m + "-" + (r.d < 10 ? "0" : "") + r.d; };
+    return { cards: [
+      { id: "s1", cardId: "amex-gold", opened: op(soon, y0), status: "keep", plan: "Keep it. The monthly dining and Uber credits cover most of the fee if you use them." },
+      { id: "s2", cardId: "atmos-summit", opened: (t.y - 1) + "-07-02" },
+      { id: "s3", cardId: "atmos-ascent", opened: (t.y - 2) + "-07-15", status: "keep" },
+      { id: "s4", cardId: "amex-hilton-aspire", opened: (t.y - 3) + "-09-08", status: "downgrade", plan: "Downgrade to the no-fee Hilton Honors card unless you use the resort credits." },
+      { id: "s5", cardId: "chase-sapphire-preferred", opened: (t.y - 3) + "-03-14" },
+      { id: "s6", cardId: "chase-freedom-unlimited", opened: (t.y - 4) + "-05" },
+      { id: "s7", cardId: "custom", custom: { name: "Chase Freedom (original)", issuer: "Chase", fee: 0 }, status: "closed", opened: (t.y - 8) + "-02", changedOn: (t.y - 1) + "-06" }
+    ], points: [
+      { program: "atmos", balance: 132000, asOf: iso(addDays(t, -6)) }, { program: "amex", balance: 84200, asOf: iso(addDays(t, -6)) },
+      { program: "chase", balance: 61500, asOf: iso(addDays(t, -20)) }
+    ] };
+  }
+
   /* ---------- paint ---------- */
   function paint() {
     paintHome(); var hm = document.getElementById("hrtW2Home"); if (hm && (S.wallet || S.err)) hm.setAttribute("data-done", "1");
@@ -497,6 +746,7 @@
     var h;
     if (S.err) h = '<section style="' + ST.secW + '"><b>' + esc(S.err) + "</b></section>";
     else if (!S.wallet) h = '<section style="' + ST.secW + '"><span style="' + ST.p + '">Loading your wallet...</span></section>';
+    else if (page === "home") { root.innerHTML = pageHome(); return; }
     else h = page === "overview" ? pageOverview() : page === "points" ? pagePoints() : page === "alerts" ? pageAlerts() : page === "credits" ? pageCredits() : pageCards();
     root.innerHTML = '<div style="display: flex; flex-direction: column; gap: 16px">' + h + "</div>";
   }
@@ -535,11 +785,17 @@
     if (!b || !root.contains(b)) return;
     var act = b.getAttribute("data-act"), id = b.getAttribute("data-id"), t = today();
     if (act !== "decide") S.msg = "";
-    if (act === "add") { S.ui = { add: true }; paint(); return; }
-    if (act === "close") { S.ui = {}; paint(); return; }
+    if (act !== "decide") S.msgAt = b.getAttribute("data-at") || S.msgAt;
+    if (act === "hOpen") { S.ui = S.ui.open === id && !S.ui.edit && !S.ui.rm ? {} : { open: id }; S.msgAt = "cards"; paint(); return; }
+    if (act === "hClosed") { S.ui = { closed: !S.ui.closed }; paint(); return; }
+    if (act === "hBal") { S.ui = { bal: true }; S.msgAt = "points"; paint(); return; }
+    if (act === "hProg") { S.ui = { prog: true }; S.msgAt = "points"; paint(); return; }
+    if (act === "hAll") { var all = document.getElementById("hrtW2All"); if (all) all.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (act === "add") { S.ui = { add: true }; S.msgAt = "cards"; paint(); return; }
+    if (act === "close") { S.ui = page === "home" && S.ui.open && (S.ui.edit || S.ui.rm) ? { open: S.ui.open } : {}; paint(); return; }
     if (act === "view") { S.view = b.getAttribute("data-v"); try { localStorage.setItem("hrtW2view", S.view); } catch (e) {} paint(); return; }
-    if (act === "edit") { S.ui = { edit: id }; paint(); return; }
-    if (act === "rm") { S.ui = { rm: id }; paint(); return; }
+    if (act === "edit") { S.ui = { edit: id, open: page === "home" ? id : undefined }; paint(); return; }
+    if (act === "rm") { S.ui = { rm: id, open: page === "home" ? id : undefined }; paint(); return; }
     if (act === "rmSwOpen") { S.ui.sw = true; paint(); return; }
     if (act === "chat") { location.hash = "page=chat"; return; }
     if (act === "go") { location.hash = "page=" + b.getAttribute("data-pg"); return; }
@@ -701,6 +957,13 @@
     var el = document.getElementById("hrtW2");
     if (!el) { root = null; return; }
     var pg = el.getAttribute("data-page") || "cards", fn = el.getAttribute("data-first") || "";
+    var smp = el.getAttribute("data-sample") === "1";
+    if (smp !== !!S.sample) {
+      if (smp) { S.realW = S.wallet; S.wallet = sampleWallet(); S.sample = true; if (!el.getAttribute("data-first")) el.setAttribute("data-first", "Kainoa"); }
+      else { S.wallet = S.realW || null; S.realW = null; S.sample = false; }
+      S.ui = {}; S.msg = "";
+      if (el === root) { if (!S.wallet && !S.loading) load(); else paint(); return; }
+    }
     if (el !== root) {
       root = el;
       el.addEventListener("click", onClick);
@@ -713,7 +976,7 @@
     if (pg !== page || fn !== first) { page = pg; first = fn; S.ui = {}; S.msg = ""; paint(); }
   }
   function start() {
-    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first"] });
+    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample"] });
     check(); checkHome();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
