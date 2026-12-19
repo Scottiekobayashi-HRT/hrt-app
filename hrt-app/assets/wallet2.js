@@ -999,12 +999,12 @@
     return out;
   }
   /* A drop-down row: label, small line under it, down arrow that flips. */
-  function ddRow(key, label, sub, right, body, last) {
+  function ddRow(key, label, sub, right, body, last, under) {
     var open = !!(S.dd && S.dd[key]);
     return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="dd" data-k="' + esc(key) + '" aria-expanded="' + open + '" style="' + H.row + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 600; color: #1b2430; line-height: 1.3">' + label + "</span>" +
       (sub ? '<span style="display: block; font-size: 13px; color: #6e6e73">' + sub + "</span>" : "") + "</span>" + (right || "") +
       '<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #fdf1e6; transition: transform 0.2s; transform: rotate(' + (open ? 180 : 0) + 'deg)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></button>' +
-      (open ? '<div style="padding: 0 0 12px">' + body + "</div>" : "") + "</div>";
+      (under || "") + (open ? '<div style="padding: 0 0 12px">' + body + "</div>" : "") + "</div>";
   }
   function linkRow(label, sub, h, last) {
     return '<button type="button" data-act="nav" data-h="' + h + '" style="' + H.row + (last ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 600; color: #1b2430">' + label + "</span>" +
@@ -1044,9 +1044,9 @@
       .then(function (d) {
         var r = ((d && d.economy) || []).filter(function (x) { return x.origin === "HNL" && x.dest === "HND"; })[0], days = {};
         ((r && r.dates) || []).forEach(function (x) { if (x && x.date && x.miles > 0) days[x.date] = x.miles; });
-        S.cal = { live: true, days: days, win: (d && d.window_days) || 30 };
+        S.cal = { live: true, days: days, win: (d && d.window_days) || 30 }; S.feed = d;
       }, function () { S.cal = { live: false, days: null, win: 30 }; })
-      .then(function () { S.calLoading = false; if (page === "redeem") paint(); });
+      .then(function () { S.calLoading = false; if (page === "redeem" || page === "deals") paint(); });
   }
   function awardUrl(dt) {
     return "https://www.alaskaair.com/search/results?A=1&O=HNL&D=HND&OD=" + dt + "&OT=Anytime&RT=false&UPG=none&ShoppingMethod=onlineaward";
@@ -1150,20 +1150,64 @@
       '<ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #1b2430; line-height: 1.5">' + st.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>" +
       '<span style="display: block; margin-top: 8px; font-size: 13.5px; font-weight: 700; color: #b4501f; line-height: 1.4">Before you transfer: know exactly which flight you&#39;ll book, and make sure the award seat is open. Transferring points can&#39;t be undone.</span></div>';
   }
+  /* Photo deal tiles, styled like the right sidebar's deal tiles, from the calendar's free daily feed
+     (economy from Honolulu: each route's lowest deal price and how many deal dates). Sample tiles if the feed can't load. */
+  var DPIC = { HND: "tokyo", NRT: "tokyo", TYO: "tokyo", KIX: "osaka", ITM: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", LGA: "nyc", MNL: "manila-blur" };
+  var R_JP = /^(HND|NRT|TYO|KIX|ITM|NGO|FUK|CTS|OKA)$/, R_ISL = /^(OGG|KOA|LIH|ITO|MKK|LNY|JHM|HNM)$/,
+    R_GLOB = /^(ICN|GMP|MNL|TPE|HKG|PVG|PEK|SIN|BKK|SYD|MEL|BNE|AKL|PPT|NAN|LHR|CDG|FRA|AMS|FCO|MAD|BCN|DUB|ZRH|MUC|YVR|YYC|YYZ|MEX|SJD|CUN)$/;
+  function liveRoutes() {
+    if (!S.feed) return null;
+    var t0 = iso(today()), out = [];
+    (S.feed.economy || []).forEach(function (r) {
+      if (!r || r.origin !== "HNL" || !r.dest || R_ISL.test(r.dest)) return;
+      var ds = (r.dates || []).filter(function (x) { return x && String(x.date) >= t0 && x.miles > 0; });
+      if (ds.length) out.push({ dest: r.dest, city: r.city || r.dest, image: r.image, n: ds.length, miles: Math.min.apply(null, ds.map(function (x) { return x.miles; })) });
+    });
+    return out.sort(function (a, b) { return b.n - a.n || a.miles - b.miles; });
+  }
+  function photo(img, kick, title, sub) {
+    var url = String(img).replace(/['"()\\]/g, "");
+    return '<button type="button" data-act="go" data-pg="calendar" style="font: inherit; text-align: left; cursor: pointer; border: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 190px; border-radius: 16px; overflow: hidden; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.5) 42%, rgba(13,27,46,0.96) 100%), url(\'' + url + '\') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18)">' +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + kick + '</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.2">' + title + "</b>" +
+      '<span style="font-size: 13.5px; opacity: 0.9">' + sub + '</span><span style="margin-top: 6px; font-size: 14px; font-weight: 700; color: #f5c75a">See dates &rsaquo;</span></button>';
+  }
+  function routeTile(r, kick) {
+    var img = /^https:\/\//.test(r.image || "") ? r.image : "./img/" + (DPIC[r.dest] || "sunset") + ".jpg";
+    return photo(img, kick, esc(r.city) + " from " + fmtNum(r.miles) + " points", r.n + (r.n === 1 ? " deal date" : " deal dates") + ", economy, one way");
+  }
+  function sampleTiles(k, kick) { return DEALS[k].map(function (d) { return photo("./img/" + d[0], kick, d[1] + (/pts/.test(d[3]) ? " from " + d[3].replace(" pts", " points") : ""), d[5]); }).join(""); }
+  function tileStack(html, live) {
+    return '<div style="display: flex; flex-direction: column; gap: 10px">' + html + '<span style="font-size: 12px; color: #6e6e73; padding: 0 4px">' +
+      (live ? "Live from Scottie&#39;s Atmos Points Calendar, updated every morning." : "Sample deals while the live deals load.") + "</span></div>";
+  }
   function dealsAtmos() {
+    if (!S.cal) loadCal();
+    var L = liveRoutes(), body;
+    if (L && L.length) {
+      var pick = [], seen = {};
+      [L.filter(function (r) { return !R_JP.test(r.dest) && !R_GLOB.test(r.dest); })[0], L.filter(function (r) { return R_JP.test(r.dest); })[0], L.filter(function (r) { return R_GLOB.test(r.dest); })[0]]
+        .concat(L).forEach(function (r) { if (r && !seen[r.dest] && pick.length < 4) { seen[r.dest] = 1; pick.push(r); } });
+      body = tileStack(pick.map(function (r) { return routeTile(r, R_JP.test(r.dest) ? "Atmos deal &middot; Japan" : R_GLOB.test(r.dest) ? "Atmos deal &middot; Global" : "Atmos deal &middot; Mainland"); }).join(""), true);
+    } else body = tileStack(sampleTiles("atmos", "Atmos deal"), false);
     return '<section aria-label="Atmos deals" style="' + H.tile + '">' + H.head("Atmos Deals", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s picks for open Hawaiian and Alaska award seats from Honolulu.</span>' +
-      '<div style="' + H.grp + '; padding: 10px">' + dealTiles("atmos") + "</div></section>";
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s picks for open Hawaiian and Alaska award seats from Honolulu.</span>' + body + "</section>";
   }
   function dealsSeats() {
+    if (!S.cal) loadCal();
+    var L = liveRoutes();
+    var region = function (k, test, kick) {
+      var rs = L ? L.filter(function (r) { return test(r.dest); }).slice(0, 3) : [];
+      if (rs.length) return tileStack(rs.map(function (r) { return routeTile(r, kick); }).join(""), true);
+      return L ? '<span style="display: block; font-size: 14px; color: #6e6e73; padding: 4px 2px">No deal dates here right now. Check back tomorrow.</span>' : tileStack(sampleTiles(k, kick), false);
+    };
     return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Award Seat Deals", "") +
       '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">New award seats from Honolulu, by where you want to go.</span>' +
-      '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", dealTiles("japan"), false) +
-      ddRow("dMain", "U.S. Mainland", "Las Vegas, Seattle, New York and more", "", dealTiles("mainland"), false) +
-      ddRow("dGlobal", "Global", "Asia, Europe and the South Pacific", "", dealTiles("global"), true) + "</div></section>";
+      '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", region("japan", function (d) { return R_JP.test(d); }, "Japan deal"), false) +
+      ddRow("dMain", "U.S. Mainland", "Las Vegas, Seattle, New York and more", "", region("mainland", function (d) { return !R_JP.test(d) && !R_GLOB.test(d); }, "Mainland deal"), false) +
+      ddRow("dGlobal", "Global", "Asia, Europe and the South Pacific", "", region("global", function (d) { return R_GLOB.test(d); }, "Global deal"), true) + "</div></section>";
   }
   function dealsBonuses(t) {
-    var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "Ends");
+    var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "Expires") + hMsg("deals");
     var today0 = iso(t), mine = heldBanks();
     if (!S.tb) { loadTB(); h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Loading the latest bonuses...</div>'; }
     else if (S.tb === "err") h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Live bonuses are unavailable right now. Check back shortly.</div>';
@@ -1171,10 +1215,20 @@
       var live = S.tb.filter(function (b) { return b && b.bank && b.partner && +b.bonusPct > 0 && (!b.expiresDate || b.expiresDate >= today0); })
         .sort(function (a, b) { return (MAJOR[a.bank] || 9) - (MAJOR[b.bank] || 9) || String(a.expiresDate || "9").localeCompare(String(b.expiresDate || "9")); });
       var major = live.filter(function (b) { return MAJOR[b.bank]; }), other = live.filter(function (b) { return !MAJOR[b.bank]; });
+      var PROG = { chase: ["chase", "Chase"], "capital-one": ["capone", "Capital One"], amex: ["amex", "Amex"] };
+      var bal = function (k) { var p = S.wallet && (S.wallet.points || []).filter(function (x) { return x.program === k; })[0]; return p && p.balance != null ? p.balance : null; };
       var row = function (b, i, n) {
-        var d = b.expiresDate ? parseOpened(b.expiresDate) : null, left = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null, my = mine[BANKP[b.bank]];
+        var d = b.expiresDate ? parseOpened(b.expiresDate) : null, left = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
         var right = pill("+" + esc(b.bonusPct) + "%") + '<span style="flex: none; min-width: 44px; text-align: right; font-size: 13.5px; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? MON[d.m - 1] + " " + d.d : "Open") + "</span>";
-        return ddRow("tb" + (b.id || i), esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)), my ? '<span style="font-weight: 700; color: #0f5c6e">You have these points</span>' : "", right, transferSteps(b), i === n - 1);
+        var pg = PROG[b.bank], under = "";
+        if (pg) {
+          var v = bal(pg[0]), editing = S.ui.tbEdit === pg[0] + i;
+          under = editing ? '<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 0 12px"><input data-bal="' + pg[0] + '" inputmode="numeric" aria-label="Your ' + pg[1] + ' points" placeholder="' + (v != null ? fmtNum(v) : "0") + '" style="' + ST.inp + '; width: 140px; padding: 7px 10px">' +
+              '<button type="button" data-act="balSave" data-at="deals" style="' + ST.gold + '; padding: 7px 14px; font-size: 14px">Save</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div>' :
+            '<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 0 0 10px; font-size: 13.5px; color: #0f5c6e; font-weight: 600"><span>' +
+              (v != null ? "You currently have " + fmtNum(v) + " " + pg[1] + " points" : "Add your " + pg[1] + " points") + '</span><button type="button" data-act="tbEdit" data-k="' + pg[0] + i + '" style="font: inherit; font-size: 12.5px; font-weight: 700; color: #c2410c; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 2px 10px; cursor: pointer">' + (v != null ? "Update" : "Add") + "</button></div>";
+        }
+        return ddRow("tb" + (b.id || i), esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)), "", right, transferSteps(b), i === n - 1, under);
       };
       h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("") : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No Chase, Capital One or Amex bonuses running right now.</div>') + "</div>";
       if (other.length) h += '<div style="' + H.grp + '">' + ddRow("tbOther", "Other banks (" + other.length + ")", "Citi, Bilt and smaller programs", "",
@@ -1270,6 +1324,7 @@
     if (act === "chat") { location.hash = "page=chat"; return; }
     if (act === "go") { location.hash = "page=" + b.getAttribute("data-pg"); return; }
     if (act === "nav") { location.hash = b.getAttribute("data-h"); return; }
+    if (act === "tbEdit") { S.ui = { tbEdit: b.getAttribute("data-k") }; S.msgAt = "deals"; paint(); return; }
     if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
     if (act === "addSave") {
       var f = readCard(null);
