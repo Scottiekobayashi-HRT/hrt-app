@@ -794,15 +794,16 @@
         h += bigNum("&hellip;", "Scottie is picking your next card", "He looks at your wallet, your points and where you want to go, then texts you the card, the date to apply and the link.");
         h += '<a href="' + sms("Hey Scottie, which card should I get next?") + '" style="' + gold + '">Text Scottie about my next card</a>';
       }
-      var lk = "font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0";
-      h += '</div><span style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px">' +
-        (nc && S.waiting ? '<button type="button" data-act="hWait" aria-expanded="' + !!S.ui.wait + '" style="' + lk + '">' + (S.ui.wait ? "Hide what we&#39;re waiting for" : "What are we waiting for?") + "</button>" : "") +
-        '<button type="button" data-act="hWhy" aria-expanded="' + !!S.ui.why + '" style="' + lk + '">' + (S.ui.why ? "Hide what Scottie weighs" : "What Scottie weighs when he picks your card") + "</button></span>";
-      if (S.ui.wait) h += '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px"><b style="font-size: 15px">What we&#39;re waiting for</b>' +
-        (S.waitWhy ? '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">' + esc(S.waitWhy) + "</span>" :
+      var disc = function (act, open, label, body, last) {
+        return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="' + act + '" aria-expanded="' + !!open + '" style="' + H.row + '; padding: 13px 0"><span style="flex: 1; font-size: 15.5px; font-weight: 600; color: #1b2430">' + label + "</span>" +
+          '<span aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #fdf1e6; transition: transform 0.2s; transform: rotate(' + (open ? 180 : 0) + 'deg)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></button>' +
+          (open ? '<div style="padding: 0 0 14px">' + body + "</div>" : "") + "</div>";
+      };
+      var waitBody = '<div style="display: flex; flex-direction: column; gap: 10px">' + (S.waitWhy ? '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">' + esc(S.waitWhy) + "</span>" :
           '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">Scottie is spacing your applications so the bank says yes and you stay eligible for the full welcome bonus. Text him and he&#39;ll tell you exactly what he&#39;s waiting on.</span>') +
         '<a href="' + sms("Hey Scottie, what are we waiting for on my next card?") + '" style="font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none">Ask Scottie about it &rsaquo;</a></div>';
-      if (S.ui.why) h += '<div style="' + H.grp + '; padding: 14px 16px">' + whyList() + "</div>";
+      h += '</div><div style="' + H.grp + '">' + (nc && S.waiting ? disc("hWait", S.ui.wait, "What are we waiting for?", waitBody, false) : "") +
+        disc("hWhy", S.ui.why, "What Scottie weighs when he recommends your card", whyList(), true) + "</div>";
       return h + "</section>";
     }
     h += bigNum("75,000", "welcome points, a typical next card", worth(75000));
@@ -845,6 +846,15 @@
     });
     return out;
   }
+  /* Travel protection (Dec 18, Scottie): when booking flights, hotels, rental cars or other travel, a card with strong
+     trip protections comes first, even over bigger multipliers on cards without them. Sapphire leads; Atmos Summit
+     (Visa Infinite: trip delay, lost and delayed bags, primary rental car) is close, but trip cancellation is only $2,500.
+     3 = best, 2 = strong. Rental cars also need primary rental car coverage. */
+  var PROTECT = { "chase-sapphire-preferred": 3, "chase-sapphire-reserve": 3, "chase-sapphire-reserve-business": 3, "capone-venture-x": 2,
+    "atmos-summit": 2, "amex-platinum": 2, "chase-ink-business-preferred": 2, "boa-premium-rewards": 2 };
+  var PRIMARY_CAR = { "chase-sapphire-preferred": 1, "chase-sapphire-reserve": 1, "chase-sapphire-reserve-business": 1, "capone-venture-x": 1, "atmos-summit": 1, "chase-ink-business-preferred": 1 };
+  var TRAVEL = { flights: 1, hotels: 1, "car-rental": 1, travel: 1 };
+  function protect(c, g) { var p = PROTECT[c.id] || 0; if (g === "car-rental" && !PRIMARY_CAR[c.id]) p = Math.min(p, 1); return p; }
   function bestUse(entries, t) {
     var E = catalog().earning || [], byCard = {};
     var urPair = entries.some(function (e) { return /^chase-(sapphire|ink-business-preferred)/.test(e.cardId); });
@@ -860,19 +870,24 @@
       var ranked = cards.map(function (x) {
         var mine = byCard[x.c.id] || [];
         var own = top(mine.filter(function (r) { return r.groups.indexOf(g[0]) > -1; })), base = top(mine.filter(function (r) { return r.groups.indexOf("everyday") > -1; }));
+        if (!own && TRAVEL[g[0]]) own = top(mine.filter(function (r) { return r.groups.indexOf("travel") > -1; }));
         var r = own && (!base || val(own) > val(base)) ? own : base;
-        return { x: x, r: r, v: r ? val(r) : 1, real: !!(own && r === own) };
-      }).filter(function (o) { return o.r; }).sort(function (a, b) { return b.v - a.v; });
+        var pr = TRAVEL[g[0]] ? protect(x.c, g[0]) : 0;
+        return { x: x, r: r, v: r ? val(r) : 1, real: !!(own && r === own) || pr >= 2, pr: pr };
+      }).filter(function (o) { return o.r; }).sort(function (a, b) { return (b.pr >= 2 ? b.pr : 0) - (a.pr >= 2 ? a.pr : 0) || b.v - a.v; });
       /* Only list a purchase type when the winner has a real bonus there, not just its everyday rate */
       if (!ranked.length || (g[0] !== "everyday" && (!ranked[0].real || ranked[0].r.rate <= 1))) return;
       ranked[0].x.wins.push(g[1] + " " + tag(ranked[0].r));
       var use = [ranked[0]];
-      if (ranked[1] && ranked[1].r.rate > 1 && (ranked[1].real || g[0] === "everyday") && ranked[1].v >= ranked[0].v * 0.8) use.push(ranked[1]);
-      rows.push({ label: g[1], use: use.map(function (o) { return { x: o.x, tag: tag(o.r) }; }) });
+      if (ranked[0].pr >= 2) {
+        /* the runner-up with real protection too (Atmos Summit behind Sapphire) */
+        if (ranked[1] && ranked[1].pr >= 2) use.push(ranked[1]);
+      } else if (ranked[1] && ranked[1].r.rate > 1 && (ranked[1].real || g[0] === "everyday") && ranked[1].v >= ranked[0].v * 0.8) use.push(ranked[1]);
+      rows.push({ label: g[1], travel: !!TRAVEL[g[0]], use: use.map(function (o) { return { x: o.x, tag: tag(o.r), pr: o.pr }; }) });
     });
     var rot = [], fx = [];
     cards.forEach(function (x) {
-      x.rot = rotating(x.c, t); x.fx = noFx(x.c);
+      x.rot = rotating(x.c, t); x.fx = noFx(x.c); x.pr = PROTECT[x.c.id] || 0;
       x.rot.forEach(function (q) { rot.push({ x: x, q: q }); });
       if (x.fx) fx.push(x);
     });
@@ -880,6 +895,7 @@
   }
   function pill(txt, kind) {
     var st = kind === "fx" ? "color: #0f5c6e; background: #e6f4f7; border: 1px solid #a9d6e0" :
+      kind === "pr" ? "color: #ffffff; background: #1b2430; border: 1px solid #1b2430" :
       kind === "rot" ? "color: #1b2430; background: #ffffff; border: 1px dashed #d97040" :
       kind === "end" ? "color: #ffffff; background: #c2410c; border: 1px solid #c2410c" : "color: #1b2430; background: #fdf1e6; border: 1px solid #f2c3a3";
     return '<span style="font-size: 12.5px; font-weight: 700; ' + st + '; border-radius: ' + (kind === "rot" ? "10px" : "99px") + '; padding: 3px 8px; ' + (kind === "rot" ? "line-height: 1.35" : "white-space: nowrap") + '">' + txt + "</span>";
@@ -891,36 +907,43 @@
   function useHead(sample, tier) {
     return '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">' + (sample ? "Sample wallet. Add your cards under My Stuff and this shows your own." : tier === "pro" ? "Based on your cards." : "Based on the cards in My Stuff.") + "</span>";
   }
-  var NOTE = '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Compared by what the points are worth, not just the multiplier. Bonus rates that need the bank&#39;s travel site, and short-term promos, aren&#39;t counted. Rotating categories need you to activate them each quarter.</span>';
+  var DEFN = '<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #4a5563; padding: 0 6px; line-height: 1.45">' +
+    '<span><b style="color: #1b2430">What &ldquo;3X&rdquo; means:</b> &ldquo;Gas 3X&rdquo; means every $1 you spend at a gas station earns 3 points.</span>' +
+    '<span><b style="color: #1b2430">How we pick:</b> compared by what the points are worth, not just the multiplier, so a 7X hotel point doesn&#39;t beat a 4X bank point. Bonus rates that need the bank&#39;s travel site, and short-term promos, aren&#39;t counted. Rotating categories need you to activate them each quarter.</span>' +
+    '<span><b style="color: #1b2430">Booking travel:</b> the card that protects your trip comes first (trip delay, cancellation, lost bags, primary rental car coverage), even when another card earns more. Sapphire leads. Atmos Summit is close, but its trip cancellation coverage is only $2,500.</span></div>';
   function buildUse(tier, t) {
     var list = S.wallet ? active(S.wallet) : [], sample = !list.length;
     if (sample) list = [{ id: "u1", cardId: "chase-sapphire-preferred" }, { id: "u2", cardId: "capone-venture-x" }, { id: "u3", cardId: "amex-gold" }, { id: "u4", cardId: "atmos-summit" }, { id: "u5", cardId: "chase-freedom-flex" }];
     var B = bestUse(list, t);
-    var cards = B.cards.slice().sort(function (a, b) { return (b.wins.length + b.rot.length) - (a.wins.length + a.rot.length); });
-    var cardLabel = function (x) { return '<span style="display: flex; align-items: center; gap: 10px; min-width: 0">' + chip(x.c) + '<span style="font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere">' + nick(x.e) + "</span></span>"; };
-    var row = function (l, r, last, wide) { return '<div style="display: grid; grid-template-columns: ' + (wide ? "minmax(0, 0.8fr) minmax(0, 1.2fr)" : "minmax(0, 1fr) minmax(0, 1.15fr)") + '; gap: 12px; align-items: start; padding: 11px 0; ' + (last ? "" : H.sep) + '"><span style="min-width: 0">' + l + '</span><span style="display: flex; flex-wrap: wrap; gap: 5px; min-width: 0">' + r + "</span></div>"; };
-    /* Chart 1: card first */
-    var h = '<section aria-label="What is each card best for" style="' + H.tile + '">' + H.head("What&#39;s each card best for?", "Use it for") + useHead(sample, tier);
-    h += '<div style="' + H.grp + '">' + cards.map(function (x, i) {
-      var r = x.wins.map(function (w) { return pill(esc(w)); }).join("") + x.rot.map(rotPill).join("") + (x.fx ? pill("0% foreign fee", "fx") : "");
-      return row(cardLabel(x), r || '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>', i === cards.length - 1);
-    }).join("") + "</div>" + NOTE + "</section>";
-    /* Chart 2: purchase first */
-    var rows = B.rows.slice(), out = [];
-    rows.forEach(function (r) { if (r.label !== "Everything else") out.push(r); });
-    var h2 = '<section aria-label="Which card should I use for this purchase" style="' + H.tile + '">' + H.head("Which card should I use for...", "Use") + useHead(sample, tier);
-    var lab = function (t) { return '<span style="font-size: 15px; font-weight: 600; color: #1b2430">' + t + "</span>"; };
-    var use = function (u) { return u.map(function (o) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(o.x.e) + "</span>" + pill(esc(o.tag)) + "</span>"; }).join(""); };
-    var lines = out.map(function (r) { return [lab(r.label), use(r.use)]; });
-    B.rot.forEach(function (o) { lines.push([lab(o.q.now ? "Rotating 5X this quarter" : "Rotating 5X next quarter") + '<span style="display: block; font-size: 12.5px; color: #4a5563">' + esc(o.q.cats) + "</span>",
-      use([{ x: o.x, tag: o.q.rate + "X" }]) + (o.q.now ? (o.q.soon ? pill("Ends " + o.q.until, "end") : pill("Until " + o.q.until, "rot")) : pill("From " + o.q.from, "rot"))]); });
+    var cards = B.cards.slice().sort(function (a, b) { return (b.wins.length + b.rot.length + b.pr) - (a.wins.length + a.rot.length + a.pr); });
+    var row = function (l, r, last, cols) { return '<div style="display: grid; grid-template-columns: ' + cols + '; gap: 12px; align-items: start; padding: 12px 0; ' + (last ? "" : H.sep) + '"><span style="min-width: 0">' + l + '</span><span style="display: flex; flex-wrap: wrap; gap: 5px; min-width: 0">' + r + "</span></div>"; };
+    var colHead = function (l, r, cols) { return '<div style="display: grid; grid-template-columns: ' + cols + '; gap: 12px; padding: 10px 0 6px; border-bottom: 0.5px solid rgba(60,60,67,0.18); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73"><span>' + l + "</span><span>" + r + "</span></div>"; };
+    /* Chart 1: Card Strengths (card first). Card picture on top, name under it. */
+    var C1 = "minmax(0, 0.7fr) minmax(0, 1.3fr)";
+    var big = function (c) { return c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="display: block; width: 64px; height: 41px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.25); background: #f6f4f1">' :
+      '<span aria-hidden="true" style="display: block; position: relative; width: 64px; height: 41px; border-radius: 6px; background: linear-gradient(135deg, #2c3a4b, #1b2430); box-shadow: 0 1px 4px rgba(0,0,0,0.25)"><span style="position: absolute; left: 9px; top: 14px; width: 12px; height: 9px; border-radius: 2px; background: rgba(255,230,160,0.9)"></span></span>'; };
+    var h = '<section aria-label="Card strengths" style="' + H.tile + '">' + H.head("Card Strengths", "") + useHead(sample, tier);
+    h += '<div style="' + H.grp + '">' + colHead("Card", "Best used for", C1) + cards.map(function (x, i) {
+      var r = (x.pr >= 2 ? pill("Travel protection", "pr") : "") + x.wins.map(function (w) { return pill(esc(w)); }).join("") + x.rot.map(rotPill).join("") + (x.fx ? pill("0% foreign fee", "fx") : "");
+      return row('<span style="display: flex; flex-direction: column; gap: 6px">' + big(x.c) + '<span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + "</span></span>",
+        r || '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>', i === cards.length - 1, C1);
+    }).join("") + "</div>" + DEFN + "</section>";
+    /* Chart 2: Spend Categories (purchase first) */
+    var C2 = "minmax(0, 0.8fr) minmax(0, 1.2fr)";
+    var lab = function (tx, sub) { return '<span style="display: block; font-size: 15px; font-weight: 600; color: #1b2430; line-height: 1.25">' + tx + "</span>" + (sub ? '<span style="display: block; font-size: 12.5px; color: #4a5563; margin-top: 2px">' + sub + "</span>" : ""); };
+    var line = function (x, pills) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + '</span><span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end">' + pills + "</span></span>"; };
+    var use = function (u) { return u.map(function (o) { return line(o.x, pill(esc(o.tag)) + (o.pr >= 2 ? pill("Protected", "pr") : "")); }).join(""); };
+    var lines = [];
+    B.rows.forEach(function (r) { if (r.label !== "Everything else") lines.push([lab(r.label), use(r.use)]); });
+    lines.push([lab("Foreign transaction fee"), B.fx.length ? B.fx.map(function (x) { return line(x, pill("0%", "fx")); }).join("") :
+      '<span style="font-size: 13px; color: #b4501f; font-weight: 600">None of your cards. Each one adds about 3% to purchases abroad.</span>']);
+    B.rot.forEach(function (o) { lines.push([lab(o.q.now ? "Rotating 5X this quarter" : "Rotating 5X next quarter", esc(o.q.cats)),
+      line(o.x, pill(o.q.rate + "X")) + (o.q.now ? (o.q.soon ? pill("Ends " + o.q.until, "end") : pill("Until " + o.q.until, "rot")) : pill("From " + o.q.from, "rot"))]); });
     var ev = B.rows.filter(function (r) { return r.label === "Everything else"; })[0];
     if (ev) lines.push([lab("Everything else"), use(ev.use)]);
-    lines.push([lab("Overseas") + '<span style="display: block; font-size: 12.5px; color: #4a5563">Shopping and dining abroad</span>',
-      B.fx.length ? B.fx.map(function (x) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + "</span>" + pill("0% foreign fee", "fx") + "</span>"; }).join("") :
-        '<span style="font-size: 13px; color: #b4501f; font-weight: 600">None of your cards. Each one adds about 3% to purchases abroad.</span>']);
-    h2 += '<div style="' + H.grp + '">' + lines.map(function (l, i) { return row(l[0], l[1], i === lines.length - 1, true); }).join("") + "</div>";
-    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Two cards in a row means both earn about the same. Use either.</span></section>';
+    var h2 = '<section aria-label="Spend categories" style="' + H.tile + '">' + H.head("Spend Categories", "") + useHead(sample, tier);
+    h2 += '<div style="' + H.grp + '">' + colHead("", "Best card to use", C2) + lines.map(function (l, i) { return row(l[0], l[1], i === lines.length - 1, C2); }).join("") + "</div>";
+    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Two cards in a row means either works. For travel, the first card protects your trip best.</span></section>';
     return h + h2;
   }
   function pageBuild() {
