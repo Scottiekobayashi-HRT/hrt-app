@@ -734,11 +734,12 @@
       { id: "s4", cardId: "amex-hilton-aspire", opened: (t.y - 3) + "-09-08", status: "downgrade", plan: "Downgrade to the no-fee Hilton Honors card unless you use the resort credits." },
       { id: "s5", cardId: "chase-sapphire-preferred", opened: (t.y - 3) + "-03-14" },
       { id: "s6", cardId: "chase-freedom-unlimited", opened: (t.y - 4) + "-05" },
+      { id: "s8", cardId: "chase-freedom-flex", opened: (t.y - 1) + "-08" },
       { id: "s7", cardId: "custom", custom: { name: "Chase Freedom (original)", issuer: "Chase", fee: 0 }, status: "closed", opened: (t.y - 8) + "-02", changedOn: (t.y - 1) + "-06" }
     ], points: [
       { program: "atmos", balance: 132000, asOf: iso(addDays(t, -6)) }, { program: "amex", balance: 84200, asOf: iso(addDays(t, -6)) },
       { program: "chase", balance: 61500, asOf: iso(addDays(t, -20)) }
-    ], ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000 } } };
+    ], ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000, why: "Your next card is a Capital One card. Capital One likes to see at least 3 months since your last application, and your last one was in late November. Waiting keeps your approval odds high." } } };
   }
 
   /* ---------- Home: Build Points, all of it on one page (Dec 18) ----------
@@ -765,7 +766,7 @@
   function whyList() {
     return '<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px">' + WHY.map(function (x) {
       return '<li style="display: flex; gap: 10px; font-size: 14.5px; color: #3a4452; line-height: 1.4"><span aria-hidden="true" style="flex: none; color: #d97040; font-weight: 800">&#10003;</span><span><b style="color: #1b2430">' + x[0] + ".</b> " + x[1] + "</span></li>";
-    }).join("") + "</ul>";
+    }).join("") + "</ul>" + '<b style="display: block; margin-top: 12px; font-size: 15px; color: #1b2430">Without knowing all of this, picking your next card is like playing darts blindfolded.</b>';
   }
   function bigNum(n, label, sub) {
     return '<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px 0 10px"><span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 40px; line-height: 1; color: #1b2430">' + n + "</span>" +
@@ -784,14 +785,23 @@
         h += p ? bigNum(fmtNum(p), "welcome points expected", worth(p)) : "";
         var when = days === null ? "Scottie will tell you" : days > 1 ? MON[d.m - 1] + " " + d.d + " (in " + days + " days)" : days === 1 ? "Tomorrow" : days === 0 ? "Today" : "Now. You&#39;re " + (-days >= 14 ? Math.round(-days / 7) + " weeks" : -days + (days === -1 ? " day" : " days")) + " past the date.";
         h += '<div style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 0.5px solid rgba(60,60,67,0.18); font-size: 15px"><span style="color: #4a5563">When to apply</span><b style="text-align: right">' + when + "</b></div>";
-        if (days !== null && days <= 0 && nc.applyUrl) h += '<a href="' + esc(nc.applyUrl) + '" target="_blank" rel="noopener sponsored" style="' + gold + '">Here&#39;s your application link &rsaquo;</a>';
-        else h += '<span style="display: block; font-size: 14px; color: #4a5563; padding-bottom: 8px">No action needed yet. Scottie will text you the link and steps when it&#39;s time.</span>';
-        h += '<a href="' + sms("Hey Scottie, I'm ready for my next card. Send the link and instructions.") + '" style="' + gold + '; margin-top: 8px">Hey Scottie, I&#39;m ready. Send link &amp; steps</a>';
+        var waiting = days !== null && days > 0;
+        if (!waiting && nc.applyUrl) h += '<a href="' + esc(nc.applyUrl) + '" target="_blank" rel="noopener sponsored" style="' + gold + '">Here&#39;s your application link &rsaquo;</a>';
+        else if (!waiting) h += '<a href="' + sms("Hey Scottie, I'm ready for my next card. Send the link and instructions.") + '" style="' + gold + '">Hey Scottie, I&#39;m ready. Send link &amp; steps</a>';
+        else h += '<span style="display: block; font-size: 14px; color: #4a5563; padding-bottom: 4px">No action needed yet. Scottie will text you the link and steps when it&#39;s time.</span>';
+        S.waiting = waiting; S.waitWhy = nc.why || "";
       } else {
         h += bigNum("&hellip;", "Scottie is picking your next card", "He looks at your wallet, your points and where you want to go, then texts you the card, the date to apply and the link.");
         h += '<a href="' + sms("Hey Scottie, which card should I get next?") + '" style="' + gold + '">Text Scottie about my next card</a>';
       }
-      h += '</div><button type="button" data-act="hWhy" aria-expanded="' + !!S.ui.why + '" style="font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: center">' + (S.ui.why ? "Hide what Scottie weighs" : "What Scottie weighs when he picks your card") + "</button>";
+      var lk = "font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0";
+      h += '</div><span style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px">' +
+        (nc && S.waiting ? '<button type="button" data-act="hWait" aria-expanded="' + !!S.ui.wait + '" style="' + lk + '">' + (S.ui.wait ? "Hide what we&#39;re waiting for" : "What are we waiting for?") + "</button>" : "") +
+        '<button type="button" data-act="hWhy" aria-expanded="' + !!S.ui.why + '" style="' + lk + '">' + (S.ui.why ? "Hide what Scottie weighs" : "What Scottie weighs when he picks your card") + "</button></span>";
+      if (S.ui.wait) h += '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px"><b style="font-size: 15px">What we&#39;re waiting for</b>' +
+        (S.waitWhy ? '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">' + esc(S.waitWhy) + "</span>" :
+          '<span style="font-size: 14.5px; color: #3a4452; line-height: 1.45">Scottie is spacing your applications so the bank says yes and you stay eligible for the full welcome bonus. Text him and he&#39;ll tell you exactly what he&#39;s waiting on.</span>') +
+        '<a href="' + sms("Hey Scottie, what are we waiting for on my next card?") + '" style="font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none">Ask Scottie about it &rsaquo;</a></div>';
       if (S.ui.why) h += '<div style="' + H.grp + '; padding: 14px 16px">' + whyList() + "</div>";
       return h + "</section>";
     }
@@ -805,7 +815,7 @@
   function buildWhy() {
     return '<section aria-label="Why have Scottie recommend your cards" style="' + H.tile + '">' + H.head("Why have Scottie recommend your cards?", "") +
       '<div style="' + H.grp + '; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><span style="font-size: 14.5px; font-weight: 700; color: #1b2430">Scottie&#39;s picks are based on:</span>' + whyList() +
-      '<span style="font-size: 14.5px; color: #3a4452; border-top: 0.5px solid rgba(60,60,67,0.18); padding-top: 12px">Play your cards wrong and you can miss out on huge welcome bonuses. That&#39;s why you should let Scottie recommend your next card.</span></div></section>';
+      '<span style="font-size: 14.5px; color: #3a4452; border-top: 0.5px solid rgba(60,60,67,0.18); padding-top: 12px">That&#39;s why you should let Scottie recommend your next card. Play your cards wrong and you can miss out on huge welcome bonuses.</span></div></section>';
   }
   /* Best card per purchase type, from the earning list. Rates that need a bank travel site or app ("via") don't count here. */
   /* Conservative value of one point, in cents, so a 7X hotel point doesn't "beat" a 4X bank point.
@@ -813,49 +823,112 @@
   var CPP = { "Membership Rewards points": 1.5, "Ultimate Rewards points": 1.5, "Ultimate Rewards points (cash back)": 1, "Capital One miles": 1.5,
     "Atmos Rewards points": 1.3, "% cash back": 1, "Rapid Rewards points": 1.3, "United MileagePlus miles": 1.2, "Marriott Bonvoy points": 0.7,
     "SkyMiles": 1.1, "Hilton Honors points": 0.5, "Bilt Points": 1.5, "points": 1 };
-  function bestUse(entries) {
+  /* 0% foreign transaction fee, from the foreign_fee column of the HRT-My-Wallet-card-catalog sheet (Dec 18).
+     The dashboard catalog file doesn't carry that column yet, so it lives here; a card's otherPerks text also counts. */
+  var NOFX = ("chase-sapphire-preferred atmos-summit atmos-ascent amex-gold amex-platinum amex-business-gold amex-business-platinum capone-venture capone-venture-x " +
+    "chase-sapphire-reserve chase-sapphire-reserve-business chase-ink-business-preferred chase-ink-business-premier chase-southwest-plus chase-southwest-premier " +
+    "chase-southwest-priority chase-southwest-premier-business chase-southwest-performance-business chase-united-gateway chase-united-explorer chase-united-quest " +
+    "chase-united-club chase-marriott-boundless chase-marriott-bold capone-ventureone capone-venture-x-business capone-quicksilver capone-savor amex-delta-blue " +
+    "amex-delta-gold amex-delta-platinum amex-delta-reserve amex-hilton-honors amex-hilton-surpass amex-hilton-aspire amex-marriott-bevy amex-marriott-brilliant " +
+    "atmos-business barclays-hawaiian barclays-hawaiian-business bilt-blue bilt-obsidian bilt-palladium boa-premium-rewards boa-travel-rewards").split(" ");
+  function noFx(c) { return c.foreignFee != null ? +c.foreignFee === 0 : NOFX.indexOf(c.id) > -1 || /no foreign transaction fee/i.test(c.otherPerks || ""); }
+  /* Rotating 5% categories (Freedom Flex): this quarter and, in its last month, next quarter. From the catalog's quarterly list. */
+  function rotating(c, t) {
+    var Q = (catalog().quarterly || []).filter(function (q) { return q.card === c.id; }), out = [];
+    var qn = function (y, m) { return y + "-Q" + (Math.floor((m - 1) / 3) + 1); };
+    var cur = qn(t.y, t.m), em = Math.floor((t.m - 1) / 3) * 3 + 3, end = { y: t.y, m: em, d: daysIn(t.y, em) };
+    var nx = addDays(end, 1), next = qn(nx.y, nx.m), left = dayNum(end.y, end.m, end.d) - dayNum(t.y, t.m, t.d);
+    var clean = function (x) { return String(x || "").replace(/\s*\([^)]*\)/g, ""); };
+    Q.forEach(function (q) {
+      if (q.quarter === cur) out.push({ rate: q.rate, cats: clean(q.categories), until: MON[end.m - 1] + " " + end.d, soon: left <= 31, now: true });
+      if (q.quarter === next && left <= 31) out.push({ rate: q.rate, cats: clean(q.categories), from: MON[nx.m - 1] + " " + nx.d, now: false });
+    });
+    return out;
+  }
+  function bestUse(entries, t) {
     var E = catalog().earning || [], byCard = {};
     var urPair = entries.some(function (e) { return /^chase-(sapphire|ink-business-preferred)/.test(e.cardId); });
     var val = function (r) { var c = CPP[r.currency]; if (c == null) return 0; if (r.currency === "Ultimate Rewards points (cash back)" && urPair) c = 1.5; return r.rate * c; };
-    E.forEach(function (r) { if (!r.via && r.rate && CPP[r.currency] != null) (byCard[r.card] = byCard[r.card] || []).push(r); });
-    var cards = entries.map(function (e) { return { e: e, c: cardFor(e), wins: [] }; }).filter(function (x) { return x.c && x.c.id; });
-    var seen = {}; cards = cards.filter(function (x) { if (seen[x.c.id + "|" + (x.e.holder || "")]) return false; seen[x.c.id + "|" + (x.e.holder || "")] = 1; return true; });
+    var portal = /through (Chase|Capital One|Amex|Citi)|AmexTravel|travel portal/i;
+    E.forEach(function (r) { if (!r.via && !portal.test(r.category) && r.rate && CPP[r.currency] != null) (byCard[r.card] = byCard[r.card] || []).push(r); });
+    var seen = {}, cards = entries.map(function (e) { return { e: e, c: cardFor(e), wins: [] }; }).filter(function (x) {
+      if (!x.c || !x.c.id) return false; var k = x.c.id + "|" + (x.e.holder || ""); if (seen[k]) return false; seen[k] = 1; return true; });
+    var tag = function (r) { return (Math.round(r.rate * 10) / 10) + (r.currency === "% cash back" ? "%" : "X"); };
     var top = function (rs) { var b = null; rs.forEach(function (r) { if (!b || val(r) > val(b)) b = r; }); return b; };
+    var rows = [];
     GROUPS.forEach(function (g) {
-      var best = null, bestR = null, v = 0;
-      cards.forEach(function (x) {
+      var ranked = cards.map(function (x) {
         var mine = byCard[x.c.id] || [];
-        var r = top(mine.filter(function (r) { return r.groups.indexOf(g[0]) > -1; })) || top(mine.filter(function (r) { return r.groups.indexOf("everyday") > -1; }));
-        var rv = r ? val(r) : 1;
-        if (rv > v + 0.001) { v = rv; best = x; bestR = r; }
-      });
-      if (best && bestR && (g[0] === "everyday" || bestR.rate > 1)) best.wins.push(g[1] + " " + (Math.round(bestR.rate * 10) / 10) + (bestR.currency === "% cash back" ? "%" : "X"));
+        var own = top(mine.filter(function (r) { return r.groups.indexOf(g[0]) > -1; })), base = top(mine.filter(function (r) { return r.groups.indexOf("everyday") > -1; }));
+        var r = own && (!base || val(own) > val(base)) ? own : base;
+        return { x: x, r: r, v: r ? val(r) : 1, real: !!(own && r === own) };
+      }).filter(function (o) { return o.r; }).sort(function (a, b) { return b.v - a.v; });
+      /* Only list a purchase type when the winner has a real bonus there, not just its everyday rate */
+      if (!ranked.length || (g[0] !== "everyday" && (!ranked[0].real || ranked[0].r.rate <= 1))) return;
+      ranked[0].x.wins.push(g[1] + " " + tag(ranked[0].r));
+      var use = [ranked[0]];
+      if (ranked[1] && ranked[1].r.rate > 1 && (ranked[1].real || g[0] === "everyday") && ranked[1].v >= ranked[0].v * 0.8) use.push(ranked[1]);
+      rows.push({ label: g[1], use: use.map(function (o) { return { x: o.x, tag: tag(o.r) }; }) });
     });
-    return cards;
+    var rot = [], fx = [];
+    cards.forEach(function (x) {
+      x.rot = rotating(x.c, t); x.fx = noFx(x.c);
+      x.rot.forEach(function (q) { rot.push({ x: x, q: q }); });
+      if (x.fx) fx.push(x);
+    });
+    return { cards: cards, rows: rows, rot: rot, fx: fx };
   }
-  function buildUse(tier) {
+  function pill(txt, kind) {
+    var st = kind === "fx" ? "color: #0f5c6e; background: #e6f4f7; border: 1px solid #a9d6e0" :
+      kind === "rot" ? "color: #1b2430; background: #ffffff; border: 1px dashed #d97040" :
+      kind === "end" ? "color: #ffffff; background: #c2410c; border: 1px solid #c2410c" : "color: #1b2430; background: #fdf1e6; border: 1px solid #f2c3a3";
+    return '<span style="font-size: 12.5px; font-weight: 700; ' + st + '; border-radius: ' + (kind === "rot" ? "10px" : "99px") + '; padding: 3px 8px; ' + (kind === "rot" ? "line-height: 1.35" : "white-space: nowrap") + '">' + txt + "</span>";
+  }
+  function rotPill(q) {
+    return q.now ? pill(q.rate + "X rotating: " + esc(q.cats), "rot") + (q.soon ? pill("Ends " + q.until, "end") : pill("Until " + q.until, "rot")) :
+      pill("From " + q.from + ": " + q.rate + "X " + esc(q.cats), "rot");
+  }
+  function useHead(sample, tier) {
+    return '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">' + (sample ? "Sample wallet. Add your cards under My Stuff and this shows your own." : tier === "pro" ? "Based on your cards." : "Based on the cards in My Stuff.") + "</span>";
+  }
+  var NOTE = '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Compared by what the points are worth, not just the multiplier. Bonus rates that need the bank&#39;s travel site, and short-term promos, aren&#39;t counted. Rotating categories need you to activate them each quarter.</span>';
+  function buildUse(tier, t) {
     var list = S.wallet ? active(S.wallet) : [], sample = !list.length;
-    if (sample) list = [{ id: "u1", cardId: "chase-sapphire-preferred" }, { id: "u2", cardId: "capone-venture-x" }, { id: "u3", cardId: "amex-gold" }, { id: "u4", cardId: "atmos-summit" }];
-    var cards = bestUse(list).sort(function (a, b) { return b.wins.length - a.wins.length; });
-    var h = '<section aria-label="Which card should I use" style="' + H.tile + '">' + H.head("Which card should I use?", "Best for");
-    h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">' + (sample ? "Sample wallet. Add your cards under My Stuff and this shows your own." : tier === "pro" ? "Your cards, and the purchases each one earns the most on." : "The cards in My Stuff, and the purchases each one earns the most on.") + "</span>";
+    if (sample) list = [{ id: "u1", cardId: "chase-sapphire-preferred" }, { id: "u2", cardId: "capone-venture-x" }, { id: "u3", cardId: "amex-gold" }, { id: "u4", cardId: "atmos-summit" }, { id: "u5", cardId: "chase-freedom-flex" }];
+    var B = bestUse(list, t);
+    var cards = B.cards.slice().sort(function (a, b) { return (b.wins.length + b.rot.length) - (a.wins.length + a.rot.length); });
+    var cardLabel = function (x) { return '<span style="display: flex; align-items: center; gap: 10px; min-width: 0">' + chip(x.c) + '<span style="font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere">' + nick(x.e) + "</span></span>"; };
+    var row = function (l, r, last, wide) { return '<div style="display: grid; grid-template-columns: ' + (wide ? "minmax(0, 0.8fr) minmax(0, 1.2fr)" : "minmax(0, 1fr) minmax(0, 1.15fr)") + '; gap: 12px; align-items: start; padding: 11px 0; ' + (last ? "" : H.sep) + '"><span style="min-width: 0">' + l + '</span><span style="display: flex; flex-wrap: wrap; gap: 5px; min-width: 0">' + r + "</span></div>"; };
+    /* Chart 1: card first */
+    var h = '<section aria-label="What is each card best for" style="' + H.tile + '">' + H.head("What&#39;s each card best for?", "Use it for") + useHead(sample, tier);
     h += '<div style="' + H.grp + '">' + cards.map(function (x, i) {
-      return '<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: start; padding: 11px 0; ' + (i === cards.length - 1 ? "" : H.sep) + '">' +
-        '<span style="display: flex; align-items: center; gap: 10px; min-width: 0">' + chip(x.c) + '<span style="font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere">' + (x.e.cardId ? nick(x.e) : "") + "</span></span>" +
-        '<span style="display: flex; flex-wrap: wrap; gap: 5px">' + (x.wins.length ? x.wins.map(function (w) {
-          return '<span style="font-size: 12.5px; font-weight: 700; color: #1b2430; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 3px 8px; white-space: nowrap">' + esc(w) + "</span>";
-        }).join("") : '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>') + "</span></div>";
-    }).join("") + "</div>";
-    h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Bonus rates that need the bank&#39;s travel site aren&#39;t shown here. Check the full tool for those, and for caps.</span>';
-    h += '<button type="button" data-act="go" data-pg="whichcard" style="' + H.btn + '">Open the full Which card tool <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>';
-    return h + "</section>";
+      var r = x.wins.map(function (w) { return pill(esc(w)); }).join("") + x.rot.map(rotPill).join("") + (x.fx ? pill("0% foreign fee", "fx") : "");
+      return row(cardLabel(x), r || '<span style="font-size: 13px; color: #8e8e93">Backup card. Others earn more.</span>', i === cards.length - 1);
+    }).join("") + "</div>" + NOTE + "</section>";
+    /* Chart 2: purchase first */
+    var rows = B.rows.slice(), out = [];
+    rows.forEach(function (r) { if (r.label !== "Everything else") out.push(r); });
+    var h2 = '<section aria-label="Which card should I use for this purchase" style="' + H.tile + '">' + H.head("Which card should I use for...", "Use") + useHead(sample, tier);
+    var lab = function (t) { return '<span style="font-size: 15px; font-weight: 600; color: #1b2430">' + t + "</span>"; };
+    var use = function (u) { return u.map(function (o) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(o.x.e) + "</span>" + pill(esc(o.tag)) + "</span>"; }).join(""); };
+    var lines = out.map(function (r) { return [lab(r.label), use(r.use)]; });
+    B.rot.forEach(function (o) { lines.push([lab(o.q.now ? "Rotating 5X this quarter" : "Rotating 5X next quarter") + '<span style="display: block; font-size: 12.5px; color: #4a5563">' + esc(o.q.cats) + "</span>",
+      use([{ x: o.x, tag: o.q.rate + "X" }]) + (o.q.now ? (o.q.soon ? pill("Ends " + o.q.until, "end") : pill("Until " + o.q.until, "rot")) : pill("From " + o.q.from, "rot"))]); });
+    var ev = B.rows.filter(function (r) { return r.label === "Everything else"; })[0];
+    if (ev) lines.push([lab("Everything else"), use(ev.use)]);
+    lines.push([lab("Overseas") + '<span style="display: block; font-size: 12.5px; color: #4a5563">Shopping and dining abroad</span>',
+      B.fx.length ? B.fx.map(function (x) { return '<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + "</span>" + pill("0% foreign fee", "fx") + "</span>"; }).join("") :
+        '<span style="font-size: 13px; color: #b4501f; font-weight: 600">None of your cards. Each one adds about 3% to purchases abroad.</span>']);
+    h2 += '<div style="' + H.grp + '">' + lines.map(function (l, i) { return row(l[0], l[1], i === lines.length - 1, true); }).join("") + "</div>";
+    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Two cards in a row means both earn about the same. Use either.</span></section>';
+    return h + h2;
   }
   function pageBuild() {
     var t = today(), tier = root.getAttribute("data-tier") || "guest";
     var h = '<div style="display: flex; flex-direction: column; gap: 16px">';
     if (S.sample) h += '<span style="font-size: 13px; color: #6e6e73; padding: 0 6px">Sample for the preview. Members see their own cards' + (tier === "pro" ? " and Scottie&#39;s pick for them" : "") + ".</span>";
     h += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
-      buildNext(t, tier) + (tier === "pro" ? "" : buildWhy()) + buildUse(tier) + "</div>";
+      buildNext(t, tier) + (tier === "pro" ? "" : buildWhy()) + buildUse(tier, t) + "</div>";
     return h + "</div>";
   }
 
@@ -908,7 +981,8 @@
     if (act !== "decide") S.msg = "";
     if (act !== "decide") S.msgAt = b.getAttribute("data-at") || S.msgAt;
     if (act === "hOpen") { S.ui = S.ui.open === id && !S.ui.edit && !S.ui.rm ? {} : { open: id }; S.msgAt = "cards"; paint(); return; }
-    if (act === "hWhy") { S.ui = { why: !S.ui.why }; paint(); return; }
+    if (act === "hWhy") { S.ui = { why: !S.ui.why, wait: S.ui.wait }; paint(); return; }
+    if (act === "hWait") { S.ui = { wait: !S.ui.wait, why: S.ui.why }; paint(); return; }
     if (act === "hClosed") { S.ui = { closed: !S.ui.closed }; paint(); return; }
     if (act === "hBal") { S.ui = { bal: true }; S.msgAt = "points"; paint(); return; }
     if (act === "hProg") { S.ui = { prog: true }; S.msgAt = "points"; paint(); return; }

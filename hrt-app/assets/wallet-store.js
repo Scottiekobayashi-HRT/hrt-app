@@ -166,6 +166,8 @@
         if (!isDay(o.nextCard.date)) throw fail("INVALID", "ops next card date");
         if (o.nextCard.applyUrl != null && !(typeof o.nextCard.applyUrl === "string" && o.nextCard.applyUrl.length <= 500 && /^https:\/\/[^\s"<>]+$/.test(o.nextCard.applyUrl))) throw fail("INVALID", "ops apply link");
         if (o.nextCard.bonusPts != null && !(typeof o.nextCard.bonusPts === "number" && o.nextCard.bonusPts >= 0 && o.nextCard.bonusPts < 1e7)) throw fail("INVALID", "ops next card bonus");
+        /* Dec 18: Scottie's short "what we're waiting for" note, shown on Home under the next card */
+        if (o.nextCard.why != null && !(typeof o.nextCard.why === "string" && o.nextCard.why.length <= 400)) throw fail("INVALID", "ops next card why");
       }
       if (!isDay(o.feeDate)) throw fail("INVALID", "ops fee date");
       if (o.feeCard != null && (typeof o.feeCard !== "string" || o.feeCard.length > 40)) throw fail("INVALID", "ops fee card");
