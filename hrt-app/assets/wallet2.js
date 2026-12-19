@@ -474,6 +474,7 @@
 
   /* ---------- paint ---------- */
   function paint() {
+    paintHome(); var hm = document.getElementById("hrtW2Home"); if (hm && (S.wallet || S.err)) hm.setAttribute("data-done", "1");
     if (!root || !document.body.contains(root)) return;
     var h;
     if (S.err) h = '<section style="' + ST.secW + '"><b>' + esc(S.err) + "</b></section>";
@@ -592,6 +593,49 @@
     }
   }
 
+
+  /* ---------- Home: My Stuff card list (Dec 18) ----------
+     v2 Home renders <div id="hrtW2Home"> inside the My Stuff drop-down. Apple-style rows: a small card
+     picture, the short name, and the next annual fee date (orange-red when it is within 60 days).
+     Cards with a fee come first, soonest fee first. Clicking anywhere opens My Cards (v2 handles that). */
+  var homeEl = null;
+  function paintHome() {
+    var el = document.getElementById("hrtW2Home");
+    if (!el) return;
+    homeEl = el;
+    var SEP = "border-bottom: 0.5px solid rgba(60,60,67,0.18); ";
+    if (S.err) { el.innerHTML = '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">Could not load your cards. Tap to open My Cards.</div>'; return; }
+    if (!S.wallet) { el.innerHTML = '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">Loading your cards...</div>'; return; }
+    var t = today();
+    var rows = active(S.wallet).map(function (e) {
+      var c = cardFor(e), f = nextFeeDate(e, t) || (hasFee(c) ? nextRenewal(e.opened, t) : null);
+      return { e: e, c: c, f: hasFee(c) || nextFeeDate(e, t) ? f : null };
+    }).sort(function (a, b) {
+      if (!!a.f !== !!b.f) return a.f ? -1 : 1;
+      return a.f && b.f ? a.f.days - b.f.days : 0;
+    });
+    if (!rows.length) { el.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 16px; color: #111111"><span>No cards yet. Tap to add your cards.</span><span style="color: #c4c4c7; font-size: 22px; font-weight: 600">&rsaquo;</span></div>'; return; }
+    el.innerHTML = rows.map(function (x, i) {
+      var c = x.c, hot = x.f && x.f.days <= 60;
+      var pic = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="flex: none; width: 40px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: #f6f4f1">' :
+        '<span aria-hidden="true" style="flex: none; position: relative; width: 40px; height: 26px; border-radius: 5px; background: linear-gradient(135deg, #2c3a4b, #1b2430); box-shadow: 0 1px 3px rgba(0,0,0,0.25)"><span style="position: absolute; left: 6px; top: 9px; width: 8px; height: 6px; border-radius: 1.5px; background: rgba(255,230,160,0.9)"></span></span>';
+      var who = x.e.holder && first && x.e.holder !== first ? ' <span style="color: #8e8e93; font-weight: 400">(' + esc(x.e.holder) + ")</span>" : "";
+      return '<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; ' + (i === rows.length - 1 ? "" : SEP) + '">' + pic +
+        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; color: #111111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + esc(shortName(c.name)) + who + "</span>" +
+        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" +
+        '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span></div>';
+    }).join("");
+  }
+  function checkHome() {
+    var el = document.getElementById("hrtW2Home");
+    if (!el) { homeEl = null; return; }
+    if (el === homeEl && (el.getAttribute("data-done") || S.loading)) return;
+    homeEl = el;
+    if (!first && el.getAttribute("data-first")) first = el.getAttribute("data-first");
+    if (!S.wallet && !S.loading && !S.err) { load(); return; }
+    paintHome(); if (S.wallet || S.err) el.setAttribute("data-done", "1");
+  }
+
   /* ---------- mount ---------- */
   function check() {
     var el = document.getElementById("hrtW2");
@@ -609,8 +653,8 @@
     if (pg !== page || fn !== first) { page = pg; first = fn; S.ui = {}; S.msg = ""; paint(); }
   }
   function start() {
-    new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first"] });
-    check();
+    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first"] });
+    check(); checkHome();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.HRT_WALLET2 = { _test: { nextRenewal: nextRenewal, nextFeeDate: nextFeeDate, periodEnd: periodEnd, matchCard: matchCard, shortName: shortName } };
