@@ -43,26 +43,26 @@
   var ALWAYS = ["chase", "capone", "amex", "atmos"];
   var REC = { "keep": "Keep", "keep-for-now": "Keep for now", "downgrade": "Downgrade", "cancel": "Cancel" };
 
-  /* ---------- styles copied from the v2 design ---------- */
+  /* ---------- styles copied from the v2 design (Dec 18: Scottie picked the liquid glass look for the wallet pages) ---------- */
   var ST = {
-    sec: "background: #f6f4f1; border: 1px solid #e4e0da; border-top: 15px solid #1b2430; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
-    secW: "background: #ffffff; border: 1px solid #e4e0da; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
+    sec: "background: linear-gradient(135deg, rgba(255,255,255,0.55), rgba(255,255,255,0.25)), radial-gradient(circle at 15% 20%, #9fd3e6 0%, transparent 45%), radial-gradient(circle at 85% 80%, #b9c8f0 0%, transparent 50%), radial-gradient(circle at 60% 30%, #f5d9b8 0%, transparent 40%), #e8eef6; border: 1px solid rgba(255,255,255,0.7); overflow: hidden; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
+    secW: "background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0",
     h1: "margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 32px; line-height: 1.1; color: #ffffff",
     h2: "margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 24px; color: #1b2430",
     p: "font-size: 16px; color: #4a5563; margin: 0",
     gold: "background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; text-decoration: none; font-weight: 700; font-size: 16px; padding: 11px 20px; border-radius: 99px; border: 0; cursor: pointer; font-family: inherit; display: inline-block; align-self: flex-start; box-shadow: 0 4px 12px rgba(217,112,64,0.28)",
     link: "font: inherit; font-weight: 600; font-size: 16px; color: #1b2430; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0",
-    box: "background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #d97040",
+    box: "background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #d97040",
     lab: "display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700",
     inp: "font: inherit; font-size: 16px; font-weight: 400; padding: 9px 12px; border: 1px solid #cfc9c1; border-radius: 10px; background: #ffffff",
     grid2: "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px",
-    tblWrap: "overflow-x: auto; border: 1px solid #e4e0da; border-radius: 14px; background: #ffffff",
+    tblWrap: "overflow-x: auto; border-radius: 14px; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10)",
     th: "padding: 12px 16px; font-weight: 600",
     td: "padding: 12px 16px; border-top: 1px solid #eeebe6",
     pill: "font: inherit; font-size: 13.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; border: 1px solid #cfc9c1; background: #ffffff; color: #1b2430; cursor: pointer",
     pillOn: "font: inherit; font-size: 13.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; border: 1px solid #1b2430; background: #1b2430; color: #ffffff; cursor: pointer",
-    tile: "padding: 14px 16px; border: 1px solid #e4e0da; border-radius: 14px; background: #ffffff; display: flex; flex-direction: column; gap: 2px",
-    row: "display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #ffffff; border: 1px solid #e4e0da; border-radius: 12px; padding: 10px 14px",
+    tile: "padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); display: flex; flex-direction: column; gap: 2px",
+    row: "display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 12px; padding: 10px 14px",
     note: "font-size: 14px; color: #4a5563",
     warn: "font-size: 14px; color: #b4501f; font-weight: 600"
   };
@@ -228,7 +228,7 @@
   function pageCards() {
     var w = S.wallet, list = active(w), t = today();
     var h = '<section style="' + ST.sec + '">' + banner("banner-london.jpg", "50%", "My", "Cards", "Add, edit, or remove your cards. Scottie sees every change, so your alerts stay right.");
-    var tog = '<div role="group" aria-label="Show cards as" style="flex: none; display: flex; gap: 4px; background: #ffffff; border: 1px solid #e4e0da; border-radius: 99px; padding: 3px">' +
+    var tog = '<div role="group" aria-label="Show cards as" style="flex: none; display: flex; gap: 4px; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 99px; padding: 3px">' +
       ["grid", "list"].map(function (v) { return '<button type="button" data-act="view" data-v="' + v + '" style="font: inherit; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 0; cursor: pointer; ' + (S.view === v ? "background: #1b2430; color: #ffffff" : "background: transparent; color: #1b2430") + '">' + (v === "grid" ? "Grid" : "List") + "</button>"; }).join("") + "</div>";
     h += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap"><button type="button" data-act="add" style="' + ST.gold + '">Add a card</button>' + tog + '</div>';
     if (S.ui.add) h += cardForm("add", null);
@@ -242,7 +242,7 @@
         var c = cardFor(e), r = nextRenewal(e.opened, t);
         var art = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="width: 100%; aspect-ratio: 1.586; object-fit: contain; border-radius: 12px; background: #f6f4f1">' :
           '<div style="aspect-ratio: 1.586; border-radius: 12px; background: linear-gradient(135deg, #2c3a4b, #1b2430); color: #ffffff; display: flex; align-items: flex-end; padding: 14px 16px; box-sizing: border-box; font-weight: 700; font-size: 16px">' + esc(c.name) + "</div>";
-        return '<div style="background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">' + art +
+        return '<div style="background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px">' + art +
           '<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px"><b style="font-size: 17px; line-height: 1.25">' + esc(c.name) + '</b><span style="font-size: 14.5px; color: #4a5563">' + esc(owner(e)) + " &middot; " + money(c.fee || 0) + "/yr &middot; Renews " + (hasFee(c) && r ? monYr(r) : "None") + "</span></div>" +
           '<div style="padding: 0 4px 2px; font-size: 15px"><button type="button" data-act="edit" data-id="' + esc(e.id) + '" style="' + ST.link + '">Edit</button> &middot; <button type="button" data-act="rm" data-id="' + esc(e.id) + '" style="' + ST.link + '">Remove</button></div></div>';
       }).join("") + "</div>";
@@ -406,7 +406,7 @@
     if (perks.length) {
       h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Other perks</h2><p style="' + ST.p + '">Benefits that come with your cards, no deadline.</p>' +
         perks.map(function (x) {
-          return '<details style="background: #ffffff; border: 1px solid #e4e0da; border-radius: 12px; padding: 10px 14px"><summary style="cursor: pointer; font-weight: 700; font-size: 16px">' + esc(x.c.name) + (x.e.holder && x.e.holder !== first ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(x.e.holder) + ")</span>" : "") + "</summary>" +
+          return '<details style="background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 12px; padding: 10px 14px"><summary style="cursor: pointer; font-weight: 700; font-size: 16px">' + esc(x.c.name) + (x.e.holder && x.e.holder !== first ? ' <span style="font-weight: 400; color: #4a5563">(' + esc(x.e.holder) + ")</span>" : "") + "</summary>" +
             '<ul style="margin: 8px 0 0; padding-left: 20px; font-size: 15px; color: #3a4452; line-height: 1.55">' + x.list.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></details>";
         }).join("") + "</section>";
     }
@@ -443,7 +443,7 @@
     h += '<section style="' + ST.secW + '">' + miniHead("My renewal", "fee alerts", "Decide before the fee posts: keep it, downgrade it, or ask for a retention offer.");
     h += fees.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + fees.map(function (x) {
       var rec = REC[x.e.status], acting = x.e.status === "downgrade" || x.e.status === "cancel";
-      return '<div style="display: flex; gap: 14px; align-items: flex-start; background: #ffffff; border: 1px solid #e4e0da; border-radius: 12px; padding: 12px 14px">' +
+      return '<div style="display: flex; gap: 14px; align-items: flex-start; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 12px; padding: 12px 14px">' +
         '<span style="flex: none; width: 70px; text-align: center; font-size: 13px; font-weight: 700; color: ' + (acting ? "#b4501f" : "#4a5563") + '">' + (acting ? "Act by" : "Fee posts") + "<br>" + (x.d.exact ? MON[x.d.m - 1] + " " + x.d.d : MON[x.d.m - 1] + " " + x.d.y) + "</span>" +
         '<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b>' + esc(x.c.name) + ": " + money(x.c.fee) + " fee</b>" +
         '<span style="font-size: 15px; color: #b4501f; font-weight: 600">' + (rec ? "Scottie recommends: " + esc(rec.toLowerCase()) : "Scottie hasn&#39;t weighed in yet") + "</span>" +
