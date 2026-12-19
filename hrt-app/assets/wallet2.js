@@ -1031,21 +1031,48 @@
         '<button type="button" data-act="go" data-pg="calendar" style="font: inherit; background: transparent; border: 0; padding: 0; margin-top: 3px; text-align: left; color: #c2410c; font-size: 13.5px; font-weight: 700; cursor: pointer">See open dates &rsaquo;</button></span></div>';
     }).join("") + '<span style="font-size: 12px; color: #8e8e93">Sample deals for now. Live deals are coming.</span></div>';
   }
-  /* A sample month of the Atmos Points Calendar, so everyone can see what it shows. */
+  /* The next few weeks of Scottie's Atmos Points Calendar, Honolulu to Tokyo-Haneda in economy, from the calendar's
+     free public feed (marketing_deals.json, rebuilt every morning, the same feed the "Try the calendar" page uses).
+     Price colors follow the real calendar's tiers for this route: green up to 30,000, yellow up to 35,000, red above.
+     Days the feed doesn't list as a deal show gray (a bad deal). Tap a day to search it on alaskaair.com.
+     If the feed can't load, a labeled sample shows instead. */
+  var CAL_FEED = "https://hrt-calendar-pro.pages.dev/marketing_deals.json";
+  function loadCal() {
+    if (S.cal || S.calLoading) return;
+    S.calLoading = true;
+    fetch(CAL_FEED, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        var r = ((d && d.economy) || []).filter(function (x) { return x.origin === "HNL" && x.dest === "HND"; })[0], days = {};
+        ((r && r.dates) || []).forEach(function (x) { if (x && x.date && x.miles > 0) days[x.date] = x.miles; });
+        S.cal = { live: true, days: days, win: (d && d.window_days) || 30 };
+      }, function () { S.cal = { live: false, days: null, win: 30 }; })
+      .then(function () { S.calLoading = false; if (page === "redeem") paint(); });
+  }
+  function awardUrl(dt) {
+    return "https://www.alaskaair.com/search/results?A=1&O=HNL&D=HND&OD=" + dt + "&OT=Anytime&RT=false&UPG=none&ShoppingMethod=onlineaward";
+  }
   function calSample(t) {
-    var m = t.m % 12 + 1, y = t.m === 12 ? t.y + 1 : t.y, first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = daysIn(y, m);
-    var P = [28, 25, 33, 0, 42, 30, 33, 25, 0, 0, 42, 35, 28, 45, 0, 30, 25, 33, 0, 35, 42, 28, 0, 30, 33, 45, 25, 0, 35, 28, 30];
+    if (!S.cal) loadCal();
+    var live = S.cal && S.cal.live, win = (S.cal && S.cal.win) || 30;
+    var first = addDays(t, -new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay()), last = addDays(first, 34);
+    var P = [28000, 25000, 33000, 0, 42000, 30000, 33000, 26000, 0, 0, 38000, 35000, 28000, 45000, 0, 30000, 25000, 33000, 0, 35000, 42000, 28000, 0, 30000, 33000, 45000, 25000, 0, 35000, 28000];
+    var tier = function (m) { return !m ? "bad" : m <= 30000 ? "great" : m <= 35000 ? "decent" : "high"; };
+    var COL = { great: ["#e3f4e8", "#9fd3ae", "#1f7a3a"], decent: ["#fff6d6", "#f0d77a", "#8a6a00"], high: ["#fde4e1", "#f0a59b", "#b42318"], bad: ["#eef0f3", "#dde1e6", "#8e8e93"] };
     var cells = "";
-    for (var i = 0; i < first; i++) cells += "<span></span>";
-    for (var d = 1; d <= n; d++) {
-      var p = P[(d - 1) % P.length], low = p === 25;
-      cells += p ? '<span style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: 7px; background: ' + (low ? "#e3f4e8" : "#ffffff") + "; border: 1px solid " + (low ? "#9fd3ae" : "#e3e9f0") + '"><b style="font-size: 11.5px; color: #1b2430">' + d + '</b><span style="font-size: 10.5px; font-weight: 700; color: ' + (low ? "#1f7a3a" : "#4a5563") + '">' + p + "k</span></span>" :
-        '<span style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; color: #b0b7c0"><b style="font-size: 11.5px; font-weight: 500">' + d + '</b><span style="font-size: 10.5px">&nbsp;</span></span>';
+    for (var i = 0; i < 35; i++) {
+      var d = addDays(first, i), ds = iso(d), off = dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d);
+      if (off < 0 || off >= win) { cells += '<span style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; color: #c4c9cf"><b style="font-size: 11.5px; font-weight: 500">' + d.d + '</b><span style="font-size: 10.5px">&nbsp;</span></span>'; continue; }
+      var m = live ? (S.cal.days[ds] || 0) : P[off % P.length], tr = tier(m), c = COL[tr];
+      cells += '<a href="' + awardUrl(ds) + '" target="_blank" rel="noopener" title="' + MON[d.m - 1] + " " + d.d + (m ? ": " + fmtNum(m) + " points" : ": a bad deal") + '" style="display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: 7px; text-decoration: none; background: ' + c[0] + "; border: 1px solid " + c[1] + '"><b style="font-size: 11.5px; color: #1b2430">' + d.d + '</b><span style="font-size: 10.5px; font-weight: 700; color: ' + c[2] + '">' + (m ? Math.round(m / 1000) + "k" : "&ndash;") + "</span></a>";
     }
-    return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 14px; padding: 10px"><div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px"><b style="font-size: 14px; color: #1b2430">' + MONTHS[m - 1] + " &middot; HNL to Tokyo-HND</b>" +
-      '<span style="font-size: 12px; color: #6e6e73">Economy, one way</span></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center">' +
+    var mn = MONTHS[first.m - 1] + (last.m !== first.m ? " to " + MONTHS[last.m - 1] : "");
+    var key = function (k, label) { return '<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: ' + COL[k][0] + "; border: 1px solid " + COL[k][1] + '; vertical-align: -1px"></span> ' + label + "</span>"; };
+    return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 14px; padding: 10px"><div style="margin-bottom: 6px"><b style="display: block; font-size: 14.5px; color: #1b2430">Honolulu to Tokyo (HND)</b>' +
+      '<span style="font-size: 12.5px; color: #4a5563">' + mn + (live ? ' &middot; <b style="color: #1f7a3a">Live</b>' : " &middot; Sample") + "</span></div>" +
+      '<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center">' +
       ["S", "M", "T", "W", "T", "F", "S"].map(function (x) { return '<span style="font-size: 11px; font-weight: 700; color: #8e8e93">' + x + "</span>"; }).join("") + cells + "</div>" +
-      '<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: #4a5563"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #e3f4e8; border: 1px solid #9fd3ae; vertical-align: -1px"></span> Fewest points</span><span>Gray days: no open seats</span></div></div>';
+      '<div style="display: flex; gap: 6px 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: #4a5563">' + key("great", "Great") + key("decent", "Decent") + key("high", "High") + key("bad", "Bad deal") + "</div>" +
+      '<span style="display: block; margin-top: 4px; font-size: 12px; color: #6e6e73">Economy, one way</span></div>';
   }
   function redeemStart(tier) {
     var lvl = function (n, name, title, body, last) {
@@ -1060,20 +1087,23 @@
       lvl(2, "Intermediate", "Move bank points to an airline partner", "Chase, Amex, Capital One and other bank points transfer to airlines like United, Delta, Southwest, JAL, ANA, Virgin Atlantic and lots more. Find your award seat first: moved points can&#39;t come back." +
         '<button type="button" data-act="go" data-pg="transfers" style="display: block; font: inherit; background: transparent; border: 0; padding: 0; margin-top: 6px; text-align: left; color: #c2410c; font-size: 14px; font-weight: 700; cursor: pointer">See your airline partners &rsaquo;</button>') +
       lvl(3, "Advanced", "Fly one airline using another airline&#39;s points",
-        sub("Did you know?") +
+        sub("Did you know&hellip;") +
         '<ul style="margin: 2px 0 0; padding-left: 18px; color: #1b2430">' +
-        q("You can book Delta flights on the Virgin Atlantic website.") +
-        q("You can fly ANA to Tokyo by booking it on United&#39;s website.") +
-        q("Your Atmos points can book JAL to Japan.") +
-        q("You can fly Qantas to Australia by booking it on American Airlines&#39; website.") +
-        q("Marriott hotel points can become Atmos points for Hawaiian Airlines flights to Las Vegas.") + "</ul>" +
+        q("You can book Delta flights on the Virgin Atlantic website?") +
+        q("You can fly ANA to Tokyo by booking it on United&#39;s website, and fund your United account with Chase points?") +
+        q("Your Atmos points can also book JAL and American Airlines?") +
+        q("You can fly Qantas by booking it on the British Airways website, funded with Chase, Amex or Capital One points?") +
+        q("You can transfer points to British Airways and book Hawaii to the West Coast on Alaska or American from the British Airways website?") +
+        q("You can transfer your points to Air Canada, where you can book many United and ANA flights, including to Japan?") +
+        q("You can transfer points to Air France and fly to Europe on Air France, KLM or Delta?") + "</ul>" +
         sub("Where the best deals hide") +
-        '<span style="display: block; margin-top: 2px">Saving hundreds of dollars, points or miles per ticket. How? You move your bank points to an airline partner, then book a flight on a different airline from that partner&#39;s website. Like moving Chase points to Virgin Atlantic to book a Delta flight.</span>' +
+        '<span style="display: block; margin-top: 2px">Save hundreds of dollars, or thousands of points and miles, on every ticket. But how? You move your bank points to an airline partner, then book a flight on a different airline from that partner&#39;s website. Like moving Chase points to Virgin Atlantic to book a Delta flight.</span>' +
         sub("The catch") +
         '<span style="display: block; margin-top: 2px">It works, but it&#39;s a lot of work, and it helps if you have experience. Discover which airlines fly your route, which programs can book them, how many points each one charges, and catch the open seats when they appear. Open seats are everything.</span>' +
         sub("The shortcut") +
-        '<span style="display: block; margin-top: 2px">You can do it all yourself, but it&#39;s very time consuming. And if you&#39;re not experienced at it, it&#39;s hard to feel confident you&#39;re really getting a good deal. Two Pro tools make it a whole lot easier and save you time and points. (Time is money. Points are money.)</span>' +
-        '<span style="display: block; margin-top: 8px; font-weight: 700; color: #1b2430">Scottie&#39;s Atmos Points Calendar and Wayfinder. See them in the next two columns.</span>', true) +
+        '<span style="display: block; margin-top: 2px">You can do it all yourself, but it&#39;s very time consuming. And if you&#39;re not experienced at it, it&#39;s hard to feel confident you&#39;re really getting a good deal. Two of my Pro tools make it a whole lot easier and save you time and points. (Time is money. Points are also money.)</span>' +
+        sub("The tools") +
+        '<span style="display: block; margin-top: 2px; font-weight: 700; color: #1b2430">Scottie&#39;s Atmos Points Calendar and Scottie&#39;s Wayfinder tool. See them in the next two columns.</span>', true) +
       "</div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px"><b style="font-size: 14.5px; color: #1b2430">What are my points worth?</b>' +
       '<span style="font-size: 14px; color: #3a4452; line-height: 1.45">Some people aim to get 1 cent out of each point. Others aim for 1.5 cents. And some aren&#39;t satisfied unless they get at least 2 cents a point.</span>' +
@@ -1081,25 +1111,32 @@
     return h + "</section>";
   }
   function redeemCal(t, hasCal) {
-    var h = '<section aria-label="Scottie&#39;s Atmos Points Calendar" style="' + H.tile + '">' + H.head("Scottie&#39;s Atmos Points Calendar", hasCal ? "You have this" : "Pro add-on") +
-      '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Flying Hawaiian or Alaska with Atmos points? See every open award seat from Honolulu by date, and the days that cost the fewest points. No more checking Alaska&#39;s site day by day. The moment award seats open up, you&#39;ll see them.</span>' +
+    var h = '<section aria-label="Scottie&#39;s Atmos Points Calendar" style="' + H.tile + '">' + H.head("Scottie&#39;s Atmos Points Calendar", hasCal ? "You have this" : "Add-on") +
+      '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Flying Hawaiian or Alaska with Atmos points? See every open award seat from Honolulu by date, and the days that cost the fewest points. No more checking Alaska&#39;s site day by day. The calendar checks every day, so when award seats open up, it catches them.</span>' +
       calSample(t) +
-      '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green days cost the fewest points. Gray days have no open seats.</li><li>Book that day on alaskaair.com with your Atmos points.</li></ol></div>' +
+      '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green is a great price, yellow is decent, red is high, and gray is a bad deal.</li><li>Click a date. It takes you to the Alaska website, where you book with your Atmos points.</li></ol></div>' +
+      '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "With the calendar you see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. With the calendar you see every route, updated daily.") + "</span>" +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$10 a month.</b> Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
       (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
-        '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px">Sample month. With the calendar you see every route, updated daily.</span><button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
+        '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
     return h + "</section>";
   }
   function redeemWf(tier, hasWf) {
     var li = function (t) { return '<li style="margin-top: 3px">' + t + "</li>"; };
-    var h = '<section aria-label="Wayfinder" style="' + H.tile + '">' + H.head("Wayfinder: Find My Award Flights", hasWf ? "You have this" : "Pro add-on") +
-      '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Give Scottie your departure city, arrival city and travel date. Wayfinder does the rest. It often saves 10 to 20 hours of research.</span>' +
+    var h = '<section aria-label="Wayfinder" style="' + H.tile + '">' + H.head("Wayfinder: Finds Your Award Flights", hasWf ? "You have this" : "Add-on") +
+      '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Give Scottie your departure city, arrival city and travel date. Wayfinder does the rest. It often saves 10 to 20 hours of research, and thousands of points and miles.</span>' +
       '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">What you get</b><ul style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5">' +
       li("Your exact flights, with open award seats") + li("Your best options, ranked") + li("Which of your points to use, and where to move them") + li("Step-by-step booking instructions") + "</ul></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What it&#39;s worth</b>' +
       "<span>Paying 20,000 points too many on one ticket is like leaving $200 to $400 on the table. Points you don&#39;t overspend go toward your next trip.</span>" +
-      "<span>Think about how many trips you take each year, and decide what that&#39;s worth to you.</span>" +
-      "<span>Similar services typically charge $200 per person, per itinerary, just to tell you how to book it. Either way, you always do the booking yourself.</span></div>" +
-      '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : tier === "pro" ? "Add Wayfinder to Pro" : "See how Wayfinder works") + "</button>";
+      "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
+      "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
+      '<span><b style="color: #1b2430">One trip: $100.</b> Scottie&#39;s Wayfinder tool finds the flights for one trip: one departure city and one arrival city, round trip, one cabin, your travel dates plus 2 days earlier and 2 days later in each direction. If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">Plans, up to 4 trips a month:</b> 1 month $250, 6 months $600, 12 months $1,000. Pro and the Atmos Points Calendar are included.</span>' +
+      "<span>Upgrade anytime and only pay the difference: 1 month to 6 months, $350. 1 month to 12 months, $750. 6 months to 12 months, $400.</span>" +
+      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip. If nothing is open on your dates, you get a trip credit to use within 12 months.</span></div>' +
+      '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";
     return h + "</section>";
   }
   function transferSteps(b) {
