@@ -936,9 +936,10 @@
     var C2 = "minmax(0, 0.8fr) minmax(0, 1.2fr)";
     var lab = function (tx, sub) { return '<span style="display: block; font-size: 15px; font-weight: 600; color: #1b2430; line-height: 1.25">' + tx + "</span>" + (sub ? '<span style="display: block; font-size: 12.5px; color: #4a5563; margin-top: 2px">' + sub + "</span>" : ""); };
     var line = function (x, pills) { return '<span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%"><span style="font-size: 14.5px; font-weight: 600; line-height: 1.25">' + nick(x.e) + '</span><span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto">' + pills + "</span></span>"; };
-    var use = function (u) { return u.map(function (o) { return line(o.x, pill(esc(o.tag)) + (o.pr >= 2 ? pill("Travel coverage") : "")); }).join(""); };
+    /* Dec 19 (Scottie): rental cars say "Primary insurance" (the card's coverage pays first) instead of "Travel coverage" */
+    var use = function (u, car) { return u.map(function (o) { return line(o.x, pill(esc(o.tag)) + (o.pr >= 2 ? pill(car ? "Primary insurance" : "Travel coverage") : "")); }).join(""); };
     var lines = [];
-    B.rows.forEach(function (r) { if (r.label !== "Everything else") lines.push([lab(r.label), use(r.use)]); });
+    B.rows.forEach(function (r) { if (r.label !== "Everything else") lines.push([lab(r.label), use(r.use, r.label === "Rental cars")]); });
     lines.push([lab("Foreign transaction fee"), B.fx.length ? B.fx.map(function (x) { return line(x, pill("0%", "fx")); }).join("") :
       '<span style="font-size: 13px; color: #b4501f; font-weight: 600">None of your cards. Each one adds about 3% to purchases abroad.</span>']);
     B.rot.forEach(function (o) { lines.push([lab(o.q.now ? "Rotating 5X this quarter" : "Rotating 5X next quarter", esc(o.q.cats)),
@@ -947,7 +948,7 @@
     if (ev) lines.push([lab("Everything else"), use(ev.use)]);
     var h2 = '<section aria-label="Spend categories" style="' + H.tile + '">' + H.head("Spend Categories", "") + useHead(sample, tier);
     h2 += '<div style="' + H.grp + '">' + colHead("", "Best card to use", C2) + lines.map(function (l, i) { return row(l[0], l[1], i === lines.length - 1, C2); }).join("") + "</div>";
-    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">Two cards in a row means either works. For travel, the first card has the better travel coverage (trip delay, cancellation, lost bags, rental car coverage). Rotating categories need you to activate them each quarter.</span></section>';
+    h2 += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">For travel, the first card listed has the better travel coverage (trip delay, cancellation, lost bags, rental car coverage). Rotating categories need you to activate them each quarter.</span></section>';
     return h + h2;
   }
   function pageBuild() {

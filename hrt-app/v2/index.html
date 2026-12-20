@@ -750,7 +750,7 @@ html[data-theme="dark"] #askBox{background:transparent !important}
   </aside>
   </div>
 </div>
-</template><div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css"><script src="/assets/wayfinder.js" defer></script><script src="/assets/dictate.js" defer></script><script src="runtime.js"></script><script>
+</template><div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css"><script src="/assets/wayfinder.js?v=2" defer></script><script src="/assets/dictate.js" defer></script><script src="runtime.js"></script><script>
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', shown: null, nav: 'home', open: {}, viewer: 'free', dark: (function () { try { return localStorage.getItem('hrtTheme') === 'dark'; } catch (e) { return false; } })() }; }
@@ -1099,7 +1099,7 @@ class Component extends DCLogic {
     v.pg_w2 = false; v.w2Page = ''; v.w2First = (this.state.me && this.state.me.first) || '';
     /* Dec 17: real members get the real v2 wallet (assets/wallet2.js) on the My Wallet & Points overview too */
     v.w2Ov = !!(this.state.realMember && this.state.w2 && this.state.nav === 'cards' && !this.state.pg); v.w2OvNo = !v.w2Ov;
-    const loadW2 = () => { if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w3', '/assets/wallet2.js?v=25'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); } };
+    const loadW2 = () => { if (!window.__hrtW2) { window.__hrtW2 = 1; ['/data/wallet-catalog.js?v=w2', '/assets/wallet-store.js?v=w3', '/assets/wallet2.js?v=26'].forEach((src) => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.head.appendChild(sc); }); } };
     if (v.w2Ov || v.hb_o_cards || v.hb_o_build || v.hb_o_redeem || v.hb_o_deals) loadW2();
     if (this.state.realMember) {
       const WPG = { wallet: 1, points: 1, alerts: 1, credits: 1 };

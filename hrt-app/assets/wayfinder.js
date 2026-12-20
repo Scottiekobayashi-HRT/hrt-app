@@ -207,7 +207,8 @@
       '<div class="wf-q">Cabin</div>' + chips("cabin", CABINS, I.cabin) +
       '<datalist id="wf-airports">' + AIRPORTS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join("") + "</datalist></div>";
 
-    h += '<div class="wf-card"><div class="wf-card-h">Your points and miles</div>';
+    h += '<div class="wf-card"><div class="wf-card-h">Your points and miles</div>' +
+      '<p class="wf-small"><b>Why we ask:</b> Wayfinder only shows flights your points can actually book. Old balances can show you flights you can&#39;t afford, or hide ones you can. Please confirm or update them before every search.</p>';
     if (S.mode === "live" && S.wallet === null && !S.walletErr) h += '<p class="wf-small">Loading your balances...</p>';
     else if (S.walletErr) h += '<p class="wf-small wf-err">' + esc(S.walletErr) + "</p>";
     else if (!w.length) h += '<p class="wf-small">No balances saved yet. Tap "Let me update them" below to add yours.</p>';
@@ -219,7 +220,7 @@
       '<div class="wf-q">2. Overnight flights okay?</div>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) +
       '<div class="wf-q">3. Are your balances current?</div>';
     if (!S.editBal) {
-      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, search now") + '</button><button type="button" class="wf-chip" data-act="editbal">Let me update them</button></div>';
+      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, they&#39;re current. Search now") + '</button><button type="button" class="wf-chip" data-act="editbal">Let me update them</button></div>';
     } else {
       h += '<div class="wf-baled">' + S.balRows.map(function (r, i) {
         return '<label class="wf-balrow"><span>' + esc(r.program) + '</span><input inputmode="numeric" data-bal="' + i + '" value="' + (r.value == null ? "" : esc(num(r.value))) + '" placeholder="Balance"></label>';
@@ -316,6 +317,10 @@
   function submit() {
     var bad = validTrip();
     if (bad) { S.msg = bad; render(); return; }
+    /* Dec 19 (Scottie): never search without the member's balances. Searching costs money and the results depend on them. */
+    if (S.mode === "live" && !(S.wallet || []).some(function (r) { return r.balance != null && r.balance > 0; })) {
+      S.msg = "Add at least one point or mile balance first. Tap \"Let me update them\" above. Wayfinder only searches what your points can book."; render(); return;
+    }
     var I = S.intake;
     var body = { action: "create", trip: { from: airportCode(I.from), to: airportCode(I.to), date: I.date, cabin: I.cabin }, prefs: { priority: I.priority, overnight: I.overnight === "yes" } };
     S.msg = "";
