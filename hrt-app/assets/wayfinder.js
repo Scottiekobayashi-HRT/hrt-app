@@ -219,7 +219,8 @@
     if (S.saved) h += '<p class="wf-ok">' + esc(S.saved) + "</p>";
     h += '<div class="wf-q">3. Are these balances current?</div>';
     if (!S.editBal) {
-      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, they&#39;re current. Search now") + '</button><button type="button" class="wf-chip" data-act="editbal">Let me update them</button></div>';
+      /* Dec 19 (Scottie): updating is the default (orange) choice; searching as-is is the secondary one */
+      h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="editbal">Let me update them</button><button type="button" class="wf-chip" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, they&#39;re current. Search now") + '</button></div>';
     } else {
       h += '<div class="wf-baled">' + S.balRows.map(function (r, i) {
         return '<label class="wf-balrow"><span>' + esc(r.program) + '</span><input inputmode="numeric" data-bal="' + i + '" value="' + (r.value == null ? "" : esc(num(r.value))) + '" placeholder="Balance"></label>';
