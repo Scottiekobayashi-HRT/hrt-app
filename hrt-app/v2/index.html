@@ -212,6 +212,10 @@ html[data-theme="dark"] #askBox{background:transparent !important}
 .asx-band{flex:1 1 100%;order:9;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .asx-band-h{display:flex;flex-direction:column;gap:2px}
 .asx-band-n{font-size:12.5px;color:#9fb0c3}
+.asx-band-end{font-size:13px;color:#f5c75a;font-weight:600}
+.asx-band-lk{display:flex;gap:14px;font-size:13px;margin-top:2px}
+.asx-band-lk a{color:#c9d3de;text-decoration:underline;text-underline-offset:2px}
+.asx-band-lk a:hover{color:#ffffff}
 .asx-band-t{display:flex;flex-wrap:wrap;gap:10px;flex:1;justify-content:flex-end}
 .asx-band.v2{margin:4px -24px -18px -30px;padding:16px 24px 18px 30px;background:#07101c;border-top:1px solid rgba(245,199,90,.35);border-radius:0 0 22px 22px}
 .asx-band.v1 .asx-band-t,@media (min-width:861px){.hrt-photo{justify-content:flex-end !important;padding-bottom:20px}}
@@ -280,7 +284,7 @@ html[data-theme="dark"] #askBox{background:transparent !important}
         <button type="submit" style="flex: none; font: inherit; font-weight: 700; font-size: 18px; height: 52px; padding: 0 26px; border-radius: 99px; border: 0; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; cursor: pointer; box-shadow: 0 4px 12px rgba(217,112,64,0.28)">Go</button>
       <template data-if="hsOn"><div class="asx-dd" role="listbox"><template data-if="hs_on_0"><button type="button" onClick="{{ hs_go_0 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>{{ hs_t_0 }}</span></button></template><template data-if="hs_on_1"><button type="button" onClick="{{ hs_go_1 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>{{ hs_t_1 }}</span></button></template><template data-if="hs_on_2"><button type="button" onClick="{{ hs_go_2 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>{{ hs_t_2 }}</span></button></template><template data-if="hs_on_3"><button type="button" onClick="{{ hs_go_3 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>{{ hs_t_3 }}</span></button></template><template data-if="hs_on_4"><button type="button" onClick="{{ hs_go_4 }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>{{ hs_t_4 }}</span></button></template><button type="button" class="asx-ask" onClick="{{ hsAsk }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"></path></svg><span>Ask Scottie AI: &ldquo;{{ hsQ }}&rdquo;</span></button></div></template></form>
       </div>
-      <div class="hrt-photo" style="{{ photoColSt }}"><div style="{{ avWrapSt }}"><div style="position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #f5c75a, #d97040)"><img src="./img/scottie-cutout.png?v=c2" alt="Scottie" style="position: absolute; left: 50%; top: 7%; width: 145%; transform: translateX(-50%)"></div></div></div><template data-if="ptAny"><div class="asx-band v2"><div class="asx-band-h"><span class="asx-pt-l">Paid tools</span><span class="asx-band-n">Yours to use anytime</span></div><div class="asx-band-t"><template data-if="ptCal"><a href="#" class="asx-tix" onClick="{{ goP_calendar }}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></i><span><small>Your pass</small><b>Atmos Points Calendar</b></span></a></template><template data-if="ptWf"><a href="#" class="asx-tix" onClick="{{ goP_wayfinder }}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 13.5 3 11l1.5-1.5 8 1 4-4c1-1 2.5-1.5 3.5-.5s.5 2.5-.5 3.5l-4 4 1 8L15 23l-2.5-7.5"></path></svg></i><span><small>Your pass</small><b>Scottie&#39;s Wayfinder</b></span></a></template></div></div></template>
+      <div class="hrt-photo" style="{{ photoColSt }}"><div style="{{ avWrapSt }}"><div style="position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #f5c75a, #d97040)"><img src="./img/scottie-cutout.png?v=c2" alt="Scottie" style="position: absolute; left: 50%; top: 7%; width: 145%; transform: translateX(-50%)"></div></div></div><template data-if="ptAny"><div class="asx-band v2"><div class="asx-band-h"><span class="asx-pt-l">Paid tools</span><span class="asx-band-n">Yours to use anytime with your subscription</span><template data-if="ptEnd"><span class="asx-band-end">{{ ptEnd }}</span></template><span class="asx-band-lk"><a href="#" onClick="{{ ng_tools }}">All tools</a><a href="#" onClick="{{ ng_news }}">News</a><a href="#" onClick="{{ ng_help }}">Help</a></span></div><div class="asx-band-t"><template data-if="ptPro"><a href="#" class="asx-tix" onClick="{{ ng_tools }}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 16.8 6.1 20l1.3-6.5L2.5 8.9l6.6-.8z"/></svg></i><span><small>Your pass</small><b>HRT Pro Tools</b></span></a></template><template data-if="ptCal"><a href="#" class="asx-tix" onClick="{{ goP_calendar }}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></i><span><small>Your pass</small><b>Atmos Points Calendar</b></span></a></template><template data-if="ptWf"><a href="#" class="asx-tix" onClick="{{ goP_wayfinder }}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 13.5 3 11l1.5-1.5 8 1 4-4c1-1 2.5-1.5 3.5-.5s.5 2.5-.5 3.5l-4 4 1 8L15 23l-2.5-7.5"></path></svg></i><span><small>Your pass</small><b>Scottie&#39;s Wayfinder</b></span></a></template></div></div></template>
       </div>
       <template data-if="show_start">
         <section style="border: 2px solid #d97040; border-radius: 20px; padding: 26px 30px; display: flex; flex-direction: column; gap: 6px; background: #ffffff">
@@ -799,7 +803,15 @@ class Component extends DCLogic {
         v['hb_t_' + k] = () => { const o = this.state.hbOpen || {}; const n = {}; n[k] = !o[k]; this.setState({ hbOpen: n }); }; }); }
     /* Dec 18: My Stuff opens to an Apple-style list of the member's own cards (assets/wallet2.js draws #hrtW2Home); preview and guests see sample cards */
     v.hbReal = !!(this.state.realMember && this.state.w2); v.hbSample = !v.hbReal; v.hbSampleFlag = v.hbSample ? '1' : '';
-    { const vwT = this.state.viewer || (PREVIEW ? 'free' : 'guest'); v.ptCal = vwT === 'procal' || vwT === 'proplus'; v.ptWf = vwT === 'proplus'; v.ptAny = v.ptCal || v.ptWf; }
+    { const vwT = this.state.viewer || (PREVIEW ? 'free' : 'guest'); v.ptCal = vwT === 'procal' || vwT === 'proplus'; v.ptWf = vwT === 'proplus'; v.ptPro = vwT === 'pro' || vwT === 'procal' || vwT === 'proplus'; v.ptAny = v.ptPro;
+      /* Dec 20 (Scottie): Pro members see when their subscription renews or ends. Paid plans: Stripe's next billing or cancel date.
+         Free/grandfathered Pro: metaData.proUntil (YYYY-MM-DD), which Scottie sets when he extends it. Preview shows a sample date. */
+      const pe = this.state.realMember && vwT === this.state.realViewer ? this.state.proEnd : (v.ptPro ? { kind: 'renews', date: '2027-06-30', sample: true } : null);
+      if (v.ptPro && pe && pe.date) {
+        const d = new Date(pe.date + 'T12:00:00Z'), days = Math.ceil((d - new Date()) / 86400000);
+        const ds = d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+        v.ptEnd = 'Pro ' + (pe.kind === 'ends' ? 'ends ' : 'renews ') + ds + (days >= 0 && days <= 60 ? ' (' + days + (days === 1 ? ' day' : ' days') + ' left)' : '');
+      } else v.ptEnd = ''; }
     /* Staff view switcher (Dec 17, Scottie, TEMPORARY): Scottie's own logins get a small "View as" box left of
        Member status on the live site, to flip between Free, Pro, Pro + Calendar and Pro + Wayfinder.
        It only changes what this browser shows; it does not change the member's plan or unlock anything on the server.
@@ -1466,7 +1478,7 @@ class Component extends DCLogic {
     if (!this._hashInit && typeof window !== 'undefined' && /\/v2/.test(location.pathname)) {
       this._hashInit = true;
       const applyHash = () => { this._applying = true; const L = this._lk || {}; const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
-        const as = (h.match(/(?:^|&)as=(free|pro|guest)/) || [])[1]; if (as && this._preview && !this.state.realMember) this.setState({ viewer: as, viewerPicked: true });
+        const as = (h.match(/(?:^|&)as=(free|procal|proplus|pro|guest)/) || [])[1]; if (as && this._preview && !this.state.realMember) this.setState({ viewer: as, viewerPicked: true });
         const m = h.match(/(?:^|&)go=([a-z]+)(?::(\d+))?/); const pgm = h.match(/(?:^|&)page=([a-z]+)/);
         if (m) { const f = m[2] !== undefined ? L['sb_' + m[1] + '_' + m[2]] : (L['ng_' + m[1]] || L['nt_' + m[1]]); if (f) f(); if (m[2] !== undefined) this.setState({ open: {} }); }
         else if (pgm && L['goP_' + pgm[1]]) L['goP_' + pgm[1]]();
@@ -1544,12 +1556,19 @@ class Component extends DCLogic {
           const cal = wf || legacy || has(MS.cal) || md.atmosComp === true;
           const pro = cal || has(MS.pro) || md.proComp === true;
           const viewer = wf ? 'proplus' : (cal ? 'procal' : (pro ? 'pro' : 'free'));
+          let proEnd = null;
+          { const day = (sec) => sec ? new Date(sec * 1000).toLocaleDateString('en-CA', { timeZone: 'Pacific/Honolulu' }) : null;
+            const paid = (m.planConnections || []).filter(live).filter((c) => [MS.pro, MS.cal, MS.wf].indexOf(c.planId) > -1 && c.payment);
+            for (const c of paid) { const p2 = c.payment || {};
+              if (p2.cancelAtDate) { proEnd = { kind: 'ends', date: day(p2.cancelAtDate) }; break; }
+              if (p2.nextBillingDate) { proEnd = { kind: 'renews', date: day(p2.nextBillingDate) }; break; } }
+            if (!proEnd && /^\d{4}-\d{2}-\d{2}$/.test(String(md.proUntil || ''))) proEnd = { kind: 'ends', date: md.proUntil }; }
           const me = { first: String(cf['first-name'] || cf.firstName || '').trim(), last: String(cf['last-name'] || cf.lastName || '').trim(),
             email: (m.auth && m.auth.email) || '', hasLast: ('last-name' in cf) || ('lastName' in cf) };
           const staffOk = /^scottiekobayashi(\+[^@]*)?@gmail\.com$/i.test(me.email) || /@hawaiirewardtravel\.com$/i.test(me.email);
           let staffV = null; try { staffV = staffOk ? localStorage.getItem('hrtStaffView') : null; } catch (x) {}
           if (!/^(free|pro|procal|proplus)$/.test(staffV || '')) staffV = null;
-          this.setState({ viewer: staffV || viewer, realViewer: viewer, staff: staffOk, staffPick: staffV, realMember: true, realCal: cal, legacyPro: legacy, compPro: !has(MS.pro) && !legacy && md.proComp === true, ohana: has(MS.ohana), w2: md.wallet2 !== false, me: me });
+          this.setState({ proEnd, viewer: staffV || viewer, realViewer: viewer, staff: staffOk, staffPick: staffV, realMember: true, realCal: cal, legacyPro: legacy, compPro: !has(MS.pro) && !legacy && md.proComp === true, ohana: has(MS.ohana), w2: md.wallet2 !== false, me: me });
         }).catch(() => {});
       };
       if (!window.$memberstackDom && !document.querySelector('script[data-memberstack-app]')) {
@@ -1582,7 +1601,7 @@ class Component extends DCLogic {
       const cur = decodeURIComponent((location.hash || '').replace(/^#/, ''));
       const curKey = (cur.match(/(?:^|&)((?:go|page)=[a-z]+(?::\d+)?)/) || [])[1] || '';
       if (key !== curKey) {
-        const as = (cur.match(/(?:^|&)(as=(?:free|pro|guest))/) || [])[1];
+        const as = (cur.match(/(?:^|&)(as=(?:free|procal|proplus|pro|guest))/) || [])[1];
         const nh = '#' + key + (as ? '&' + as : '');
         try { if (this._applying || !curKey) history.replaceState(null, '', nh); else history.pushState(null, '', nh); } catch (e) {}
       }
