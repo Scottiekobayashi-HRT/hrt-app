@@ -1194,20 +1194,21 @@
   }
   function dealsSeats() {
     if (!S.cal) loadCal();
+    if (!S.dd) S.dd = { dJapan: true }; /* Japan starts open */
     var L = liveRoutes();
     var region = function (k, test, kick) {
       var rs = L ? L.filter(function (r) { return test(r.dest); }).slice(0, 3) : [];
       if (rs.length) return tileStack(rs.map(function (r) { return routeTile(r, kick); }).join(""), true);
       return L ? '<span style="display: block; font-size: 14px; color: #6e6e73; padding: 4px 2px">No deal dates here right now. Check back tomorrow.</span>' : tileStack(sampleTiles(k, kick), false);
     };
-    return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Award Seat Deals", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">New award seats from Honolulu, by where you want to go.</span>' +
+    return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Global Award Deals", "") +
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">The latest award seats from Honolulu.</span>' +
       '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", region("japan", function (d) { return R_JP.test(d); }, "Japan deal"), false) +
-      ddRow("dMain", "U.S. Mainland", "Las Vegas, Seattle, New York and more", "", region("mainland", function (d) { return !R_JP.test(d) && !R_GLOB.test(d); }, "Mainland deal"), false) +
-      ddRow("dGlobal", "Global", "Asia, Europe and the South Pacific", "", region("global", function (d) { return R_GLOB.test(d); }, "Global deal"), true) + "</div></section>";
+      ddRow("dMain", "U.S. Mainland", "West Coast, Vegas, NYC and more", "", region("mainland", function (d) { return !R_JP.test(d) && !R_GLOB.test(d); }, "Mainland deal"), false) +
+      ddRow("dGlobal", "Global", "Asia, Europe, Australia and more", "", region("global", function (d) { return R_GLOB.test(d); }, "Global deal"), true) + "</div></section>";
   }
   function dealsBonuses(t) {
-    var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "Expires") + hMsg("deals");
+    var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
     var today0 = iso(t), mine = heldBanks();
     if (!S.tb) { loadTB(); h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Loading the latest bonuses...</div>'; }
     else if (S.tb === "err") h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Live bonuses are unavailable right now. Check back shortly.</div>';
@@ -1219,18 +1220,20 @@
       var bal = function (k) { var p = S.wallet && (S.wallet.points || []).filter(function (x) { return x.program === k; })[0]; return p && p.balance != null ? p.balance : null; };
       var row = function (b, i, n) {
         var d = b.expiresDate ? parseOpened(b.expiresDate) : null, left = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
-        var right = pill("+" + esc(b.bonusPct) + "%") + '<span style="flex: none; min-width: 44px; text-align: right; font-size: 13.5px; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? MON[d.m - 1] + " " + d.d : "Open") + "</span>";
+        var right = '<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px">' + pill("+" + esc(b.bonusPct) + "%") +
+          '<span style="font-size: 12.5px; white-space: nowrap; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? "Ends " + MON[d.m - 1] + " " + d.d : "No end date") + "</span></span>";
         var pg = PROG[b.bank], under = "";
         if (pg) {
           var v = bal(pg[0]), editing = S.ui.tbEdit === pg[0] + i;
           under = editing ? '<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 0 12px"><input data-bal="' + pg[0] + '" inputmode="numeric" aria-label="Your ' + pg[1] + ' points" placeholder="' + (v != null ? fmtNum(v) : "0") + '" style="' + ST.inp + '; width: 140px; padding: 7px 10px">' +
               '<button type="button" data-act="balSave" data-at="deals" style="' + ST.gold + '; padding: 7px 14px; font-size: 14px">Save</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div>' :
             '<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 0 0 10px; font-size: 13.5px; color: #0f5c6e; font-weight: 600"><span>' +
-              (v != null ? "You currently have " + fmtNum(v) + " " + pg[1] + " points" : "Add your " + pg[1] + " points") + '</span><button type="button" data-act="tbEdit" data-k="' + pg[0] + i + '" style="font: inherit; font-size: 12.5px; font-weight: 700; color: #c2410c; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 2px 10px; cursor: pointer">' + (v != null ? "Update" : "Add") + "</button></div>";
+              (v != null ? pg[1] + " balance: " + fmtNum(v) + " points" : "Add your " + pg[1] + " points") + '</span><button type="button" data-act="tbEdit" data-k="' + pg[0] + i + '" style="font: inherit; font-size: 12.5px; font-weight: 700; color: #c2410c; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 2px 10px; cursor: pointer">' + (v != null ? "Update" : "Add") + "</button></div>";
         }
         return ddRow("tb" + (b.id || i), esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)), "", right, transferSteps(b), i === n - 1, under);
       };
-      h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("") : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No Chase, Capital One or Amex bonuses running right now.</div>') + "</div>";
+      var THICK = "border-bottom: 2px solid rgba(60,60,67,0.22); ";
+      h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("").split(H.sep).join(THICK) : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No Chase, Capital One or Amex bonuses running right now.</div>') + "</div>";
       if (other.length) h += '<div style="' + H.grp + '">' + ddRow("tbOther", "Other banks (" + other.length + ")", "Citi, Bilt and smaller programs", "",
         '<div style="display: flex; flex-direction: column">' + other.map(function (b, i) {
           var d = b.expiresDate ? parseOpened(b.expiresDate) : null;
