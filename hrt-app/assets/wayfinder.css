@@ -78,3 +78,15 @@ html[data-theme="dark"] .wf-chip.on{background:#f5c75a;color:#1b2430}
 html[data-theme="dark"] .wf-box,html[data-theme="dark"] .wf-party{background:#1a2634}
 html[data-theme="dark"] .wf-opt{border-color:#34445a}
 html[data-theme="dark"] .wf-opt-on{background:#1a2634}
+
+/* Dec 19: member's plan and counter at the top of the Wayfinder page */
+.wf-usage{background:linear-gradient(135deg,#1b2430,#2d4a6e);color:#ffffff;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.wf-u-h{display:flex;flex-direction:column;gap:2px}
+.wf-u-h span{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#f5c75a;font-weight:700}
+.wf-u-h b{font-family:Montserrat,sans-serif;font-weight:800;font-size:20px}
+.wf-u-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wf-u-tile{background:rgba(255,255,255,.08);border:1px solid rgba(245,199,90,.45);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.wf-u-tile b{font-family:Montserrat,sans-serif;font-weight:800;font-size:22px;color:#f5c75a}
+.wf-u-tile span{font-size:14px;color:#dbe2ea;line-height:1.3}
+.wf-usage .wf-small{color:#c9d3de;margin:0}
+@media (max-width:640px){.wf-u-row{grid-template-columns:1fr}}

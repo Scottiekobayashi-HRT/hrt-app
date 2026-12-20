@@ -98,6 +98,7 @@ async function loadMember(env, token) {
     firstName: String(cf["first-name"] || cf.firstName || "").trim().slice(0, 40),
     email: (member.auth && member.auth.email) || "",
     wf: plans.some((id) => WF_PLANS.includes(id)) || md.wfComp === true,
+    wfPaid: plans.some((id) => WF_PLANS.includes(id)), wfComp: md.wfComp === true,
     admin: md.wfAdmin === true
   };
 }
@@ -150,6 +151,35 @@ function forMember(req) {
     shortlist: req.shortlist ? stripNotes(req.shortlist) : null,
     pick: typeof req.pick === "number" ? req.pick : null,
     plan: req.plan ? stripNotes(req.plan) : null
+  };
+}
+/* Dec 19: the member's counter (plan, trips left this month, searches used on the current trip).
+   Display only for now: limits are not enforced until the Wayfinder plans exist in Memberstack.
+   A trip = one city pair (either direction), up to SEARCHES_PER_TRIP searches. A search for a new
+   city pair, or past the 10th search, starts a new trip. New trip credits come on the 1st of each
+   month (Hawaii time). Rollover of unused credits needs the plan's start date, added with the plans. */
+const TRIPS_PER_MONTH = 4;
+const SEARCHES_PER_TRIP = 10;
+async function usageFor(env, m, ids) {
+  const month = hawaiiDate().slice(0, 7);
+  const reqs = (await Promise.all(ids.slice(0, 60).map((id) => getReq(env, id)))).filter(Boolean)
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const trips = [];
+  for (const r of reqs) {
+    const pair = [r.trip.from, r.trip.to].sort().join("-");
+    const cur = trips[trips.length - 1];
+    if (cur && cur.pair === pair && cur.searches < SEARCHES_PER_TRIP) cur.searches++;
+    else trips.push({ pair, from: r.trip.from, to: r.trip.to, searches: 1, month: hawaiiDate(new Date(r.createdAt)).slice(0, 7) });
+  }
+  const used = trips.filter((t) => t.month === month).length;
+  const last = trips[trips.length - 1];
+  const y = Number(month.slice(0, 4)), mo = Number(month.slice(5, 7));
+  const next = mo === 12 ? (y + 1) + "-01-01" : y + "-" + String(mo + 1).padStart(2, "0") + "-01";
+  return {
+    plan: m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder",
+    tripsPerMonth: TRIPS_PER_MONTH, tripsUsed: used, tripsLeft: Math.max(0, TRIPS_PER_MONTH - used),
+    nextCredits: next, searchesPerTrip: SEARCHES_PER_TRIP,
+    currentTrip: last && last.month === month && last.searches < SEARCHES_PER_TRIP ? { from: last.from, to: last.to, searches: last.searches } : null
   };
 }
 function stripNotes(o) { const c = Object.assign({}, o); delete c.researcherNotes; return c; }
@@ -382,7 +412,9 @@ export async function onRequestGet({ request, env }) {
   const ids = await myIds(env, m.id);
   const reqs = [];
   for (const id of ids.slice(0, 12)) { const r = await getReq(env, id); if (r) reqs.push(forMember(r)); }
-  return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs });
+  let usage = null;
+  try { usage = await usageFor(env, m, ids); } catch (e) { usage = null; }
+  return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs, usage });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -417,7 +449,7 @@ export async function onRequestPost({ request, env }) {
       shortlist: null, pick: null, plan: null, draft: {}, log: [{ at: now, what: "member started the search" }]
     };
     await putReq(env, req);
-    await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 30)));
+    await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 80)));
     return json({ ok: true, request: forMember(req) });
   }
 

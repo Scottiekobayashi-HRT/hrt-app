@@ -207,6 +207,9 @@
       '<div class="wf-q">Cabin</div>' + chips("cabin", CABINS, I.cabin) +
       '<datalist id="wf-airports">' + AIRPORTS.map(function (a) { return '<option value="' + esc(a) + '">'; }).join("") + "</datalist></div>";
 
+    h += '<div class="wf-card"><div class="wf-q">1. What matters most?</div>' + chips("priority", PRIORITIES, I.priority) +
+      '<div class="wf-q">2. Overnight flights okay?</div>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) + "</div>";
+
     h += '<div class="wf-card"><div class="wf-card-h">Your points and miles</div>' +
       '<p class="wf-small"><b>Why we ask:</b> Wayfinder only shows flights your points can actually book. Old balances can show you flights you can&#39;t afford, or hide ones you can. Please confirm or update them before every search.</p>';
     if (S.mode === "live" && S.wallet === null && !S.walletErr) h += '<p class="wf-small">Loading your balances...</p>';
@@ -214,11 +217,7 @@
     else if (!w.length) h += '<p class="wf-small">No balances saved yet. Tap "Let me update them" below to add yours.</p>';
     else h += '<table class="wf-tbl"><tbody>' + w.map(function (r) { return "<tr><th>" + esc(r.program) + "</th><td>" + (r.balance == null ? "Not provided" : num(r.balance)) + (r.asOf ? ' <span class="wf-small">updated ' + esc(fmtStamp(r.asOf + "T12:00:00Z")) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
     if (S.saved) h += '<p class="wf-ok">' + esc(S.saved) + "</p>";
-    h += "</div>";
-
-    h += '<div class="wf-card"><div class="wf-q">1. What matters most?</div>' + chips("priority", PRIORITIES, I.priority) +
-      '<div class="wf-q">2. Overnight flights okay?</div>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) +
-      '<div class="wf-q">3. Are your balances current?</div>';
+    h += '<div class="wf-q">3. Are these balances current?</div>';
     if (!S.editBal) {
       h += '<div class="wf-chips"><button type="button" class="wf-go" data-act="search"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending..." : "Yes, they&#39;re current. Search now") + '</button><button type="button" class="wf-chip" data-act="editbal">Let me update them</button></div>';
     } else {
@@ -235,6 +234,21 @@
     if (S.msg) h += '<p class="wf-err">' + esc(S.msg) + "</p>";
     h += "</div></div>";
     return h;
+  }
+
+  /* Dec 19: the member's plan and what's left, at the top of the page */
+  function usageHTML() {
+    var u = S.usage; if (!u) return "";
+    var ct = u.currentTrip;
+    var tile = function (big, small) { return '<div class="wf-u-tile"><b>' + big + "</b><span>" + small + "</span></div>"; };
+    return '<div class="wf-usage"><div class="wf-u-h"><span>Your plan</span><b>' + esc(u.plan) + "</b></div>" +
+      '<div class="wf-u-row">' +
+      tile(esc(String(u.tripsLeft)) + " of " + esc(String(u.tripsPerMonth)), "trips left this month") +
+      tile(ct ? esc(String(ct.searches)) + " of " + esc(String(u.searchesPerTrip)) : "0 of " + esc(String(u.searchesPerTrip)), ct ? "searches used on your " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) + " trip" : "searches used (no trip started)") +
+      tile(esc(fmtDay(u.nextCredits)), "new trip credits arrive") +
+      "</div>" +
+      '<p class="wf-small">A trip is one city pair, there and back, with up to ' + esc(String(u.searchesPerTrip)) + " searches (for example, 5 dates in each direction). Game plans don't count. Unused trips roll over to next month." +
+      (S.mode === "sample" ? " <i>Preview: sample numbers.</i>" : "") + "</p></div>";
   }
 
   function statusPill(st) {
@@ -277,7 +291,7 @@
     if (S.mode === "loading") { root.innerHTML = '<div class="wf"><p class="wf-small">Loading Wayfinder...</p></div>'; return; }
     if (S.mode === "error") { root.innerHTML = '<div class="wf">' + bubble("<p>" + esc(S.note) + '</p><p><a class="wf-link" href="sms:+18083545216">Text Scottie</a></p>') + "</div>"; return; }
     h += '<div class="wf">';
-    if (S.mode === "sample") h += '<div class="wf-sample"><b>Sample.</b> This is what members with Wayfinder see, using a real test search. Log in with an account that has the add-on to run a real search.</div>';
+    h += usageHTML();
     if (S.admin) h += '<p class="wf-small"><a class="wf-link" href="/v2/wayfinder-desk.html" target="_blank" rel="noopener">Open the research desk &rsaquo;</a></p>';
     var active = S.requests.filter(function (r) { return r.status !== "closed"; });
     var past = S.requests.filter(function (r) { return r.status === "closed"; });
@@ -319,7 +333,7 @@
     if (bad) { S.msg = bad; render(); return; }
     /* Dec 19 (Scottie): never search without the member's balances. Searching costs money and the results depend on them. */
     if (S.mode === "live" && !(S.wallet || []).some(function (r) { return r.balance != null && r.balance > 0; })) {
-      S.msg = "Add at least one point or mile balance first. Tap \"Let me update them\" above. Wayfinder only searches what your points can book."; render(); return;
+      S.msg = "Add at least one point or mile balance first. Tap \"Let me update them.\" Wayfinder only searches what your points can book."; render(); return;
     }
     var I = S.intake;
     var body = { action: "create", trip: { from: airportCode(I.from), to: airportCode(I.to), date: I.date, cabin: I.cabin }, prefs: { priority: I.priority, overnight: I.overnight === "yes" } };
@@ -435,7 +449,7 @@
       call("GET").then(function (j) {
         if (!j.ok) return;
         var before = JSON.stringify(S.requests.map(function (r) { return r.status; }));
-        S.requests = j.requests || [];
+        S.requests = j.requests || []; if (j.usage) S.usage = j.usage;
         if (JSON.stringify(S.requests.map(function (r) { return r.status; })) !== before && !isTyping()) render();
       });
     }, POLL_MS);
@@ -470,7 +484,7 @@
         return call("GET").then(function (j) {
           if (j.error === "not_configured" || (!j.ok && j._status >= 500)) { S.mode = "error"; S.note = "Wayfinder couldn't connect just now. Please try again in a minute."; render(); return; }
           if (!j.ok || j.level !== "wf") return sample();
-          S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || [];
+          S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || []; S.usage = j.usage || null;
           render(); startPoll();
           loadScript("/assets/wallet-store.js").then(function () {
             var store = window.HRT_WALLET_STORE;
@@ -483,10 +497,12 @@
     }).catch(sample);
   }
   function sample() {
-    S.mode = "sample"; S.first = "";
-    var now = new Date().toISOString();
-    S.requests = [{ id: "sample1", status: "options", trip: { from: "HNL", to: "DEN", date: "2027-04-21", cabin: "economy" }, prefs: { priority: "points", overnight: true },
-      shortlist: SAMPLE_SHORTLIST, pick: null, plan: null, createdAt: now, updatedAt: "2026-12-17T20:00:00Z" }];
+    /* Dec 19 (Scottie): this page is for people who already have Wayfinder, so the preview shows what a subscriber
+       sees (their counter, then a new search), not a sales sample. The sample result lives on the sales page. */
+    S.mode = "sample"; S.first = ""; S.requests = [];
+    var mo = hiToday().slice(0, 7), y = +mo.slice(0, 4), m2 = +mo.slice(5, 7);
+    S.usage = { plan: "Scottie's Wayfinder, 6 months", tripsPerMonth: 4, tripsUsed: 1, tripsLeft: 3, searchesPerTrip: 10,
+      nextCredits: m2 === 12 ? (y + 1) + "-01-01" : y + "-" + (m2 < 9 ? "0" : "") + (m2 + 1) + "-01", currentTrip: { from: "HNL", to: "NRT", searches: 4 } };
     render();
   }
 
