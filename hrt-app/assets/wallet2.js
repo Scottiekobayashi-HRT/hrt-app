@@ -879,12 +879,13 @@
       }).filter(function (o) { return o.r; }).sort(function (a, b) { return (b.pr >= 2 ? b.pr : 0) - (a.pr >= 2 ? a.pr : 0) || b.v - a.v; });
       /* Only list a purchase type when the winner has a real bonus there, not just its everyday rate */
       if (!ranked.length || (g[0] !== "everyday" && (!ranked[0].real || ranked[0].r.rate <= 1))) return;
-      ranked[0].x.wins.push(g[1] + " " + tag(ranked[0].r));
       var use = [ranked[0]];
       if (ranked[0].pr >= 2) {
         /* the runner-up with real protection too (Atmos Summit behind Sapphire) */
         if (ranked[1] && ranked[1].pr >= 2) use.push(ranked[1]);
       } else if (ranked[1] && ranked[1].r.rate > 1 && (ranked[1].real || g[0] === "everyday") && ranked[1].v >= ranked[0].v * 0.8) use.push(ranked[1]);
+      /* Dec 19 (Scottie): a category may show on more than one card when it's a coin flip (within about 20% in value) */
+      use.forEach(function (o, k) { if (k === 0 || o.r.rate > 1) o.x.wins.push(g[1] + " " + tag(o.r)); });
       rows.push({ label: g[1], travel: !!TRAVEL[g[0]], use: use.map(function (o) { return { x: o.x, tag: tag(o.r), pr: o.pr }; }) });
     });
     var rot = [], fx = [];
@@ -1198,11 +1199,12 @@
     var L = liveRoutes();
     var region = function (k, test, kick) {
       var rs = L ? L.filter(function (r) { return test(r.dest); }).slice(0, 3) : [];
-      if (rs.length) return tileStack(rs.map(function (r) { return routeTile(r, kick); }).join(""), true);
-      return L ? '<span style="display: block; font-size: 14px; color: #6e6e73; padding: 4px 2px">No deal dates here right now. Check back tomorrow.</span>' : tileStack(sampleTiles(k, kick), false);
+      var stack = function (html) { return '<div style="display: flex; flex-direction: column; gap: 10px">' + html + "</div>"; };
+      if (rs.length) return stack(rs.map(function (r) { return routeTile(r, kick); }).join(""));
+      return L ? '<span style="display: block; font-size: 14px; color: #6e6e73; padding: 4px 2px">No deal dates here right now. Check back tomorrow.</span>' : stack(sampleTiles(k, kick));
     };
     return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Global Award Deals", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">The latest award seats from Honolulu.</span>' +
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">The latest award deals from Honolulu.</span>' +
       '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", region("japan", function (d) { return R_JP.test(d); }, "Japan deal"), false) +
       ddRow("dMain", "U.S. Mainland", "West Coast, Vegas, NYC and more", "", region("mainland", function (d) { return !R_JP.test(d) && !R_GLOB.test(d); }, "Mainland deal"), false) +
       ddRow("dGlobal", "Global", "Asia, Europe, Australia and more", "", region("global", function (d) { return R_GLOB.test(d); }, "Global deal"), true) + "</div></section>";
