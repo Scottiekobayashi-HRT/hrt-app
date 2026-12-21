@@ -253,7 +253,7 @@
       tile(ct ? esc(String(ct.searches)) + " of " + esc(String(u.searchesPerTrip)) : "0 of " + esc(String(u.searchesPerTrip)), ct ? "searches used on your " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) + " trip" : "searches used (no trip started)") +
       tile(esc(fmtDay(u.nextCredits)), "new trip credits arrive") +
       "</div>" +
-      '<p class="wf-small">A trip is one city pair, there and back, with up to ' + esc(String(u.searchesPerTrip)) + " searches (for example, 5 dates in each direction). Game plans don't count. Unused trips roll over to next month." +
+      '<p class="wf-small">A trip is one city pair, there and back, with up to ' + esc(String(u.searchesPerTrip)) + " searches (for example, 5 dates in each direction). Game plans don't count. Your month starts on the day you signed up, and unused trips roll over." +
       (S.mode === "sample" ? " <i>Preview: sample numbers.</i>" : "") + "</p></div>";
   }
 
@@ -506,9 +506,9 @@
     /* Dec 19 (Scottie): this page is for people who already have Wayfinder, so the preview shows what a subscriber
        sees (their counter, then a new search), not a sales sample. The sample result lives on the sales page. */
     S.mode = "sample"; S.first = ""; S.requests = [];
-    var mo = hiToday().slice(0, 7), y = +mo.slice(0, 4), m2 = +mo.slice(5, 7);
+    var nx = new Date(Date.parse(hiToday() + "T12:00:00Z") + 18 * 864e5).toISOString().slice(0, 10); /* sample: 18 days to go in this member's month */
     S.usage = { plan: "Scottie's Wayfinder, 6 months", tripsPerMonth: 4, tripsUsed: 1, tripsLeft: 3, searchesPerTrip: 10,
-      nextCredits: m2 === 12 ? (y + 1) + "-01-01" : y + "-" + (m2 < 9 ? "0" : "") + (m2 + 1) + "-01", currentTrip: { from: "HNL", to: "NRT", searches: 4 } };
+      nextCredits: nx, currentTrip: { from: "HNL", to: "NRT", searches: 4 } };
     render();
   }
 

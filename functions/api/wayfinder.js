@@ -156,12 +156,30 @@ function forMember(req) {
 /* Dec 19: the member's counter (plan, trips left this month, searches used on the current trip).
    Display only for now: limits are not enforced until the Wayfinder plans exist in Memberstack.
    A trip = one city pair (either direction), up to SEARCHES_PER_TRIP searches. A search for a new
-   city pair, or past the 10th search, starts a new trip. New trip credits come on the 1st of each
-   month (Hawaii time). Rollover of unused credits needs the plan's start date, added with the plans. */
+   city pair, or past the 10th search, starts a new trip. Dec 21 (Scottie): a member's month starts on
+   the day they signed up, not on the 1st (Hawaii time). Rollover isn't counted yet. */
 const TRIPS_PER_MONTH = 4;
 const SEARCHES_PER_TRIP = 10;
+/* Day of the month a member's trip credits renew: from the Wayfinder plan's billing date, else
+   metaData.wfStart (YYYY-MM-DD, for complimentary members), else the day they joined. */
+function creditDay(m) {
+  const c = (m.member.planConnections || []).find((p) => WF_PLANS.includes(p.planId) && !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || "")));
+  const sec = c && c.payment && Number(c.payment.nextBillingDate || c.payment.cancelAtDate);
+  const start = String((m.member.metaData || {}).wfStart || "");
+  const day = sec ? hawaiiDate(new Date(sec * 1000)) : /^\d{4}-\d{2}-\d{2}$/.test(start) ? start
+    : m.member.createdAt ? hawaiiDate(new Date(m.member.createdAt)) : "";
+  return Number(day.slice(8, 10)) || 1;
+}
+/* The member's current month: { start, next }. Day 31 falls back to the last day of a shorter month. */
+export function creditMonth(today, day) {
+  const at = (y, mo) => { const d = new Date(Date.UTC(y, mo, 1)); const Y = d.getUTCFullYear(), M = d.getUTCMonth();
+    return new Date(Date.UTC(Y, M, Math.min(day, new Date(Date.UTC(Y, M + 1, 0)).getUTCDate()))).toISOString().slice(0, 10); };
+  const y = Number(today.slice(0, 4)), mo = Number(today.slice(5, 7)) - 1;
+  const here = at(y, mo);
+  return today >= here ? { start: here, next: at(y, mo + 1) } : { start: at(y, mo - 1), next: here };
+}
 async function usageFor(env, m, ids) {
-  const month = hawaiiDate().slice(0, 7);
+  const cm = creditMonth(hawaiiDate(), creditDay(m));
   const reqs = (await Promise.all(ids.slice(0, 60).map((id) => getReq(env, id)))).filter(Boolean)
     .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const trips = [];
@@ -169,17 +187,15 @@ async function usageFor(env, m, ids) {
     const pair = [r.trip.from, r.trip.to].sort().join("-");
     const cur = trips[trips.length - 1];
     if (cur && cur.pair === pair && cur.searches < SEARCHES_PER_TRIP) cur.searches++;
-    else trips.push({ pair, from: r.trip.from, to: r.trip.to, searches: 1, month: hawaiiDate(new Date(r.createdAt)).slice(0, 7) });
+    else trips.push({ pair, from: r.trip.from, to: r.trip.to, searches: 1, day: hawaiiDate(new Date(r.createdAt)) });
   }
-  const used = trips.filter((t) => t.month === month).length;
+  const used = trips.filter((t) => t.day >= cm.start).length;
   const last = trips[trips.length - 1];
-  const y = Number(month.slice(0, 4)), mo = Number(month.slice(5, 7));
-  const next = mo === 12 ? (y + 1) + "-01-01" : y + "-" + String(mo + 1).padStart(2, "0") + "-01";
   return {
     plan: m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder",
     tripsPerMonth: TRIPS_PER_MONTH, tripsUsed: used, tripsLeft: Math.max(0, TRIPS_PER_MONTH - used),
-    nextCredits: next, searchesPerTrip: SEARCHES_PER_TRIP,
-    currentTrip: last && last.month === month && last.searches < SEARCHES_PER_TRIP ? { from: last.from, to: last.to, searches: last.searches } : null
+    nextCredits: cm.next, searchesPerTrip: SEARCHES_PER_TRIP,
+    currentTrip: last && last.day >= cm.start && last.searches < SEARCHES_PER_TRIP ? { from: last.from, to: last.to, searches: last.searches } : null
   };
 }
 function stripNotes(o) { const c = Object.assign({}, o); delete c.researcherNotes; return c; }
