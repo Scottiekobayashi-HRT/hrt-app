@@ -1356,11 +1356,18 @@
       var k = key(p), ed = S.ui.wfEdit === k, ok = conf[k] || (p.asOf === t0 && conf[k] !== false);
       h += '<span style="font-size: 15px; font-weight: 700; color: #1b2430; min-width: 90px">' + nm(p) + "</span>";
       h += ed ? '<input data-bal="' + esc(k) + '" inputmode="numeric" aria-label="' + nm(p) + ' balance" placeholder="' + (p.balance != null ? fmtNum(p.balance) : "0") + '" style="' + box + '; font-weight: 600; text-align: right">' :
-        '<span style="' + box + '">' + (p.balance != null ? fmtNum(p.balance) : '<span style="color: #8e8e93; font-weight: 600">Not set</span>') + "</span>";
+        '<span style="' + box + '">' + (p.balance != null ? fmtNum(p.balance) : "0") + "</span>";
       h += '<span style="font-size: 12.5px; color: #6e6e73; white-space: nowrap">' + when(p) + "</span>";
       h += '<span style="display: flex; gap: 6px; align-items: center">' + (ed ? '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430">Save</button>' + sbtn("wfEdit", "", "Cancel", false) :
         sbtn("wfEdit", k, "Update balance", true) + (ok ? '<span style="font-size: 13px; font-weight: 700; color: #1f7a3a; white-space: nowrap; padding: 0 4px">&#10003; Confirmed</span>' : sbtn("wfConf", k, "Confirm balance", false))) + "</span>";
     });
+    /* always a line for adding another account */
+    var have = {}; rows.forEach(function (p) { have[p.program] = 1; });
+    var rem = PROGRAMS.filter(function (x) { return !have[x.id]; });
+    if (rem.length) h += '<select data-f="newProg" aria-label="Add an account" style="font: inherit; font-size: 14px; font-weight: 600; color: #1b2430; height: 36px; padding: 0 8px; border: 1px dashed #cfd6df; border-radius: 10px; background: #ffffff; max-width: 170px"><option value="">+ Add an account</option>' +
+      rem.map(function (x) { return '<option value="' + x.id + '">' + esc(x.short) + "</option>"; }).join("") + "</select>" +
+      '<input data-f="newBal" inputmode="numeric" placeholder="Balance" aria-label="New account balance" style="' + box + '; font-weight: 600; text-align: right">' +
+      '<span></span><span>' + '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; white-space: nowrap; background: #fdf1e6; color: #c2410c; border: 1px solid #f2c3a3">Add account</button></span>';
     h += "</div>";
     if (S.msg) h += '<span style="display: block; margin-top: 8px; font-size: 13.5px; color: #1f7a3a">' + esc(S.msg) + "</span>";
     return h;
@@ -1449,7 +1456,8 @@
     if (act === "wfEdit") { S.ui.wfEdit = b.getAttribute("data-k") || ""; S.msg = ""; paint(); return; }
     if (act === "wfConf") { /* the balance stays; today's date is saved so Scottie knows it was checked */
       var ck = b.getAttribute("data-k"), conf0 = S.ui.wfConf || {}; conf0[ck] = true;
-      save(function (w) { w.points.forEach(function (p) { if ((p.program === "other" ? p.id : p.program) === ck) p.asOf = iso(t); }); }, "Thanks. Balance confirmed.");
+      save(function (w) { var hit = false; w.points.forEach(function (p) { if ((p.program === "other" ? p.id : p.program) === ck) { hit = true; p.asOf = iso(t); if (p.balance == null) p.balance = 0; } });
+        if (!hit) w.points.push({ program: ck, balance: 0, asOf: iso(t) }); }, "Thanks. Balance confirmed.");
       S.ui.wfConf = conf0; paint(); return; }
     if (act === "wfCab") { S.wfq = S.wfq || {}; S.wfq.cabin = b.getAttribute("data-v"); paint(); return; }
     if (act === "wfGo") { /* Dec 21: carry the trip to the Wayfinder page, which fills its form with it */
