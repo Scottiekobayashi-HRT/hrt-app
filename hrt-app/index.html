@@ -1178,6 +1178,14 @@ html.ms-client .pl.ohana .btn{display:none}
   document.querySelectorAll(".atmos-tab").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-cal")===pg);});
   document.querySelectorAll(".protool").forEach(function(b){b.classList.toggle("calon",b.getAttribute("data-cal")===pg);});
  }
+ /* Dec 21 (Scottie): nothing is sold on the live site until launch. This stops the old $9.99 buttons before Memberstack
+    sees the click (test addresses still open test checkout). Current subscribers and their billing page are untouched. */
+ var CHECKOUT_LIVE=false;
+ window.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest&&e.target.closest("[data-ms-price\\:add]");
+  if(!b||CHECKOUT_LIVE||!/hawaiirewardtravel\.com$/.test(location.hostname)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); b.textContent="Opening soon";
+ },true);
  document.addEventListener("click",function(e){
   if(!e.target.closest) return;
   var b=e.target.closest("[data-cal]"); if(b) setCal(b.getAttribute("data-cal"));

@@ -1651,7 +1651,7 @@ class Component extends DCLogic {
     /* Selling switches (live site only; test addresses always sell in test mode).
        Dec 16 cutover: Pro is on sale. Add-ons stay off until the calendar lock on the Mac (hrt-calendar-pro)
        accepts the calendar add-on and Wayfinder plans; until then add-on buttons open a text to Scottie. */
-    const SALES_LIVE = true;
+    const SALES_LIVE = false; /* Dec 21 (Scottie): nothing is sold on the live site until launch. Also see CHECKOUT_LIVE in /index.html. */
     const ADDONS_LIVE = false;
     const msd = () => (typeof window !== 'undefined' ? window.$memberstackDom : null);
     const isLiveHost = typeof location !== 'undefined' && /hawaiirewardtravel\.com$/.test(location.hostname);
