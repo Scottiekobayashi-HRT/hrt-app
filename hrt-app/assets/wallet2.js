@@ -1287,6 +1287,10 @@
       '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Great deals on all airlines, booked with your points and miles.</span>' +
       '<div style="display: flex; flex-direction: column; gap: 10px">' + GDEALS.map(function (d, i) { return gdealCard(d, i, mine); }).join("") + tripCard() + "</div></section>";
   }
+  /* Dec 21 (Scottie): the bonus % is the hero, but orange pills mean "tap me". So it's a navy badge with big gold type, not a button look. */
+  function hero(pct, small) {
+    return '<span style="flex: none; display: inline-block; background: #1b2430; color: #f5c75a; font-family: Montserrat, sans-serif; font-weight: 800; font-size: ' + (small ? "14px" : "19px") + '; line-height: 1; letter-spacing: 0.01em; padding: ' + (small ? "5px 8px" : "7px 10px") + '; border-radius: 8px">+' + esc(pct) + "%</span>";
+  }
   function dealsBonuses(t) {
     var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
     var today0 = iso(t), mine = heldBanks();
@@ -1301,7 +1305,7 @@
       var row = function (b, i, n) {
         var d = b.expiresDate ? parseOpened(b.expiresDate) : null, left = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
         var key = "tb" + (b.id || i), open = !!(S.dd && S.dd[key]);
-        var right = '<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px">' + pill("+" + esc(b.bonusPct) + "%") +
+        var right = '<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">' + hero(b.bonusPct) +
           '<span style="font-size: 12.5px; white-space: nowrap; ' + (left !== null && left <= 7 ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (d ? "Ends " + MON[d.m - 1] + " " + d.d : "No end date") + "</span></span>";
         var arrow = '<button type="button" data-act="dd" data-k="' + esc(key) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Hide" : "Show") + ' the transfer steps" style="flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; background: #fdf1e6; transition: transform 0.2s; transform: rotate(' + (open ? 180 : 0) + 'deg)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>';
         var pg = PROG[b.bank], low = "";
@@ -1322,7 +1326,7 @@
       if (other.length) h += '<div style="' + H.grp + '">' + ddRow("tbOther", "Other banks (" + other.length + ")", "Citi, Bilt and smaller programs", "",
         '<div style="display: flex; flex-direction: column">' + other.map(function (b, i) {
           var d = b.expiresDate ? parseOpened(b.expiresDate) : null;
-          return '<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; ' + (i === other.length - 1 ? "" : H.sep) + '"><span style="flex: 1; font-size: 14.5px; color: #1b2430">' + esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)) + "</span>" + pill("+" + esc(b.bonusPct) + "%") + '<span style="font-size: 13px; color: #8e8e93">' + (d ? MON[d.m - 1] + " " + d.d : "") + "</span></div>";
+          return '<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; ' + (i === other.length - 1 ? "" : H.sep) + '"><span style="flex: 1; font-size: 14.5px; color: #1b2430">' + esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)) + "</span>" + hero(b.bonusPct, true) + '<span style="font-size: 13px; color: #8e8e93">' + (d ? MON[d.m - 1] + " " + d.d : "") + "</span></div>";
         }).join("") + "</div>", true) + "</div>";
       h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">A +30% bonus turns 10,000 bank points into 13,000 airline or hotel points. Tap a bonus for the steps. Some offers are targeted, so check your bank&#39;s site first.</span>';
     }
