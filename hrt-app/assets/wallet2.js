@@ -1182,33 +1182,94 @@
     return '<div style="display: flex; flex-direction: column; gap: 10px">' + html + '<span style="font-size: 12px; color: #6e6e73; padding: 0 4px">' +
       (live ? "Live from Scottie&#39;s Atmos Points Calendar, updated every morning." : "Sample deals while the live deals load.") + "</span></div>";
   }
+  /* Dec 21 (Scottie): Atmos deals by membership level.
+     Free: economy, 30 days out. Pro: economy and business, 60 days out. Calendar subscribers: everything, 330 days out.
+     Free and Pro see 2 deals they can open (one Japan, one rotating Mainland pick: Vegas, New York, West Coast first)
+     and 2 locked deals that pitch Pro or the calendar. Locked tiles show no prices, only what the member is missing. */
+  var R_PREF = [/^LAS$/, /^(JFK|EWR|LGA)$/, /^(LAX|SFO|SEA|SAN|PDX|SJC|OAK|SMF|BUR|LGB|ONT|SNA)$/];
+  function dayOfYear() { var t = today(); return dayNum(t.y, t.m, t.d) - dayNum(t.y, 1, 1); }
+  function mainPicks(L) {
+    var main = L.filter(function (r) { return !R_JP.test(r.dest) && !R_GLOB.test(r.dest); }), out = [];
+    R_PREF.forEach(function (re) { var r = main.filter(function (x) { return re.test(x.dest); })[0]; if (r) out.push(r); });
+    main.forEach(function (r) { if (out.indexOf(r) < 0) out.push(r); });
+    var k = out.length ? dayOfYear() % Math.min(3, out.length) : 0; /* rotate daily among the first three */
+    return out.slice(k).concat(out.slice(0, k));
+  }
+  var CITY_SAMPLE = [{ dest: "LAS", city: "Las Vegas" }, { dest: "JFK", city: "New York" }, { dest: "SEA", city: "Seattle" }];
+  function lockTile(dest, city, cabin, when, tier) {
+    var img = "./img/" + (DPIC[dest] || "sunset") + ".jpg", isFree = tier === "free" || tier === "guest";
+    var lock = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c75a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align: -2px"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>';
+    var btn = function (pg, label, gold) { return '<button type="button" data-act="go" data-pg="' + pg + '" style="font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; border-radius: 99px; padding: 7px 13px; ' + (gold ? "background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; border: 0" : "background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.45)") + '">' + label + "</button>"; };
+    return '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-height: 190px; border-radius: 16px; overflow: hidden; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.55) 0%, rgba(13,27,46,0.8) 45%, rgba(13,27,46,0.97) 100%), url(\'' + img + '\') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18)">' +
+      '<span style="position: absolute; inset: 0; backdrop-filter: grayscale(0.8) blur(1.5px); -webkit-backdrop-filter: grayscale(0.8) blur(1.5px); pointer-events: none"></span>' +
+      '<span style="position: relative; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + (isFree ? "Pro or calendar members" : "Calendar members") + "</span>" +
+      '<b style="position: relative; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.2">' + esc(cabin) + " to " + esc(city) + "</b>" +
+      '<span style="position: relative; font-size: 13.5px; opacity: 0.92; line-height: 1.4">' + when + (isFree ? " Your free membership shows economy seats 30 days out." : " Pro shows 60 days out.") + "</span>" +
+      '<span style="position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">' +
+      (isFree ? btn("pro", "Go Pro", true) + btn("calendar", "Get the calendar, $10 a month", false) : btn("calendar", "Add the calendar, $10 a month", true)) + "</span></div>";
+  }
   function dealsAtmos() {
     if (!S.cal) loadCal();
-    var L = liveRoutes(), body;
-    if (L && L.length) {
-      var pick = [], seen = {};
-      [L.filter(function (r) { return !R_JP.test(r.dest) && !R_GLOB.test(r.dest); })[0], L.filter(function (r) { return R_JP.test(r.dest); })[0], L.filter(function (r) { return R_GLOB.test(r.dest); })[0]]
-        .concat(L).forEach(function (r) { if (r && !seen[r.dest] && pick.length < 4) { seen[r.dest] = 1; pick.push(r); } });
-      body = tileStack(pick.map(function (r) { return routeTile(r, R_JP.test(r.dest) ? "Atmos deal &middot; Japan" : R_GLOB.test(r.dest) ? "Atmos deal &middot; Global" : "Atmos deal &middot; Mainland"); }).join(""), true);
-    } else body = tileStack(sampleTiles("atmos", "Atmos deal"), false);
+    var tier = root.getAttribute("data-tier") || "guest", hasCal = root.getAttribute("data-cal") === "1" || tier === "procal" || tier === "proplus";
+    var isFree = tier === "free" || tier === "guest", L = liveRoutes(), body;
+    var note = hasCal ? "Every open seat, 330 days out. Yours with the calendar." : isFree ? "Your free membership: economy seats, 30 days out." : "Your Pro membership: economy and business seats, 60 days out.";
+    var kick = function (r) { return R_JP.test(r.dest) ? "Atmos deal &middot; Japan" : R_GLOB.test(r.dest) ? "Atmos deal &middot; Global" : "Atmos deal &middot; Mainland"; };
+    if (hasCal) {
+      if (L && L.length) {
+        var pick = [], seen = {};
+        [mainPicks(L)[0], L.filter(function (r) { return R_JP.test(r.dest); })[0], L.filter(function (r) { return R_GLOB.test(r.dest); })[0]]
+          .concat(L).forEach(function (r) { if (r && !seen[r.dest] && pick.length < 4) { seen[r.dest] = 1; pick.push(r); } });
+        body = tileStack(pick.map(function (r) { return routeTile(r, kick(r)); }).join(""), true);
+      } else body = tileStack(sampleTiles("atmos", "Atmos deal"), false);
+    } else {
+      var jp = L && L.filter(function (r) { return R_JP.test(r.dest); })[0], mp = L ? mainPicks(L) : [];
+      var open = (jp ? routeTile(jp, kick(jp)) : photo("./img/tokyo.jpg", "Atmos deal &middot; Japan", "Tokyo-Haneda from 30,000 points", "Economy, one way")) +
+        (mp[0] ? routeTile(mp[0], kick(mp[0])) : photo("./img/vegas.jpg", "Atmos deal &middot; Mainland", "Las Vegas from 17,500 points", "Economy, one way"));
+      var other = mp[1] || CITY_SAMPLE[(dayOfYear() + 1) % 3];
+      var locked = isFree ? lockTile("HND", "Tokyo", "Economy", "Seats 6 to 11 months out.", tier) + lockTile(other.dest, other.city, "Business class", "Seats 2 to 11 months out.", tier)
+        : lockTile("HND", "Tokyo", "Business class", "Seats 2 to 11 months out.", tier) + lockTile(other.dest, other.city, "Economy", "Seats 2 to 11 months out.", tier);
+      body = tileStack(open + locked, !!(L && L.length));
+    }
     return '<section aria-label="Atmos deals" style="' + H.tile + '">' + H.head("Atmos Deals", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s picks for open Hawaiian and Alaska award seats from Honolulu.</span>' + body + "</section>";
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s picks for open Hawaiian and Alaska award seats from Honolulu.</span>' +
+      '<span style="font-size: 13px; font-weight: 700; color: #0f5c6e; padding: 0 6px">' + note + "</span>" + body + "</section>";
+  }
+  /* Dec 21 (Scottie): Global Award Deals = deals on other airlines, booked through a partner program.
+     One Japan, one Mainland, one Global, each with how to book (a small piece of Wayfinder's results), then a Wayfinder pitch.
+     SAMPLE content until a weekly deal list is filled in (see the Dec 21 project doc). Points are rough, one way, economy. */
+  var GDEALS = [
+    { k: "Japan", img: "tokyo.jpg", route: "Honolulu to Tokyo (NRT)", air: "ANA", cabin: "Economy, nonstop", prog: "United MileagePlus", site: "united.com", pts: "about 35,000 United miles", fees: "about $40", banks: ["chase"], partner: "United" },
+    { k: "Mainland", img: "seattle.jpg", route: "Honolulu to Seattle", air: "Alaska Airlines", cabin: "Economy, nonstop", prog: "British Airways Avios", site: "britishairways.com", pts: "about 16,000 Avios", fees: "about $6", banks: ["chase", "amex", "capone"], partner: "British Airways" },
+    { k: "Global", img: "banner-brisbane.jpg", route: "Honolulu to Sydney", air: "Qantas", cabin: "Economy, nonstop", prog: "British Airways Avios", site: "britishairways.com", pts: "about 31,000 Avios", fees: "about $90", banks: ["chase", "amex", "capone"], partner: "British Airways" }];
+  var BANKN = { chase: "Chase", amex: "Amex", capone: "Capital One" };
+  function gdealCard(d, i, mine) {
+    var key = "gd" + i, open = !!(S.dd && S.dd[key]);
+    var have = d.banks.filter(function (b) { return mine[b]; }).map(function (b) { return BANKN[b]; });
+    var from = d.banks.map(function (b) { return BANKN[b]; }).join(", ").replace(/, ([^,]*)$/, " or $1");
+    var steps = ["Check the seat first: on " + d.site + ", search " + esc(d.route) + " with points on your date and look for " + esc(d.air) + " flights.",
+      "Open a free " + esc(d.prog) + " account if you don&#39;t have one. The name must match your bank account.",
+      "Move your " + from + " points to " + esc(d.partner) + ". Only move what you need: moved points can&#39;t come back.",
+      "Book on " + d.site + " with your points, and pay the taxes and fees with your card."];
+    return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 16px; overflow: hidden">' +
+      '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'./img/' + d.img + '\') center / cover no-repeat, #1b2430">' +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + d.k + ' deal &middot; Sample</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">' + esc(d.route) + "</b></div>" +
+      '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452; line-height: 1.45">' +
+      '<span><b style="color: #1b2430">' + esc(d.air) + "</b>, " + esc(d.cabin) + ", one way</span>" +
+      '<span>Book with <b style="color: #1b2430">' + esc(d.prog) + "</b>: " + d.pts + " plus " + d.fees + "</span>" +
+      '<span style="font-size: 13px; color: ' + (have.length ? "#1f7a3a; font-weight: 700" : "#6e6e73") + '">' + (have.length ? "Works with your " + have.join(" and ") + " points" : "Transfer from " + from + " points") + "</span>" +
+      '<button type="button" data-act="dd" data-k="' + key + '" aria-expanded="' + open + '" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #c2410c; background: transparent; border: 0; padding: 4px 0 0; cursor: pointer">' + (open ? "Hide the steps &lsaquo;" : "How to book &rsaquo;") + "</button>" +
+      (open ? '<ol style="margin: 4px 0 0; padding-left: 20px; color: #1b2430">' + steps.map(function (x) { return '<li style="margin-top: 4px">' + x + "</li>"; }).join("") + '</ol><span style="font-size: 12.5px; color: #6e6e73">Award seats come and go. Check the seat right before you move points.</span>' : "") +
+      "</div></div>";
   }
   function dealsSeats() {
-    if (!S.cal) loadCal();
-    if (!S.dd) S.dd = { dJapan: true }; /* Japan starts open */
-    var L = liveRoutes();
-    var region = function (k, test, kick) {
-      var rs = L ? L.filter(function (r) { return test(r.dest); }).slice(0, 3) : [];
-      var stack = function (html) { return '<div style="display: flex; flex-direction: column; gap: 10px">' + html + "</div>"; };
-      if (rs.length) return stack(rs.map(function (r) { return routeTile(r, kick); }).join(""));
-      return L ? '<span style="display: block; font-size: 14px; color: #6e6e73; padding: 4px 2px">No deal dates here right now. Check back tomorrow.</span>' : stack(sampleTiles(k, kick));
-    };
+    var tier = root.getAttribute("data-tier") || "guest", hasWf = root.getAttribute("data-wf") === "1" || tier === "proplus", mine = heldBanks();
+    var pitch = '<div style="background: linear-gradient(135deg, #1b2430, #2d4a6e); color: #ffffff; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">' +
+      '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px">' + (hasWf ? "Have a trip in mind?" : "Want more deals, or have a trip in mind?") + "</b>" +
+      '<span style="font-size: 14px; color: #dbe2ea; line-height: 1.45">' + (hasWf ? "Give Wayfinder your cities and date. It finds your exact flights and the steps to book them." : "Scottie&#39;s Wayfinder finds the exact flights for your cities and dates, which of your points to use, and every step to book.") + "</span>" +
+      '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: flex-start; margin-top: 4px">' + (hasWf ? "Start a Wayfinder search" : "See Wayfinder") + "</button></div>";
     return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Global Award Deals", "") +
-      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">The latest award deals from Honolulu.</span>' +
-      '<div style="' + H.grp + '">' + ddRow("dJapan", "Japan", "Tokyo and Osaka from Honolulu", "", region("japan", function (d) { return R_JP.test(d); }, "Japan deal"), false) +
-      ddRow("dMain", "U.S. Mainland", "West Coast, Vegas, NYC and more", "", region("mainland", function (d) { return !R_JP.test(d) && !R_GLOB.test(d); }, "Mainland deal"), false) +
-      ddRow("dGlobal", "Global", "Asia, Europe, Australia and more", "", region("global", function (d) { return R_GLOB.test(d); }, "Global deal"), true) + "</div></section>";
+      '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Great deals on other airlines, booked with your bank points.</span>' +
+      '<div style="display: flex; flex-direction: column; gap: 10px">' + GDEALS.map(function (d, i) { return gdealCard(d, i, mine); }).join("") + pitch + "</div></section>";
   }
   function dealsBonuses(t) {
     var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
@@ -1230,7 +1291,7 @@
           var v = bal(pg[0]), editing = S.ui.tbEdit === pg[0] + i;
           under = editing ? '<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 0 12px"><input data-bal="' + pg[0] + '" inputmode="numeric" aria-label="Your ' + pg[1] + ' points" placeholder="' + (v != null ? fmtNum(v) : "0") + '" style="' + ST.inp + '; width: 140px; padding: 7px 10px">' +
               '<button type="button" data-act="balSave" data-at="deals" style="' + ST.gold + '; padding: 7px 14px; font-size: 14px">Save</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div>' :
-            '<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 0 0 10px; font-size: 13.5px; color: #0f5c6e; font-weight: 600"><span>' +
+            '<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 0 10px; font-size: 13.5px; color: #0f5c6e; font-weight: 600"><span>' +
               (v != null ? pg[1] + " balance: " + fmtNum(v) + " points" : "Add your " + pg[1] + " points") + '</span><button type="button" data-act="tbEdit" data-k="' + pg[0] + i + '" style="font: inherit; font-size: 12.5px; font-weight: 700; color: #c2410c; background: #fdf1e6; border: 1px solid #f2c3a3; border-radius: 99px; padding: 2px 10px; cursor: pointer">' + (v != null ? "Update" : "Add") + "</button></div>";
         }
         return ddRow("tb" + (b.id || i), esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)), "", right, transferSteps(b), i === n - 1, under);
