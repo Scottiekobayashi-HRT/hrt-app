@@ -1274,8 +1274,8 @@
       '<span aria-hidden="true" style="position: absolute; right: 18px; top: 4px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 86px; line-height: 1; color: rgba(245,199,90,0.85); text-shadow: 0 4px 18px rgba(0,0,0,0.35)">?</span>' +
       '<span style="position: relative; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">Your trip</span><b style="position: relative; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">Got a trip in mind?</b></div>' +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452">' +
-      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
-      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
+      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" list="hrt-airports" autocomplete="off" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
+      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" list="hrt-airports" autocomplete="off" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
       lab("Date") + '<input type="date" data-wfq="date" value="' + esc(q.date || "") + '" aria-label="Travel date" style="' + inp + '">' +
       lab("Class of service") + '<span style="display: flex; gap: 6px; flex-wrap: wrap">' + chip("economy", "Economy") + chip("business", "Business/First") + "</span>" +
       '<button type="button" data-act="wfGo" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #c2410c; background: transparent; border: 0; padding: 8px 0 0; cursor: pointer">Find my flights &rsaquo;</button>' +
@@ -1289,7 +1289,7 @@
   }
   /* Dec 21 (Scottie): the bonus % is the hero, but orange pills mean "tap me". So it's a navy badge with big gold type, not a button look. */
   function hero(pct, small) {
-    return '<span style="flex: none; display: inline-block; background: #1b2430; color: #f5c75a; font-family: Montserrat, sans-serif; font-weight: 800; font-size: ' + (small ? "14px" : "19px") + '; line-height: 1; letter-spacing: 0.01em; padding: ' + (small ? "5px 8px" : "7px 10px") + '; border-radius: 8px">+' + esc(pct) + "%</span>";
+    return '<span style="flex: none; display: inline-block; background: #fff6dc; color: #7a5300; border: 1px solid #ecd08a; font-family: Montserrat, sans-serif; font-weight: 800; font-size: ' + (small ? "13.5px" : "16px") + '; line-height: 1; padding: ' + (small ? "4px 7px" : "5px 9px") + '; border-radius: 7px">+' + esc(pct) + "%</span>";
   }
   function dealsBonuses(t) {
     var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
@@ -1337,6 +1337,27 @@
     return '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
       redeemStart(tier) + redeemCal(t, hasCal) + redeemWf(tier, hasWf) + "</div>";
   }
+  /* Dec 21 (Scottie): the Wayfinder page's "Your points and miles" list, with a quiet Update and a confirm */
+  function pageWfBal() {
+    var w = S.wallet; if (!w) return '<span style="font-size: 14px; color: #6e6e73">Loading your balances...</span>';
+    var rows = (w.points || []).filter(function (p) { return p.program !== "other" || p.name; });
+    ALWAYS.forEach(function (k) { if (!rows.some(function (p) { return p.program === k; })) rows.push({ program: k, balance: null }); });
+    var nm = function (p) { if (p.program === "other") return esc(p.name); var d = PROGRAMS.filter(function (x) { return x.id === p.program; })[0]; return d ? d.short : esc(p.program); };
+    var key = function (p) { return p.program === "other" ? p.id : p.program; };
+    var asOf = function (p) { var d = p.asOf ? parseOpened(p.asOf) : null; return d ? "Updated " + MON[d.m - 1] + " " + d.d : ""; };
+    var ed = !!S.ui.wfEdit, link = "font: inherit; font-size: 14px; font-weight: 700; background: transparent; border: 0; padding: 0; cursor: pointer; color: #c2410c";
+    var h = '<div style="background: #ffffff; border: 1px solid #d5dee7; border-radius: 12px; padding: 4px 14px">' + rows.map(function (p, i) {
+      return '<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; ' + (i === rows.length - 1 ? "" : "border-bottom: 1px solid #eef1f5") + '"><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: #1b2430">' + nm(p) + "</span>" +
+        (ed ? '<input data-bal="' + esc(key(p)) + '" inputmode="numeric" aria-label="' + nm(p) + ' balance" placeholder="' + (p.balance != null ? fmtNum(p.balance) : "0") + '" style="' + ST.inp + '; width: 130px; padding: 6px 9px; text-align: right">' :
+          '<span style="text-align: right"><b style="display: block; font-size: 15px; color: #1b2430">' + (p.balance != null ? fmtNum(p.balance) : '<span style="color: #8e8e93; font-weight: 600">Not set</span>') + '</b><span style="font-size: 12px; color: #8e8e93">' + asOf(p) + "</span></span>") + "</div>";
+    }).join("") + "</div>";
+    h += '<div style="display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 8px">' +
+      (ed ? '<button type="button" data-act="balSave" data-at="wfbal" style="' + ST.gold + '; padding: 7px 16px; font-size: 14px">Save</button><button type="button" data-act="wfEdit" style="' + link + '; color: #4a5563">Cancel</button>' :
+        (S.ui.wfOk ? '<span style="font-size: 14px; font-weight: 700; color: #1f7a3a">&#10003; Confirmed. Scottie will search with these.</span>' : '<button type="button" data-act="wfOk" style="' + link + '">&#10003; These are all correct</button>') +
+        '<button type="button" data-act="wfEdit" style="' + link + '; color: #4a5563">Update</button>') +
+      (S.msg ? '<span style="font-size: 13.5px; color: #1f7a3a">' + esc(S.msg) + "</span>" : "") + "</div>";
+    return h;
+  }
   function pageDeals() {
     var t = today();
     return '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
@@ -1348,6 +1369,7 @@
   function paint() {
     if (root && page === "redeem" && document.body.contains(root)) { root.innerHTML = pageRedeem(); return; }
     if (root && page === "deals" && document.body.contains(root)) { root.innerHTML = pageDeals(); return; }
+    if (root && page === "wfbal" && document.body.contains(root)) { root.innerHTML = pageWfBal(); return; }
     paintHome(); var hm = document.getElementById("hrtW2Home"); if (hm && (S.wallet || S.err)) hm.setAttribute("data-done", "1");
     if (!root || !document.body.contains(root)) return;
     var h;
@@ -1417,6 +1439,8 @@
     if (act === "go") { var why = b.getAttribute("data-why"); try { if (why) sessionStorage.setItem("hrtCalWhy", why); else sessionStorage.removeItem("hrtCalWhy"); } catch (e3) {} location.hash = "page=" + b.getAttribute("data-pg"); return; }
     if (act === "nav") { location.hash = b.getAttribute("data-h"); return; }
     if (act === "tbEdit") { S.ui = { tbEdit: b.getAttribute("data-k") }; S.msgAt = "deals"; paint(); return; }
+    if (act === "wfEdit") { S.ui.wfEdit = !S.ui.wfEdit; S.ui.wfOk = false; S.msg = ""; paint(); return; }
+    if (act === "wfOk") { S.ui.wfOk = true; paint(); return; }
     if (act === "wfCab") { S.wfq = S.wfq || {}; S.wfq.cabin = b.getAttribute("data-v"); paint(); return; }
     if (act === "wfGo") { /* Dec 21: carry the trip to the Wayfinder page, which fills its form with it */
       var q = S.wfq || {}; root.querySelectorAll("[data-wfq]").forEach(function (x) { q[x.getAttribute("data-wfq")] = x.value; });
