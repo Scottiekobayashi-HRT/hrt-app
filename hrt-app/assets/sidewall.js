@@ -166,8 +166,9 @@
     function step(dir) { /* line the wall up on the next tile, up or down */
       if (!H) return;
       var from = tween ? tween.to : y, tops = [].map.call(track.firstChild.children, function (c) { return c.offsetTop - 18; }), base = Math.floor(from / H) * H, r = from - base, to = null, i;
-      if (dir > 0) { for (i = 0; i < tops.length; i++) if (tops[i] > r + 4) { to = tops[i]; break; } if (to === null) to = H + tops[0]; }
-      else { for (i = tops.length - 1; i >= 0; i--) if (tops[i] < r - 4) { to = tops[i]; break; } if (to === null) to = tops[tops.length - 1] - H; }
+      tops = tops.map(function (t) { return t - H; }).concat(tops, tops.map(function (t) { return t + H; })); /* the loop before and after, so it never sticks at the seam */
+      if (dir > 0) { for (i = 0; i < tops.length; i++) if (tops[i] > r + 4) { to = tops[i]; break; } }
+      else { for (i = tops.length - 1; i >= 0; i--) if (tops[i] < r - 4) { to = tops[i]; break; } }
       to += base;
       if (reduce) { y = to; tween = null; place(); } else tween = { from: tween ? tween.cur : y, to: to, t: 0, cur: y };
       holdTill = performance.now() + 6000;
