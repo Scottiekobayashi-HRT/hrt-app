@@ -50,7 +50,7 @@
   var PERK_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
   var OPENED_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
   /* Points and miles programs (Nov 11, Eddie review). Labels live in wallet.js. */
-  var POINT_PROGRAMS = ["chase", "capone", "amex", "atmos", "delta", "united", "american", "virgin", "jal"];
+  var POINT_PROGRAMS = ["chase", "capone", "amex", "atmos", "delta", "united", "american", "virgin", "jal", "southwest", "jetblue", "qantas", "bilt", "citi", "aeroplan", "avios", "flyingblue"];
   var DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   var OTHER_ID_RE = /^o-[a-z0-9]{4,20}$/;
   var queue = Promise.resolve();

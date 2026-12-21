@@ -38,7 +38,15 @@
     { id: "united", short: "United", label: "United MileagePlus", sub: "Redeem on united.com" },
     { id: "american", short: "American", label: "American AAdvantage", sub: "Redeem on aa.com" },
     { id: "virgin", short: "Virgin Atlantic", label: "Virgin Atlantic Flying Club", sub: "Redeem on virginatlantic.com" },
-    { id: "jal", short: "JAL", label: "JAL Mileage Bank", sub: "Redeem on jal.co.jp" }
+    { id: "jal", short: "JAL", label: "JAL Mileage Bank", sub: "Redeem on jal.co.jp" },
+    { id: "southwest", short: "Southwest", label: "Southwest Rapid Rewards", sub: "Redeem on southwest.com" },
+    { id: "jetblue", short: "JetBlue", label: "JetBlue TrueBlue", sub: "Redeem on jetblue.com" },
+    { id: "qantas", short: "Qantas", label: "Qantas Frequent Flyer", sub: "Redeem on qantas.com" },
+    { id: "bilt", short: "Bilt", label: "Bilt Rewards", sub: "Transfers to airline and hotel partners" },
+    { id: "citi", short: "Citi", label: "Citi ThankYou Points", sub: "Transfers to airline and hotel partners" },
+    { id: "aeroplan", short: "Air Canada", label: "Air Canada Aeroplan", sub: "Redeem on aircanada.com" },
+    { id: "avios", short: "British Airways", label: "British Airways Avios", sub: "Redeem on britishairways.com" },
+    { id: "flyingblue", short: "Air France-KLM", label: "Air France-KLM Flying Blue", sub: "Redeem on airfrance.us" }
   ];
   var ALWAYS = ["chase", "capone", "amex", "atmos"];
   var REC = { "keep": "Keep", "keep-for-now": "Keep for now", "downgrade": "Downgrade", "cancel": "Cancel" };
@@ -1364,10 +1372,10 @@
     /* always a line for adding another account */
     var have = {}; rows.forEach(function (p) { have[p.program] = 1; });
     var rem = PROGRAMS.filter(function (x) { return !have[x.id]; });
-    if (rem.length) h += '<select data-f="newProg" aria-label="Add an account" style="font: inherit; font-size: 14px; font-weight: 600; color: #1b2430; height: 36px; padding: 0 8px; border: 1px dashed #cfd6df; border-radius: 10px; background: #ffffff; max-width: 170px"><option value="">+ Add an account</option>' +
+    if (rem.length) h += '<select data-f="newProg" aria-label="Add a currency" style="font: inherit; font-size: 14px; font-weight: 600; color: #1b2430; height: 36px; padding: 0 8px; border: 1px dashed #cfd6df; border-radius: 10px; background: #ffffff; max-width: 170px"><option value="">+ Add a currency</option>' +
       rem.map(function (x) { return '<option value="' + x.id + '">' + esc(x.short) + "</option>"; }).join("") + "</select>" +
-      '<input data-f="newBal" inputmode="numeric" placeholder="Balance" aria-label="New account balance" style="' + box + '; font-weight: 600; text-align: right">' +
-      '<span></span><span>' + '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; white-space: nowrap; background: #fdf1e6; color: #c2410c; border: 1px solid #f2c3a3">Add account</button></span>';
+      '<input data-f="newBal" inputmode="numeric" placeholder="Balance" aria-label="New currency balance" style="' + box + '; font-weight: 600; text-align: right">' +
+      '<span></span><span>' + '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; white-space: nowrap; background: #fdf1e6; color: #c2410c; border: 1px solid #f2c3a3">Add currency</button></span>';
     h += "</div>";
     if (S.msg) h += '<span style="display: block; margin-top: 8px; font-size: 13.5px; color: #1f7a3a">' + esc(S.msg) + "</span>";
     return h;
