@@ -8,8 +8,8 @@
    Bonuses come from the live hrt-bonuses feed. Edit the words in PROMOS below. */
 (function () {
   "use strict";
-  var PX = [30, 60, 90];                 /* pixels per second at 1x, 2x, 3x */
-  var GAP = 14, KEY = "hrt_sw_speed";
+  var PX = [22, 44, 66];                 /* pixels per second at 1x, 2x, 3x */
+  var GAP = 30, KEY = "hrt_sw_speed";
   var TB = ["https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json", "https://cdn.jsdelivr.net/gh/Scottiekobayashi-HRT/hrt-bonuses@main/bonuses.json"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var ASK_WF = "Hey Scottie, I want to fly from Honolulu to Paris on May 12 in business. I have 180,000 Chase points and 110,000 Atmos points.";
@@ -108,14 +108,14 @@
     ".sw-ctl button{min-width:38px;height:32px;border-radius:99px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}" +
     ".sw-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:14px;font-weight:700;cursor:pointer}" +
     ".sw-ctl button:hover,.sw-more:hover{background:rgba(255,255,255,.18)}.sw button:focus-visible{outline:3px solid #f5c75a;outline-offset:2px}" +
-    ".sw-win{position:relative;height:clamp(420px,calc(100vh - 190px),760px);overflow:hidden;overflow:clip;border-radius:16px;touch-action:pan-y;user-select:none;-webkit-user-select:none}" +
+    ".sw-win{position:relative;height:840px;overflow:hidden;overflow:clip;border-radius:16px;touch-action:pan-y;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);user-select:none;-webkit-user-select:none}" +
     ".sw-track{position:absolute;left:0;right:0;top:0;will-change:transform}" +
-    ".sw-t{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;margin:0 0 " + GAP + "px;border:0;border-radius:16px;padding:14px 16px;text-align:left;color:#fff;cursor:pointer;overflow:hidden}" +
+    ".sw-t:hover{border-color:#ffdf9a}.sw-t{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;margin:0 0 " + GAP + "px;border:2px solid rgba(255,236,208,.9);border-radius:18px;padding:14px 16px;text-align:left;color:#fff;cursor:pointer;overflow:hidden}" +
     ".sw-deal{height:200px;justify-content:flex-end;background:#2c3a4b center/cover no-repeat}" +
     ".sw-k{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#f5c75a}" +
     ".sw-h{font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;line-height:1.22}" +
     ".sw-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:13px;color:#e3eaf1}.sw-f>span:first-child{min-width:0}.sw-c{font-weight:700;color:#f5c75a;white-space:nowrap;margin-left:auto}" +
-    ".sw-blue{background:linear-gradient(150deg,#24456e,#3f6b9b)}.sw-navy{background:linear-gradient(150deg,#0d1b2e,#24344a);box-shadow:inset 0 0 0 1px rgba(245,199,90,.45)}.sw-clay{background:linear-gradient(150deg,#74391f,#9a5233)}.sw-teal{background:linear-gradient(150deg,#0b4452,#17697c)}.sw-sage{background:linear-gradient(150deg,#35543f,#4d7259)}" +
+    ".sw-blue{background:linear-gradient(150deg,#24456e,#3f6b9b)}.sw-navy{background:linear-gradient(150deg,#0d1b2e,#24344a)}.sw-clay{background:linear-gradient(150deg,#74391f,#9a5233)}.sw-teal{background:linear-gradient(150deg,#0b4452,#17697c)}.sw-sage{background:linear-gradient(150deg,#35543f,#4d7259)}" +
     ".sw-art{display:block;margin:2px 0 4px}.sw-pct,.sw-big{display:block;font-family:Montserrat,sans-serif;font-weight:800;line-height:1;color:#ffe3a1}.sw-pct{font-size:58px}.sw-big{font-size:48px}" +
     ".sw-face{min-height:212px;justify-content:flex-end}.sw-face .sw-art{position:absolute;right:-6px;top:0;margin:0}.sw-face .sw-art img{display:block;height:112px;width:auto;pointer-events:none}.sw-face .sw-k{position:absolute;left:16px;top:14px}" +
     ".sw-cal{display:block;background:#fff;border-radius:12px;padding:8px}.sw-calh{display:flex;justify-content:space-between;align-items:center;color:#1b2430;font-size:12.5px;padding:0 2px 6px}.sw-calh i{font-style:normal;font-size:11px;color:#5d6874}" +
@@ -125,7 +125,7 @@
     ".sw-chat{display:flex;flex-direction:column;gap:7px}.sw-me{display:block;background:#fff;color:#1b2430;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:14px;line-height:1.4;min-height:78px}.sw-caret{display:inline-block;width:2px;height:15px;background:#d97040;vertical-align:-2px;margin-left:1px;animation:swBl 1s steps(2) infinite}" +
     "@keyframes swBl{50%{opacity:0}}.sw-ans{align-self:flex-start;display:flex;gap:4px;background:rgba(255,255,255,.2);border-radius:12px 12px 12px 4px;padding:8px 10px;opacity:0;transition:opacity .3s}.sw-ans.on{opacity:1}.sw-ans i{width:6px;height:6px;border-radius:50%;background:#fff;animation:asxDot 1.2s infinite}.sw-ans i:nth-child(2){animation-delay:.15s}.sw-ans i:nth-child(3){animation-delay:.3s}" +
     ".sw-tall .sw-me{min-height:98px}" +
-    "@media (max-width:860px){.sw-win{height:480px}}" +
+    "@media (max-width:860px){.sw-win{height:560px}}" +
     "@media (prefers-reduced-motion:reduce){.sw-calg>span,.sw-caret,.sw-ans i{animation:none}}";
 
   function boot() {
@@ -165,8 +165,8 @@
     function place() { if (H > 0) { y = ((y % H) + H) % H; track.style.transform = "translate3d(0," + (-y).toFixed(2) + "px,0)"; } }
     function step(dir) { /* line the wall up on the next tile, up or down */
       if (!H) return;
-      var from = tween ? tween.to : y, tops = [].map.call(track.firstChild.children, function (c) { return c.offsetTop; }), base = Math.floor(from / H) * H, r = from - base, to = null, i;
-      if (dir > 0) { for (i = 0; i < tops.length; i++) if (tops[i] > r + 4) { to = tops[i]; break; } if (to === null) to = H; }
+      var from = tween ? tween.to : y, tops = [].map.call(track.firstChild.children, function (c) { return c.offsetTop - 18; }), base = Math.floor(from / H) * H, r = from - base, to = null, i;
+      if (dir > 0) { for (i = 0; i < tops.length; i++) if (tops[i] > r + 4) { to = tops[i]; break; } if (to === null) to = H + tops[0]; }
       else { for (i = tops.length - 1; i >= 0; i--) if (tops[i] < r - 4) { to = tops[i]; break; } if (to === null) to = tops[tops.length - 1] - H; }
       to += base;
       if (reduce) { y = to; tween = null; place(); } else tween = { from: tween ? tween.cur : y, to: to, t: 0, cur: y };
@@ -200,7 +200,7 @@
     win.addEventListener("dragstart", function (e) { e.preventDefault(); });
     track.addEventListener("focusin", function (e) { /* keyboard: hold still and bring the tile into view */
       if (!e.target.matches(":focus-visible")) return;
-      focus = true; tween = null; win.scrollTop = 0; y = e.target.offsetTop; place(); });
+      focus = true; tween = null; win.scrollTop = 0; y = e.target.offsetTop - 26; place(); });
     track.addEventListener("focusout", function () { focus = false; });
     window.addEventListener("resize", function () { measure(); place(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); place(); });
