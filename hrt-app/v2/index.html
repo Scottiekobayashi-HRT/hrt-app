@@ -1646,7 +1646,7 @@ class Component extends DCLogic {
     const MS = {
       free: 'pln_free-member-09dc08yw', pro: 'pln_pro-1300olb', legacy: 'pln_atmos-calendar-irdd08f8', all: 'pln_all-access-xsc20cqf',
       cal: 'pln_atmos-points-calendar-na00yjo', wf: 'pln_find-your-exact-flights-8t10or0', ohana: 'pln_hrt-client-fddt0cb9',
-      proPrice: 'prc_pro-monthly-zn20ot8', calPrice: 'prc_calendar-monthly-gr10yjf', wfPrice: 'prc_wayfinder-1-month-s110979', wf6Price: 'prc_wayfinder-6-months-6n209k3', wf12Price: 'prc_wayfinder-12-months-ki309b8', wfTripPrice: ''
+      proPrice: 'prc_pro-monthly-zn20ot8', calPrice: 'prc_calendar-monthly-gr10yjf', wfPrice: 'prc_wayfinder-1-month-s110979', wf6Price: 'prc_wayfinder-6-months-6n209k3', wf12Price: 'prc_wayfinder-12-months-ki309b8', wfTripPrice: 'prc_wayfinder-one-trip-2j70dyt'
     };
     /* Selling switches (live site only; test addresses always sell in test mode).
        Dec 16 cutover: Pro is on sale. Add-ons stay off until the calendar lock on the Mac (hrt-calendar-pro)
@@ -1687,7 +1687,7 @@ class Component extends DCLogic {
     v.msBuyWf1 = addOn(MS.wfPrice, 'page=wayfinder', 'Wayfinder, 1 month');
     v.msBuyWf6 = addOn(MS.wf6Price, 'page=wayfinder', 'Wayfinder, 6 months');
     v.msBuyWf12 = addOn(MS.wf12Price, 'page=wayfinder', 'Wayfinder, 12 months');
-    /* One trip ($100) has no Memberstack price yet (wfTripPrice is empty), so it must never open another plan's checkout. */
+    /* One trip ($100, plan pln_wayfinder-one-trip-2w60d8j). TODO before ADDONS_LIVE: buying it doesn't open the Wayfinder tool yet. */
     v.msBuyWfTrip = MS.wfTripPrice ? addOn(MS.wfTripPrice, 'page=wayfinder', 'Wayfinder, one trip') : (e) => { stop(e); this.setState({ wfSoon: true }); };
     v.wfTripCta = this.state.wfSoon ? 'Coming soon' : 'Choose';
     v.proCta = isProNow ? 'You have Pro. See my account' : 'Start my ' + TRIAL_MONTHS + ' free months';
