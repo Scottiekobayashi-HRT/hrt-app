@@ -179,6 +179,11 @@
     party: false, editBal: false, balRows: [], addKey: "", addName: "", busy: false, msg: "", saved: "", note: "", showPast: false
   };
   var root = null, pollTimer = null, started = false;
+  /* Dec 21: a trip typed into Home's "Got a trip in mind?" card fills this form */
+  try { var pf = JSON.parse(sessionStorage.getItem("hrtWfPrefill") || "null");
+    if (pf) { sessionStorage.removeItem("hrtWfPrefill");
+      if (pf.from) S.intake.from = String(pf.from).slice(0, 80); if (pf.to) S.intake.to = String(pf.to).slice(0, 80);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(pf.date || "")) S.intake.date = pf.date; S.intake.cabin = pf.cabin === "business" ? "business" : "economy"; } } catch (e) {}
 
   function walletRows() {
     return S.mode === "live" ? (S.wallet || []) : SAMPLE_WALLET;
