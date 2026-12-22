@@ -108,7 +108,7 @@
     ".sw-ctl button{min-width:38px;height:32px;border-radius:99px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}" +
     ".sw-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:14px;font-weight:700;cursor:pointer}" +
     ".sw-ctl button:hover,.sw-more:hover{background:rgba(255,255,255,.18)}.sw button:focus-visible{outline:3px solid #f5c75a;outline-offset:2px}" +
-    ".sw-win{position:relative;height:840px;overflow:hidden;overflow:clip;border-radius:16px;touch-action:pan-y;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);user-select:none;-webkit-user-select:none}" +
+    ".sw-win{position:relative;height:1080px;overflow:hidden;overflow:clip;border-radius:16px;touch-action:pan-y;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);user-select:none;-webkit-user-select:none}" +
     ".sw-track{position:absolute;left:0;right:0;top:0;will-change:transform}" +
     ".sw-t:hover{border-color:#ffdf9a}.sw-t{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;margin:0 0 " + GAP + "px;border:2px solid rgba(255,236,208,.9);border-radius:18px;padding:14px 16px;text-align:left;color:#fff;cursor:pointer;overflow:hidden}" +
     ".sw-deal{height:200px;justify-content:flex-end;background:#2c3a4b center/cover no-repeat}" +
@@ -161,7 +161,15 @@
       track.querySelectorAll('[data-type="wf"]').forEach(function (e) { e.closest(".sw-t").classList.add("sw-tall"); });
       measure(); place();
     }
-    function measure() { H = track.firstChild ? track.firstChild.offsetHeight : 0; }
+    function measure() {
+      H = track.firstChild ? track.firstChild.offsetHeight : 0;
+      /* Always room for 4 whole tiles: the tallest run of 4 in the loop, plus the soft edges. Phones keep a shorter wall. */
+      if (!H) return;
+      if (window.innerWidth <= 860) { win.style.height = ""; return; }
+      var c = track.firstChild.children, n = c.length, best = 0;
+      for (var i = 0; i < n; i++) { var j = i + 3, end = c[j % n].offsetTop + c[j % n].offsetHeight + (j >= n ? H : 0); best = Math.max(best, end - c[i].offsetTop); }
+      win.style.height = best + 40 + "px";
+    }
     function place() { if (H > 0) { y = ((y % H) + H) % H; track.style.transform = "translate3d(0," + (-y).toFixed(2) + "px,0)"; } }
     function step(dir) { /* line the wall up on the next tile, up or down */
       if (!H) return;
