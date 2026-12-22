@@ -125,10 +125,10 @@
   var SAMPLE_SHORTLIST = {
     intro: "I found 4 ways to get you from Honolulu to Denver on Wed, Apr 21, 2027.",
     options: [
-      { tag: "Fewest points", airline: "Southwest", points: "16,000 Southwest points", taxes: "$6", stops: "1 stop", duration: "8h 40m", depart: "8:55 PM", arrive: "9:35 AM next day", overnight: true, payWith: "Move 11,000 Chase points to Southwest and add them to the 5,000 you already have." },
-      { tag: "Nonstop", airline: "United", points: "25,000 United miles", taxes: "$6", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, payWith: "Move 25,000 Chase points to United.", note: "Only 9,000 more points than option 1, and the fastest way there." },
-      { tag: "No transfer needed", airline: "American", points: "25,000 Atmos points", taxes: "about $6", stops: "1 stop", duration: "8h 58m", depart: "7:00 AM", arrive: "7:58 PM same day", overnight: false, payWith: "Booked straight from your Atmos balance, so you don't have to move any points." },
-      { tag: "Save your Chase points", airline: "United", points: "25,000 Aeroplan points", taxes: "about $44", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, payWith: "Move 25,000 Capital One miles to Air Canada Aeroplan.", note: "Same nonstop as option 2. More in fees, but it leaves your Chase points alone." }
+      { tag: "Fewest points", airline: "Southwest", points: "16,000 Southwest points", taxes: "$6", stops: "1 stop", duration: "8h 40m", depart: "8:55 PM", arrive: "9:35 AM next day", overnight: true, via: [{ city: "Los Angeles (LAX)", layover: "50 min" }], uses: "11,000 Chase points (moved to Southwest) + 5,000 of your Southwest points", payWith: "Move 11,000 Chase points to Southwest and add them to the 5,000 you already have." },
+      { tag: "Nonstop", airline: "United", points: "25,000 United miles", taxes: "$6", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Chase points (moved to United)", payWith: "Move 25,000 Chase points to United.", note: "Only 9,000 more points than option 1, and the fastest way there." },
+      { tag: "No transfer needed", airline: "American", points: "25,000 Atmos points", taxes: "about $6", stops: "1 stop", duration: "8h 58m", depart: "7:00 AM", arrive: "7:58 PM same day", overnight: false, via: [{ city: "Phoenix (PHX)", layover: "53 min" }], uses: "25,000 Atmos points (no transfer needed)", payWith: "Booked straight from your Atmos balance, so you don't have to move any points." },
+      { tag: "Save your Chase points", airline: "United", points: "25,000 Aeroplan points", taxes: "about $44", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Capital One miles (moved to Air Canada Aeroplan)", payWith: "Move 25,000 Capital One miles to Air Canada Aeroplan.", note: "Same nonstop as option 2. More in fees, but it leaves your Chase points alone." }
     ]
   };
   var SAMPLE_PLAN = {
@@ -162,26 +162,37 @@
   /* Preview only: a search with results nobody would want, so the do-over offer can be seen. */
   function sampleLousy(t) {
     return { intro: "Sample result: here's what your points can book from " + airportName(t.from) + " to " + airportName(t.to) + " on " + fmtDay(t.date) + ".", options: [
-      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "3 stops", duration: "25h 10m", depart: "10:40 PM", arrive: "11:50 AM, two days later", overnight: true, payWith: "Sample: move 48,000 Chase points." },
-      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "2 stops", duration: "21h 35m", depart: "6:05 AM", arrive: "3:40 PM next day", overnight: false, payWith: "Sample: move 50,000 Chase points." }] };
+      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)", layover: "3h 10m" }, { city: "Seoul (ICN)", layover: "5h 25m" }], uses: "48,000 Chase points (moved to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
+      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Capital One miles (moved to the airline)", payWith: "" }] };
   }
 
   /* ------------------------------ renderers (shared by member screen and desk) ------------------------------ */
+  /* Everything someone needs to choose between options without opening the booking steps. */
+  function optFacts(o) {
+    var rows = [["Total time", esc(o.duration) + ", " + esc(String(o.stops || "").toLowerCase())]];
+    if ((o.via || []).length) rows.push([o.via.length > 1 ? "Connections" : "Connection", o.via.map(function (v) { return esc(v.city) + (v.layover ? ", " + esc(v.layover) + " layover" : ""); }).join("<br>")]);
+    rows.push(["Flight", "Leaves " + esc(o.depart) + ", lands " + esc(o.arrive) + (o.overnight ? ' <span class="wf-tag">Overnight</span>' : "")]);
+    rows.push(["Uses", esc(o.uses || o.payWith)]);
+    return '<dl class="wf-opt-f">' + rows.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl>";
+  }
   function optionLine(o, i, chosen, r) {
-    var side = "", below = "";
-    if (r) { /* the member's own result: each option has its own button and opens its steps right here */
-      var has = !!(r.plans || {})[i], wait = (r.waiting || []).indexOf(i) > -1, on = has && S.steps[r.id + ":" + i];
-      if (wait) side = '<span class="wf-opt-wait">Getting your steps...</span>';
-      else if (has || (r.status !== "closed" && r.status !== "searching")) side = '<button type="button" class="wf-go wf-opt-b" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + (on ? "Hide the steps" : "See how to book it") + "</button>";
+    var side = "", below = "", mine = false;
+    if (r) { /* the member's own result: choose one, and its booking steps open right here */
+      var made = Object.keys(r.plans || {}), waiting = r.waiting || [], has = !!(r.plans || {})[i], on = has && S.steps[r.id + ":" + i];
+      var b = function (cls, label) { return '<button type="button" class="' + cls + '" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + label + "</button>"; };
+      if (waiting.indexOf(i) > -1) { mine = true; side = '<span class="wf-opt-wait">Getting your booking steps...</span>'; }
+      else if (has) { mine = true; side = b("wf-go wf-opt-b", on ? "Hide the steps" : "See how to book it"); }
+      else if (r.status === "closed" || r.status === "searching" || waiting.length) side = "";
+      else side = made.length ? b("wf-link wf-opt-alt", "Choose this one instead") : b("wf-go wf-opt-b", "Choose this one"); /* after a choice, the others go quiet */
       if (on) below = '<div class="wf-opt-steps">' + planHTML(r.plans[i], fmtStamp(r.updatedAt)) + "</div>";
     }
-    return '<div class="wf-opt' + (chosen || below ? " wf-opt-on" : "") + '"><div class="wf-opt-row"><div class="wf-opt-l"><div class="wf-opt-h"><span class="wf-opt-n">' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
-      '<div class="wf-opt-m">' + esc(o.stops) + ", " + esc(o.duration) + ". Leaves " + esc(o.depart) + ", lands " + esc(o.arrive) + (o.overnight ? ' <span class="wf-tag">Overnight</span>' : "") + "</div>" +
-      '<div class="wf-opt-p">' + esc(o.payWith) + "</div>" + (o.note ? '<div class="wf-opt-note">' + esc(o.note) + "</div>" : "") + "</div>" + side + "</div>" + below + "</div>";
+    return '<div class="wf-opt' + (chosen || mine ? " wf-opt-on" : "") + '"><div class="wf-opt-row"><div class="wf-opt-l"><div class="wf-opt-h"><span class="wf-opt-n">' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
+      optFacts(o) + (o.note ? '<div class="wf-opt-note">' + esc(o.note) + "</div>" : "") + "</div>" + side + "</div>" + below + "</div>";
   }
   function shortlistHTML(s, stamp, chosen, r) {
-    var h = '<p class="wf-lead">' + esc(s.intro) + "</p>";
-    if (s.noOptions && !(s.options || []).length) return h + '<p>' + esc(s.noOptions) + "</p>";
+    var h = '<p class="wf-lead">' + esc(s.intro) + "</p>", n = (s.options || []).length;
+    if (s.noOptions && !n) return h + '<p>' + esc(s.noOptions) + "</p>";
+    if (r && r.status === "options" && n && !(r.waiting || []).length && !Object.keys(r.plans || {}).length) h += '<p class="wf-choose"><b>' + (n > 1 ? "Choose one." : "Want this one?") + "</b> We'll show you how to book it, step by step.</p>";
     (s.options || []).forEach(function (o, i) { h += optionLine(o, i, chosen === i, r); });
     if (s.gaveUp) h += '<p class="wf-small"><b>Skipping red-eyes:</b> ' + esc(s.gaveUp) + "</p>";
     if (s.nearMiss) h += '<p class="wf-small"><b>Almost:</b> ' + esc(s.nearMiss) + "</p>";

@@ -122,3 +122,11 @@ html[data-theme="dark"] .wf-num{color:#e8edf3;border-color:#34445a}html[data-the
 .wf-u-tile em{font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#dbe2ea}
 @media (max-width:640px){.wf-opt-row{flex-direction:column;align-items:stretch}.wf-opt-b{align-self:stretch}}
 html[data-theme="dark"] .wf-opt-wait{color:#ffb98a}html[data-theme="dark"] .wf-opt-steps{border-color:#34445a}
+
+/* Dec 21 (late): choose one, with what you need to decide */
+.wf-choose{margin:0 0 2px;font-size:16px}
+.wf-opt-f{display:grid;grid-template-columns:92px 1fr;gap:3px 12px;margin:4px 0 0 32px;font-size:15px;line-height:1.45}
+.wf-opt-f dt{font-weight:700;color:#5a6675}.wf-opt-f dd{margin:0;min-width:0}
+.wf-opt-alt{flex:none;background:none;border:0;padding:8px 4px;font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+html[data-theme="dark"] .wf-opt-f dt{color:#b9c4d1}
+@media (max-width:640px){.wf-opt-f{margin-left:0;grid-template-columns:1fr;gap:0}.wf-opt-f dd{margin-bottom:6px}}

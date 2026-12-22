@@ -340,10 +340,15 @@ const SHORTLIST_TOOL = {
             depart: { type: "string", description: "e.g. '8:55 PM'" },
             arrive: { type: "string", description: "e.g. '9:35 AM next day' or '7:58 PM same day'" },
             overnight: { type: "boolean" },
+            via: {
+              type: "array", description: "Every connection in order, only when the data shows it. Empty for a nonstop, or when the data does not show the connecting city. Never guess, and never say it is missing.",
+              items: { type: "object", properties: { city: { type: "string", description: "e.g. 'Los Angeles (LAX)'" }, layover: { type: "string", description: "e.g. '50 min' or '3h 10m', or empty if the data does not show it" } }, required: ["city"] }
+            },
+            uses: { type: "string", description: "Exactly which of the member's balances this pulls from and how much of each, plus where it moves. e.g. '11,000 Chase points (moved to Southwest) + 5,000 of your Southwest points', '25,000 Atmos points (no transfer needed)', '25,000 Capital One miles (moved to Air Canada Aeroplan)'" },
             payWith: { type: "string", description: "One plain sentence on which points pay and any transfer, e.g. 'Move 11,000 Chase points to Southwest and add them to the 5,000 you already have.'" },
-            note: { type: "string", description: "One short line on why it's worth a look, or empty" }
+            note: { type: "string", description: "One short line that helps the member choose between these options: what they gain or give up against the others in points, hours, or hassle (a tight or very long layover, an airport change, separate tickets). Empty if nothing useful." }
           },
-          required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "payWith"]
+          required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "via", "uses", "payWith"]
         }
       },
       gaveUp: { type: "string", description: "Only if the member said no red-eyes: one sentence on what that restriction cost them (e.g. 'The only nonstop is a red-eye, 25,000 United miles.'). Else empty." },
@@ -417,7 +422,7 @@ async function buildShortlist(env, req, raw) {
     "", "=== SEARCH RESULTS PAGE 1 (main source: cash price, card portal price, transfer price, taxes) ===", tidy(raw.pointme) || "(not provided)",
     "", "=== SEARCH RESULTS PAGE 2 (second source: award prices by program; catches programs page 1 misses; no taxes) ===", tidy(raw.seats) || "(not provided)",
     raw.extra ? "\n=== SEARCH RESULTS PAGE 3 ===\n" + tidy(raw.extra) : "",
-    "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, best overall value first, or by what matters most to the member if they said. Group the same airline, program and price into one option and show its best departure time. Connection cities are NOT needed here. " +
+    "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, best overall value first, or by what matters most to the member if they said. Group the same airline, program and price into one option and show its best departure time. The member will choose ONE option from this list alone, so give each one what they need to decide: total time, each connecting city and layover length when the data shows it, and which balances it uses. " +
       (req.prefs.overnight ? "" : "Leave out red-eyes and fill gaveUp. ")
   ].join("\n");
   return callClaude(env, RULES, user, SHORTLIST_TOOL);
