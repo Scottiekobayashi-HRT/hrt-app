@@ -112,3 +112,13 @@ html[data-theme="dark"] .wf-req-h .wf-when{color:#b8c3d1}html[data-theme="dark"]
 .wf-bad .wf-chip{border:2px solid #d6150b}
 .wf-req-h .wf-see{margin-left:auto;background:#fdeadd;color:#a8440f;font-size:14px;font-weight:800;padding:5px 12px;border-radius:99px;white-space:nowrap}
 html[data-theme="dark"] .wf-num{color:#e8edf3;border-color:#34445a}html[data-theme="dark"] .wf-num span{background:#e8edf3;color:#1b2430}html[data-theme="dark"] .wf-req-h .wf-see{background:#3a2417;color:#ffb98a}
+
+/* Dec 21 (night): each option has its own button; the plan is the first box on top */
+.wf-opt-row{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.wf-opt-l{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.wf-opt-b{flex:none;align-self:center;font-size:15px;padding:9px 16px}
+.wf-opt-wait{flex:none;font-size:14px;font-weight:700;color:#a8440f}
+.wf-opt-steps{border-top:1px solid #eadfd3;margin-top:10px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.wf-u-tile em{font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#dbe2ea}
+@media (max-width:640px){.wf-opt-row{flex-direction:column;align-items:stretch}.wf-opt-b{align-self:stretch}}
+html[data-theme="dark"] .wf-opt-wait{color:#ffb98a}html[data-theme="dark"] .wf-opt-steps{border-color:#34445a}

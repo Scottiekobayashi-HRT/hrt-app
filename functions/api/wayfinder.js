@@ -29,6 +29,8 @@ const MS_API = "https://admin.memberstack.com";
 const BONUS_FEED = "https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json";
 const MAX_OPEN = 3;          /* open searches per member at once */
 const MAX_PER_DAY = 25;      /* new searches per member per day (draft; set with pricing) */
+const MAX_STEPS = 4;         /* how many options per result can get booking steps. Each one costs a page visit and an AI call,
+                                so steps are only made when the member taps, then saved. Set to 1 or 2 to cap the cost. */
 const MAX_PASTE = 400000;    /* characters per pasted results page */
 const CABINS = ["economy", "premium", "business", "first"];
 const NYC = ["JFK", "LGA", "EWR"];
@@ -140,9 +142,19 @@ async function putReq(env, req) {
 async function getRaw(env, id) {
   try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:raw:" + id)) || "{}") || {}; } catch (e) { return {}; }
 }
+/* Flight details are pasted for one option at a time, so they're cleared before the next one. */
+async function clearDetails(env, id) {
+  const raw = await getRaw(env, id);
+  if (raw.details) { delete raw.details; await env.ASK_SCOTTIE.put("wf:raw:" + id, JSON.stringify(raw)); }
+}
 async function myIds(env, memberId) {
   try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:mine:" + memberId)) || "[]") || []; } catch (e) { return []; }
 }
+
+/* Booking steps by option number, and the options still being written (first one is on the desk now).
+   Searches from before Dec 21 had one "plan" for the one "pick". */
+function plansOf(req) { return req.plans || (req.plan && typeof req.pick === "number" ? { [req.pick]: req.plan } : {}); }
+function waitingOf(req) { return req.queue || (req.status === "picked" && typeof req.pick === "number" ? [req.pick] : []); }
 
 /* What a member is allowed to see of a search: no raw pastes, no drafts, no desk notes. */
 function forMember(req) {
@@ -150,8 +162,8 @@ function forMember(req) {
     id: req.id, status: req.status, createdAt: req.createdAt, updatedAt: req.updatedAt,
     trip: req.trip, prefs: req.prefs, wallet: req.wallet,
     shortlist: req.shortlist ? stripNotes(req.shortlist) : null,
-    pick: typeof req.pick === "number" ? req.pick : null,
-    plan: req.plan ? stripNotes(req.plan) : null
+    plans: Object.fromEntries(Object.entries(plansOf(req)).map(([i, p]) => [i, stripNotes(p)])),
+    waiting: waitingOf(req)
   };
 }
 /* The member's counter. Dec 21: limits ARE enforced when a search starts (HRT admins are exempt).
@@ -234,10 +246,11 @@ function usageFor(m, rows, today) {
     : /^\d{4}-\d{2}-\d{2}$/.test(wfStart) ? wfStart : rows[0] ? hawaiiDate(new Date(rows[0].at)) : today;
   /* the dates on the plan line: the whole term, or this month on the monthly plan */
   const planStart = term && end ? start : cm.start, planEnd = addDays(term && end ? hawaiiDate(new Date(end * 1000)) : cm.next, -1);
+  const stops = Number(pay.cancelAtDate) && hawaiiDate(new Date(pay.cancelAtDate * 1000)) <= cm.next; /* canceled: no more searches are coming */
   const cap = term ? 0 : MONTHLY_SAVE_CAP, bal = searchesLeft(start > today ? today : start, today, day, used, cap);
   const cur = list.filter((x) => x.month === cm.start && !x.doOver && x.dates < DATES_PER_SEARCH).sort((a, b) => String(a.last).localeCompare(String(b.last))).pop();
   return {
-    plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : m.wfPaid ? ", monthly" : ""), planStart, planEnd,
+    plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : m.wfPaid ? ", monthly" : ""), planName: term ? term + " months" : m.wfPaid ? "Monthly" : "Complimentary", planStart, planEnd, stops: !!stops,
     perMonth: SEARCHES_PER_MONTH, searchesLeft: bal.left, saved: bal.saved, cap, datesPerSearch: DATES_PER_SEARCH,
     nextCredits: cm.next, current: cur ? { from: cur.from, to: cur.to, dates: cur.dates } : null,
     open: list.filter((x) => x.month === cm.start && !x.doOver && x.dates < DATES_PER_SEARCH).map((x) => ({ from: x.from, to: x.to, dates: x.dates })),
@@ -541,7 +554,7 @@ export async function onRequestPost({ request, env }) {
     const group = flightSearches(rows, creditDay(m)).find((x) => x.ids.includes(req.id));
     if (!group || group.doOver) return json({ error: "no_doover" }, 400);
     const mates = (await Promise.all(group.ids.map((id) => getReq(env, id)))).filter(Boolean);
-    if (mates.some((r) => r.status === "picked" || r.plan)) return json({ error: "doover_planned" }, 400);
+    if (mates.some((r) => waitingOf(r).length || Object.keys(plansOf(r)).length)) return json({ error: "doover_planned" }, 400);
     const today = hawaiiDate(), at = new Date().toISOString();
     rows.forEach((r) => { if (group.ids.includes(r.id)) r.doOver = today; });
     await saveLedger(env, m, rows);
@@ -554,8 +567,13 @@ export async function onRequestPost({ request, env }) {
     if (!req || (req.memberId !== m.id && !m.admin)) return json({ error: "not_found" }, 404);
     if (action === "pick") {
       const n = Number(body.option);
-      if (req.status !== "options" || !req.shortlist || !Number.isInteger(n) || !req.shortlist.options[n]) return json({ error: "cannot_pick" }, 400);
-      req.pick = n; req.status = "picked";
+      if (!["options", "picked", "plan"].includes(req.status) || !req.shortlist || !Number.isInteger(n) || !req.shortlist.options[n]) return json({ error: "cannot_pick" }, 400);
+      const plans = plansOf(req), queue = waitingOf(req);
+      if (plans[n] || queue.includes(n)) return json({ ok: true, request: forMember(req) }); /* already made or on its way: costs nothing */
+      if (Object.keys(plans).length + queue.length >= MAX_STEPS) return json({ error: "steps_limit" }, 429);
+      req.plans = plans; req.queue = queue.concat(n);
+      if (req.queue.length === 1) { req.pick = n; req.draft = Object.assign({}, req.draft, { plan: null }); await clearDetails(env, req.id); }
+      req.status = "picked";
       req.log.push({ at: new Date().toISOString(), what: "member picked option " + (n + 1) });
     } else {
       req.status = "closed";
@@ -585,7 +603,7 @@ export async function onRequestPost({ request, env }) {
     if (action === "send_shortlist") {
       const s = req.draft && req.draft.shortlist;
       if (!s) return json({ error: "no_draft" }, 400);
-      req.shortlist = s; req.status = "options"; req.pick = null; req.plan = null;
+      req.shortlist = s; req.status = "options"; req.pick = null; req.plan = null; req.plans = {}; req.queue = [];
       req.log.push({ at: new Date().toISOString(), what: "desk sent the shortlist" });
       await putReq(env, req);
       return json({ ok: true, request: req });
@@ -601,7 +619,10 @@ export async function onRequestPost({ request, env }) {
     if (action === "send_plan") {
       const p = req.draft && req.draft.plan;
       if (!p) return json({ error: "no_draft" }, 400);
-      req.plan = p; req.status = "plan";
+      req.plans = Object.assign({}, plansOf(req), { [req.pick]: p }); req.plan = null;
+      req.queue = waitingOf(req).filter((i) => i !== req.pick);
+      if (req.queue.length) { req.pick = req.queue[0]; req.draft.plan = null; await clearDetails(env, req.id); req.status = "picked"; } /* next option */
+      else req.status = "plan";
       req.log.push({ at: new Date().toISOString(), what: "desk sent the game plan" });
       await putReq(env, req);
       return json({ ok: true, request: req });
