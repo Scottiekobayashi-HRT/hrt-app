@@ -240,10 +240,10 @@
     }).catch(function () { if (!window.jspdf) { var bad = document.querySelector('script[src*="vendor/jspdf"]'); if (bad) bad.remove(); } back(); alertInline(id, "The PDF couldn't be made just now. Please try again."); });
   }
   function makePDF(p, stamp) {
-    var d = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), L = 54, W = 504, B = 728, y = 60, nt = planNotes(p, stamp);
+    var d = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), L = 54, W = 504, B = 736, y = 54, nt = planNotes(p, stamp);
     var t = function (x) { return String(x == null ? "" : x).replace(/[\u2018\u2019\u02bb]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u0101/g, "a").replace(/\u014d/g, "o").replace(/[^\x20-\xff]/g, ""); };
     var font = function (bold, size, gray) { d.setFont("helvetica", bold ? "bold" : "normal"); d.setFontSize(size); d.setTextColor(gray ? 80 : 0); };
-    var room = function (h) { if (y + h > B) { d.addPage(); y = 60; } };
+    var room = function (h) { if (y + h > B) { d.addPage(); y = 54; } };
     var text = function (x, o) { /* o: bold, size, gray, in (indent), gap */
       o = o || {}; var sz = o.size || 11, lh = sz * 1.38, ind = o.in || 0;
       font(o.bold, sz, o.gray); var lines = d.splitTextToSize(t(x), W - ind - (o.pad || 0));
@@ -255,7 +255,7 @@
       (list || []).forEach(function (r) {
         font(true, 11); var v = d.splitTextToSize(t(r.value), W - 190); font(false, 11); var k = d.splitTextToSize(t(r.label), 178), n = Math.max(v.length, k.length) * 15;
         room(n + 6); font(false, 11, true); d.text(k, L, y); font(true, 11); d.text(v, L + 190, y); y += n - 6;
-        d.setDrawColor(205); d.setLineWidth(0.5); d.line(L, y, L + W, y); y += 15;
+        d.setDrawColor(205); d.setLineWidth(0.5); d.line(L, y, L + W, y); y += 14;
       });
     };
     text("Hawaii Reward Travel | Scottie's Wayfinder" + (stamp ? " | Searched " + stamp : ""), { size: 9.5, gray: true, gap: 16 });
