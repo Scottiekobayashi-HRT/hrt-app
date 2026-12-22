@@ -306,17 +306,21 @@ const RULES = `You are the research engine behind Hawaii Reward Travel's Wayfind
 
 ELIGIBILITY (an option only appears if every check passes):
 1. Name the loyalty program that books the flight.
-2. The member can reach that program with balances they listed: directly (they hold that airline's miles) or by a transfer from a bank program they hold.
+2. The member can reach that program with balances they listed: directly (they hold that airline's miles), by a transfer from a bank program they hold, or by booking the flight through that bank's own travel portal (see PORTAL).
 3. The transfer path really exists. If you are not sure a transfer path exists, FILTER THE OPTION OUT. Showing a non-option destroys the tool's credibility.
 4. Points needed are covered: balance after transfer is zero or more.
 5. Cabin matches the request.
 Two currencies may be combined only inside one airline account (for example Southwest points already held plus Chase points moved into Southwest). Never assume buying miles, new cards, pooling accounts, promotions, or programs not listed. Ignore any program priced "Check program" unless the member can clearly reach it. The ANA via Virgin Atlantic phone booking strategy is not used right now.
 
+PORTAL: paying with points in the member's bank portal (Chase Travel, Capital One Travel, Amex Travel) is a real option. Include it when the results show a portal price, the member's own balance at THAT bank covers it, and it costs fewer points than moving points for the same or a similar flight, or it gives a clearly better flight. It is a regular ticket paid with points, so it does not need an open award seat: never call it an award seat. Nothing gets moved. Set how to "portal", put the points as the bank's points ("20,200 Chase points"), and write uses like "20,200 Chase points (booked through Chase Travel, nothing to move)". Portal prices can depend on which card the member holds, so the booking steps must have them confirm the price in the portal first. Never use a portal price you had to work out yourself.
+
+NAMES: in every member-facing string use the short names: Chase, Capital One, Amex, Citi, Bilt, Atmos, Southwest, United, Delta, American, Virgin Atlantic, JAL. Never write "Ultimate Rewards", "Membership Rewards", "Atmos Rewards", "Rapid Rewards", "MileagePlus", "SkyMiles", or "AAdvantage". Refer to choices as "Option 1", "Option 2".
+
 ROUTING: fewer stops is better; avoid Hawaii inter-island hops just to connect; prefer LAX, SFO and SEA gateways; avoid zig-zags and detours (a connection that flies away from the destination first). A nonstop at somewhat more points is often better than a connection.
 
 TRANSFER BONUSES: the results page already shows bonuses in its transfer prices (lines like "Transfer to save X pts" or bonus wording). Also check the live bonus list provided. Use a bonus only if it applies to the member's bank and the booking program.
 
-WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame, Google Flights); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
+WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame, Google Flights); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; sound like a person, not an AI: never call a booking or choice a "play" (say approach, decision, roadmap, or solution), and never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
 
 const SHORTLIST_TOOL = {
   name: "shortlist",
@@ -344,11 +348,12 @@ const SHORTLIST_TOOL = {
               type: "array", description: "Every connection in order, only when the data shows it. Empty for a nonstop, or when the data does not show the connecting city. Never guess, and never say it is missing.",
               items: { type: "object", properties: { city: { type: "string", description: "e.g. 'Los Angeles (LAX)'" }, layover: { type: "string", description: "e.g. '50 min' or '3h 10m', or empty if the data does not show it" } }, required: ["city"] }
             },
+            how: { type: "string", enum: ["transfer", "own", "portal"], description: "transfer = points are moved to an airline; own = airline miles they already hold cover it; portal = booked in their bank's travel portal" },
             uses: { type: "string", description: "Exactly which of the member's balances this pulls from and how much of each, plus where it moves. e.g. '11,000 Chase points (moved to Southwest) + 5,000 of your Southwest points', '25,000 Atmos points (no transfer needed)', '25,000 Capital One miles (moved to Air Canada Aeroplan)'" },
             payWith: { type: "string", description: "One plain sentence on which points pay and any transfer, e.g. 'Move 11,000 Chase points to Southwest and add them to the 5,000 you already have.'" },
             note: { type: "string", description: "One short line that helps the member choose between these options: what they gain or give up against the others in points, hours, or hassle (a tight or very long layover, an airport change, separate tickets). Empty if nothing useful." }
           },
-          required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "via", "uses", "payWith"]
+          required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "via", "how", "uses", "payWith"]
         }
       },
       gaveUp: { type: "string", description: "Only if the member said no red-eyes: one sentence on what that restriction cost them (e.g. 'The only nonstop is a red-eye, 25,000 United miles.'). Else empty." },
@@ -390,14 +395,14 @@ const PLAN_TOOL = {
       },
       flightNote: { type: "string", description: "Practical note: one booking or separate tickets, tight connection advice, whether the stop is on the way. Empty if nothing useful." },
       tradeoffs: { type: "string", description: "Routing Trade-offs, ONLY if the connection is a detour: the city, why it's out of the way, total time vs the best direct alternative in numbers, and why it's still included. Else empty." },
-      portal: { type: "string", description: "Why not the bank's travel portal: portal cost vs transfer cost, if the data shows a portal price. Else empty." },
+      portal: { type: "string", description: "Leave empty if the picked option IS a portal booking. Why not the bank's travel portal: portal cost vs transfer cost, if the data shows a portal price. Else empty." },
       math: {
         type: "array", description: "Points math rows. Every points figure says 'per person'. Remaining balances say '(based on 1 traveler)'. Show the transfer ratio, points to transfer, balance now, balance after.",
         items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] }
       },
       start: { type: "string", description: "Start here: the first action, normally confirming the exact flight and price on the airline's own site before moving any points." },
       steps: {
-        type: "array", description: "Numbered booking checklist, plain steps. The transfer step must say 'per traveler' and tell them to multiply by the number of travelers first if others are coming. Include a step to confirm the price still matches before transferring.",
+        type: "array", description: "Numbered booking checklist, plain steps. The transfer step must say 'per traveler' and tell them to multiply by the number of travelers first if others are coming. Include a step to confirm the price still matches before transferring. For a portal booking there is no transfer: the steps are logging in to the bank's travel portal, finding this exact flight, confirming the points price, choosing to pay with points, and booking.",
         items: { type: "string" }
       },
       take: { type: "string", description: "Scottie's Take: 3 to 5 sentences, first person, warm and honest, mention the trade-offs and the member's own balance situation. No bullet points." },
@@ -442,7 +447,9 @@ async function buildPlan(env, req, raw) {
     "", "=== SEARCH RESULTS PAGE 2 ===", tidy(raw.seats) || "(not provided)",
     "", "Build the full game plan for the picked option. Name the connecting city from the data when it is there. If the flight numbers or connecting city are not in the data, set needsDetails true, leave legs empty, and write the plan as if nothing is missing: no mention of the connecting city at all, and do not tell the member to look it up on the airline site. Do not guess."
   ].join("\n");
-  return callClaude(env, RULES, user, PLAN_TOOL);
+  const plan = await callClaude(env, RULES, user, PLAN_TOOL);
+  plan.viaPortal = opt.how === "portal"; /* the page swaps the transfer and award seat notes for portal ones */
+  return plan;
 }
 
 /* ------------------------------ checks ------------------------------ */
