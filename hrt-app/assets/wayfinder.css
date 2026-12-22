@@ -149,8 +149,11 @@ html[data-theme="dark"] .wf-opt-f dt{color:#b9c4d1}
 .wf-sect{background:#f6f4f1;border:1.5px solid #e8915a;border-radius:20px;padding:18px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .wf-sect-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .wf-sect .wf-sec{margin:0;font-size:22px}
-.wf-page .wf-usage{border:1.5px solid #e8915a;border-radius:20px;padding:18px 22px}
+.wf-page .wf-usage{border-radius:20px;padding:18px 22px}
 .wf-latest>.wf-req{background:transparent;border:0;border-radius:0;padding:0}
 .wf-latest .wf-fine{margin-top:0!important}
 html[data-theme="dark"] .wf-sect{background:#101a27;border-color:#8a5530}
 @media (max-width:640px){.wf-sect,.wf-page .wf-usage{padding:16px 14px}.wf-latest .wf-av{display:none}}
+/* boxes alternate down the page: cream, blue gray, cream */
+.wf-sect.wf-latest{background:#e9eff4}
+html[data-theme="dark"] .wf-sect.wf-latest{background:#16222f}
