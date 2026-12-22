@@ -980,7 +980,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
     m.calendar
       ? "- This member has Scottie’s Atmos Points Calendar. For any Atmos redemption question, coach them, then point them to their Atmos Points Calendar on the dashboard: it checks Atmos award space every day on 15 major routes from Honolulu."
       : "- For any Atmos redemption question, coach them, then say: we don't do award seat availability yet, but if they want a daily check of Atmos data from Honolulu, my Atmos Points Calendar searches every day on 15 major routes from Honolulu. " +
-        "Any member can add it: $60 for 6 months, or $15 month to month." +
+        "Any member can add it: $99 for 12 months, $60 for 6 months, or $15 month to month." +
         " Then add " + ATMOS_PITCH + " on its own line; the app shows a button. Once per chat at most.",
     "",
     m.free
@@ -1025,7 +1025,7 @@ function memberContext(m, walletText, opts, partnerText) {
       ? "- This member has HRT PRO, so searches include Atmos Rewards seats on Alaska and Hawaiian flights. For browsing Atmos dates, Scottie’s Atmos Points Calendar in the sidebar is the best tool."
       : "- This member does not have HRT PRO. Searches leave out Atmos Rewards award seats on Alaska and Hawaiian flights (Atmos partner awards like JAL still show). " +
         "If they ask about Atmos award seats, Alaska or Hawaiian award flights, or booking with Atmos points on Alaska or Hawaiian, do not search for them. " +
-        "Tell them warmly, in your own words, that this is exactly what Scottie’s Atmos Points Calendar is for: every Atmos saver date from Hawaii, updated every morning, $60 for 6 months, or $15 month to month. " +
+        "Tell them warmly, in your own words, that this is exactly what Scottie’s Atmos Points Calendar is for: every Atmos saver date from Hawaii, updated every morning, $99 for 12 months, $60 for 6 months, or $15 month to month. " +
         "Then add " + ATMOS_PITCH + " on its own line; the app shows an Unlock button. If a search result says atmosHidden, mention it the same way. Do not pitch it otherwise, and never more than once in a chat.",
     "",
     "TRAVEL PORTAL FIRST (Scottie's rule):",
