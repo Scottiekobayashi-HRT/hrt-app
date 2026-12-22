@@ -25,7 +25,7 @@
 
   var MULT = "This transfer amount covers one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party before transferring.";
   var SAFETY = "Don't transfer until you've confirmed seats for your whole traveling party. Points can't be moved back once they're sent.";
-  var PARTY = "This tool finds flights with at least one open award seat. Airlines release very few award seats on any one flight, and even fewer in business and first, so finding several seats together is rare. If others are coming, check how many seats are open on the airline's site before you move any points, and be ready to split up across flights.";
+  var PARTY = "This tool finds flights with at least one open award seat. Airlines release limited award seats on any one flight, especially in business and first, so finding several seats together is sometimes a challenge. If others are coming, check how many seats are open on the airline's site before you move any points, and be ready to split up across flights.";
 
   /* ------------------------------ helpers ------------------------------ */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -84,7 +84,7 @@
     signed_out: "Please log in again, then try once more."
   };
   function errText(j) {
-    if (j && j.error === "no_searches") return "You've used all your flight searches for now. " + (j.nextCredits ? "Your next 6 arrive " + fmtDay(j.nextCredits) + "." : "");
+    if (j && j.error === "no_searches") return "You've used all your flight searches for now. " + (j.nextCredits ? "Your next 6 will be added " + md(j.nextCredits) + "." : "");
     if (j && j.error === "doover_used") return "You've already used this month's do-over. " + (j.nextCredits ? "You get another one " + fmtDay(j.nextCredits) + "." : "");
     return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
 
@@ -235,10 +235,10 @@
     var I = S.intake, today = hiToday(), w = walletRows();
     var h = '<div class="wf-intake" id="wf-intake">';
     if (S.okMsg) h += '<p class="wf-ok">' + esc(S.okMsg) + "</p>";
-    if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your flight searches for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " arrive " + esc(fmtDay(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
+    if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your flight searches for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
     h += bubble("<p><b>" + (S.first ? "Aloha, " + esc(S.first) + "!" : "Aloha!") + "</b> I'm Scottie's AI. Tell me the trip, and Scottie's team will find the exact flights your points can book, then walk you through booking them, step by step.</p>");
     var fe = function (k) { return '<span class="wf-ferr" data-err="' + k + '" role="alert">' + esc(S.errs[k] || "") + "</span>"; }, bad = function (k) { return S.errs[k] ? ' aria-invalid="true"' : ""; };
-    h += '<div class="wf-card"><div class="wf-card-h">1. Your trip</div><div class="wf-grid">' +
+    h += '<div class="wf-card"><h4 class="wf-num"><span>1</span>Your trip</h4><div class="wf-grid">' +
       '<label>From<input data-city data-in="from" value="' + esc(I.from) + '" placeholder="City or airport code"' + bad("from") + ">" + fe("from") + "</label>" +
       '<label>To<input data-city data-in="to" value="' + esc(I.to) + '" placeholder="City or airport code" id="wf-to"' + bad("to") + ">" + fe("to") + "</label>" +
       '<label>Date (one way)<input type="date" data-in="date" value="' + esc(I.date) + '" min="' + today + '" max="' + addDays(today, 365) + '" id="wf-date"' + bad("date") + ">" + fe("date") + "</label>" +
@@ -246,9 +246,9 @@
       (S.party ? '<p class="wf-small wf-party">' + esc(PARTY) + "</p>" : "") +
       '<div class="wf-q">Cabin</div>' + chips("cabin", CABINS, I.cabin) + "</div>";
 
-    h += '<div class="wf-card"><div class="wf-card-h">2. Overnight flights okay?</div>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) + fe("overnight") + "</div>";
+    h += '<div class="wf-card"><h4 class="wf-num"><span>2</span>Overnight flights okay?</h4>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) + fe("overnight") + "</div>";
 
-    h += '<div class="wf-card"><div class="wf-card-h">3. Your points and miles</div>' +
+    h += '<div class="wf-card"><h4 class="wf-num"><span>3</span>Your points and miles</h4>' +
       '<p class="wf-small"><b>Why we ask:</b> Wayfinder only shows flights your points can actually book. Old balances can show you flights you can&#39;t afford, or hide ones you can. Please confirm or update them before every search.</p>';
     if (S.mode === "live" && S.wallet === null && !S.walletErr) h += '<p class="wf-small">Loading your balances...</p>';
     else if (S.walletErr) h += '<p class="wf-small wf-err">' + esc(S.walletErr) + "</p>";
@@ -289,9 +289,9 @@
     var tile = function (big, small) { return '<div class="wf-u-tile"><b>' + big + "</b><span>" + small + "</span></div>"; };
     return '<div class="wf-usage"><div class="wf-u-h"><span>Your plan</span><b>' + esc(u.plan) + (u.planStart ? ' <i class="wf-u-dates">' + esc(planDates(u)) + "</i>" : "") + "</b></div>" +
       '<div class="wf-u-row">' +
-      tile(esc(String(u.searchesLeft)), "flight searches left" + (u.saved ? " (" + esc(String(u.saved)) + " rolled over)" : "")) +
+      tile(esc(String(u.searchesLeft)), "flight searches left until " + esc(md(addDays(u.nextCredits, -1))) + (u.saved ? "<br>(" + esc(String(u.saved)) + " of these " + esc(String(u.searchesLeft)) + (u.saved === 1 ? " was" : " were") + " rolled over from previous month" + (u.saved > u.perMonth ? "s" : "") + ")" : "")) +
       tile(ct ? esc(String(ct.dates)) + " of " + esc(String(u.datesPerSearch)) : "0 of " + esc(String(u.datesPerSearch)), ct ? "dates used on " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) : "dates used (no search started)") +
-      tile(esc(md(u.nextCredits)), "your next " + esc(String(u.perMonth)) + " searches arrive") +
+      tile(esc(md(u.nextCredits)), "your next " + esc(String(u.perMonth)) + " flight searches will be added") +
       "</div>" +
       '<p class="wf-small">One flight search is one way, from one city to another, on up to ' + esc(String(u.datesPerSearch)) + " dates. Getting the booking steps doesn't use one. Your month starts on the day you signed up. " +
       (u.cap ? "Unused searches roll over, and you can save up to " + esc(String(u.cap)) + "." : "Unused searches roll over until your plan renews.") +
@@ -304,12 +304,18 @@
     return '<span class="wf-pill ' + m[1] + '">' + m[0] + "</span>";
   }
 
+  /* What a tap on a past search shows. (Was a "Pick one" status pill, which read like a mystery button.) */
+  function rowLabel(r, isOpen) {
+    var n = ((r.shortlist || {}).options || []).length;
+    var t = r.status === "searching" ? "Still searching" : isOpen ? "Hide" : r.partial ? "See results" : r.plan ? "See how to book it" : n ? "See " + n + (n === 1 ? " option" : " options") : r.status === "closed" ? "Canceled" : "See results";
+    return '<span class="wf-see">' + t + "</span>";
+  }
   function requestHTML(r, latest) {
     var t = r.trip, stamp = fmtStamp(r.updatedAt || r.createdAt), isOpen = latest || !!S.open[r.id];
     var title = "<b>" + esc(t.from) + " to " + esc(t.to) + "</b><span>" + (t.date ? esc(fmtDay(t.date)) + ", " : "") + esc(cabinName(t.cabin)) + '</span><span class="wf-when">Searched ' + esc(fmtWhen(r.createdAt)) + "</span>";
     var h = '<div class="wf-req' + (latest ? "" : " wf-rec") + '" id="wf-r-' + esc(r.id) + '">';
-    if (latest) h += '<div class="wf-req-h">' + title + statusPill(r.status) + "</div>";
-    else h += '<button type="button" class="wf-req-h wf-rec-b" data-act="toggle" data-id="' + esc(r.id) + '" aria-expanded="' + isOpen + '"><svg class="wf-arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' + title + (r.partial || r.status === "closed" ? "" : statusPill(r.status)) + "</button>";
+    if (latest) h += '<div class="wf-req-h">' + title + (r.status === "options" ? "" : statusPill(r.status)) + "</div>";
+    else h += '<button type="button" class="wf-req-h wf-rec-b" data-act="toggle" data-id="' + esc(r.id) + '" aria-expanded="' + isOpen + '"><svg class="wf-arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' + title + rowLabel(r, isOpen) + "</button>";
     if (!isOpen) return h + "</div>";
     if (r.partial) return h + '<p class="wf-small">Loading this search...</p></div>';
     if (r.status === "searching") {
@@ -401,6 +407,7 @@
   function paintErrs() {
     root.querySelectorAll("[data-err]").forEach(function (e) { e.textContent = S.errs[e.getAttribute("data-err")] || ""; });
     root.querySelectorAll("[data-in]").forEach(function (e) { if (S.errs[e.getAttribute("data-in")]) e.setAttribute("aria-invalid", "true"); else e.removeAttribute("aria-invalid"); });
+    var ov = root.querySelector('[data-k="overnight"]'); if (ov) ov.parentNode.classList.toggle("wf-bad", !!S.errs.overnight);
   }
   function tripOk() {
     var I = S.intake, E = {}, d = document.getElementById("wf-date");
@@ -410,7 +417,7 @@
     if (!to) E.to = String(I.to).trim() ? ERRORS.airport : "Where do you want to go?";
     if (from && from === to) E.to = "That's the same city you're leaving from.";
     if (d && d.validity && d.validity.badInput) E.date = "Finish the date: month, day, and year."; else if (!I.date) E.date = "Pick a date."; else if (I.date < hiToday() || I.date > addDays(hiToday(), 366)) E.date = ERRORS.date;
-    if (!I.overnight) E.overnight = "Pick yes or no.";
+    if (!I.overnight) E.overnight = "Please pick yes or no.";
     S.errs = E; paintErrs();
     var first = ["from", "to", "date", "overnight"].filter(function (k) { return E[k]; })[0];
     say(first ? "Almost there. Fix what's in red above, and everything else stays as you left it." : "");
