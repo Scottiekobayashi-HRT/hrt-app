@@ -225,7 +225,7 @@
   function planNotes(p, stamp) {
     if (p.viaPortal) return { math: "These points cover one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party.",
       safety: "Check the names, dates, flights, and the portal's change and cancellation rules before you pay.",
-      avail: "This is a regular ticket paid with points, so it doesn't depend on open award seats. The price can still change until you book." };
+      avail: "The points price can change until you book, so look at it one more time before you pay." };
     return { math: MULT, safety: SAFETY, avail: "At least one award seat was open when we searched" + (stamp ? " on " + stamp : "") + ". Check how many seats are actually open for your party on the airline's site before you transfer and book." };
   }
   function pdfBtn(id, i) { return '<div class="wf-chips"><button type="button" class="wf-soft" data-act="pdf" data-id="' + esc(id) + '" data-v="' + i + '">Download PDF</button></div>'; }
@@ -280,7 +280,7 @@
     /* Scottie's Take: a thin outline, no fill */
     font(false, 11); var tk = d.splitTextToSize(t(p.take), W - 28), h = tk.length * 15.2 + 44; y += 8; room(h);
     d.setDrawColor(120); d.setLineWidth(0.8); d.roundedRect(L, y - 8, W, h, 6, 6); y += 14; font(true, 12); d.text("Scottie's Take", L + 14, y); y += 19; font(false, 11); tk.forEach(function (ln) { d.text(ln, L + 14, y); y += 15.2; });
-    for (var i = 1, n = d.getNumberOfPages(); i <= n; i++) { d.setPage(i); font(false, 9, true); d.text("Page " + i + " of " + n, L + W, 762, { align: "right" }); d.text("Prices and seats change. Check them again before you book.", L, 762); }
+    for (var i = 1, n = d.getNumberOfPages(); i <= n; i++) { d.setPage(i); font(false, 9, true); d.text("Page " + i + " of " + n, L + W, 762, { align: "right" }); d.text("Prepared with AI, using Scottie's booking rules. Prices and seats can change.", L, 762); }
     return d;
   }
   function planHTML(p, stamp) {
@@ -477,6 +477,7 @@
       if (list.length > 1) h += '<h3 class="wf-sec">Past searches (' + (list.length - 1) + ')</h3><div class="wf-list">' + list.slice(1, max).map(function (r) { return requestHTML(r); }).join("") + "</div>" +
         (list.length > max ? '<div class="wf-chips"><button type="button" class="wf-chip" data-act="showall">Show all ' + (list.length - 1) + "</button></div>" : "");
     }
+    if (list.length) h += '<p class="wf-fine">Results are prepared with AI, using my own booking rules.</p>';
     res.innerHTML = h;
   }
 
