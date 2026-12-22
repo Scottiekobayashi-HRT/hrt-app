@@ -164,7 +164,7 @@
       "Go back to Southwest.com and refresh until your balance shows 16,000.",
       "Book the flight and pay the $6 in fees with your card.",
       "Save the confirmation number and check that your name matches your ID."],
-    take: "This is a solid, simple approach. Your Southwest points were too few to book anything on their own, so this puts them to work, and one Chase transfer covers the rest. You fly overnight and land with the whole day ahead of you in Denver. Southwest's points prices move with cash fares, so if it drops before you book, you keep the difference. One heads-up: Southwest now charges for checked bags unless you have a Southwest card or status, so check that when you book.",
+    take: "This is a solid, simple approach. Your Southwest points were too few to book anything on their own, so this puts them to work, and one Chase transfer covers the rest. You fly overnight and land with the whole day ahead of you in Denver. Southwest's points prices move with cash fares, so if it drops before you book, you keep the difference. Heads up: Southwest now charges for checked bags unless you have a Southwest card or status, so check that when you book.",
     needsDetails: false
   };
 
@@ -205,8 +205,8 @@
     var b = function (act, v, label, cls) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-id="' + esc(r.id) + '" data-v="' + v + '">' + label + "</button>"; };
     if (sure != null) return '<div class="wf-choose"><h4>Go with Option ' + (sure + 1) + "?</h4><p>You get booking steps for one option per search, so this choice is final.</p>" +
       '<div class="wf-chips">' + b("steps", sure, "Yes, show me how to book it", "wf-soft") + b("sure", "", "Go back", "wf-chip") + "</div></div>";
-    if (o.length === 1) return '<div class="wf-choose"><h4>Want to book this one?</h4><div class="wf-chips">' + b("steps", 0, "Show me how to book it", "wf-soft") + "</div></div>";
-    return '<div class="wf-choose"><h4>Which one do you want to book?</h4><p>Choose one, and we\'ll show you how to book it, step by step.</p><div class="wf-chips">' +
+    if (o.length === 1) return '<div class="wf-choose"><h4>Want to book this option?</h4><div class="wf-chips">' + b("steps", 0, "Show me how to book it", "wf-soft") + "</div></div>";
+    return '<div class="wf-choose"><h4>Which option do you want to book?</h4><p>Choose an option, and I\'ll show you how to book it, step by step.</p><div class="wf-chips">' +
       o.map(function (x, i) { return b("sure", i, "Option " + (i + 1), "wf-soft"); }).join("") + "</div></div>";
   }
   function shortlistHTML(s, stamp, chosen, r) {
@@ -280,7 +280,7 @@
     /* Scottie's Take: a thin outline, no fill */
     font(false, 11); var tk = d.splitTextToSize(t(p.take), W - 28), h = tk.length * 15.2 + 44; y += 8; room(h);
     d.setDrawColor(120); d.setLineWidth(0.8); d.roundedRect(L, y - 8, W, h, 6, 6); y += 14; font(true, 12); d.text("Scottie's Take", L + 14, y); y += 19; font(false, 11); tk.forEach(function (ln) { d.text(ln, L + 14, y); y += 15.2; });
-    for (var i = 1, n = d.getNumberOfPages(); i <= n; i++) { d.setPage(i); font(false, 9, true); d.text("Page " + i + " of " + n, L + W, 762, { align: "right" }); d.text("Prepared with AI, using Scottie's booking rules. Prices and seats can change.", L, 762); }
+    for (var i = 1, n = d.getNumberOfPages(); i <= n; i++) { d.setPage(i); font(false, 9, true); d.text("Page " + i + " of " + n, L + W, 762, { align: "right" }); d.text("Prepared with AI. Prices and seats can change.", L, 762); }
     return d;
   }
   function planHTML(p, stamp) {
@@ -460,7 +460,10 @@
     /* Two parts, so new results never disturb what someone is typing in the form. */
     var oldDate = document.getElementById("wf-date"), half = oldDate && root.contains(oldDate) && oldDate.validity && oldDate.validity.badInput;
     var form = S.formOpen || !S.requests.length;
-    root.innerHTML = '<div class="wf"><div class="wf-part" id="wf-top"></div>' + (form ? '<div class="wf-part">' + (S.requests.length ? "" : '<h3 class="wf-sec">Start a search</h3>') + intakeHTML() + "</div>" : "") + '<div class="wf-part" id="wf-results"></div></div>';
+    /* Dec 21 (Scottie): separate boxes, each with its own thin orange outline: plan, new search, latest results, past searches */
+    root.innerHTML = '<div class="wf wf-page"><div class="wf-part" id="wf-top"></div><section class="wf-sect" id="wf-new"><div class="wf-sect-h"><h3 class="wf-sec">' + (!S.requests.length ? "Start a search" : S.formOpen ? "New search" : "Where to next?") + "</h3>" +
+      (S.requests.length ? '<button type="button" class="' + (S.formOpen ? "wf-chip" : "wf-go") + '" data-act="newsearch" aria-expanded="' + !!S.formOpen + '">' + (S.formOpen ? "Close" : "+ New search") + "</button>" : "") + "</div>" + (form ? intakeHTML() : "") +
+      '</section><div class="wf-part" id="wf-results"></div></div>';
     if (half) { var nd = document.getElementById("wf-date"); if (nd) nd.parentNode.replaceChild(oldDate, nd); } /* keeps a half-typed date */
     renderTop();
   }
@@ -468,16 +471,14 @@
     var top = document.getElementById("wf-top"); if (!top) return;
     var h = usageHTML(), list = S.requests, max = S.showAll ? list.length : 11;
     if (S.admin) h += '<p class="wf-small"><a class="wf-link" href="/v2/wayfinder-desk.html" target="_blank" rel="noopener">Open the research desk &rsaquo;</a></p>';
-    if (list.length) h += '<div class="wf-chips"><button type="button" class="' + (S.formOpen ? "wf-chip" : "wf-go") + '" id="wf-new" data-act="newsearch" aria-expanded="' + !!S.formOpen + '">' + (S.formOpen ? "Close" : "+ New search") + "</button></div>";
     top.innerHTML = h; h = "";
     var res = document.getElementById("wf-results"); if (!res) return;
     if (list.length) {
       if (S.saved) h += '<p class="wf-ok">' + esc(S.saved) + "</p>";
-      h += '<h3 class="wf-sec">Your latest search results</h3>' + requestHTML(list[0], true);
-      if (list.length > 1) h += '<h3 class="wf-sec">Past searches (' + (list.length - 1) + ')</h3><div class="wf-list">' + list.slice(1, max).map(function (r) { return requestHTML(r); }).join("") + "</div>" +
-        (list.length > max ? '<div class="wf-chips"><button type="button" class="wf-chip" data-act="showall">Show all ' + (list.length - 1) + "</button></div>" : "");
+      h += '<section class="wf-sect wf-latest"><h3 class="wf-sec">Your latest search results</h3>' + requestHTML(list[0], true) + '<p class="wf-fine">Results are prepared with AI.</p></section>';
+      if (list.length > 1) h += '<section class="wf-sect"><h3 class="wf-sec">Past searches (' + (list.length - 1) + ')</h3><div class="wf-list">' + list.slice(1, max).map(function (r) { return requestHTML(r); }).join("") + "</div>" +
+        (list.length > max ? '<div class="wf-chips"><button type="button" class="wf-chip" data-act="showall">Show all ' + (list.length - 1) + "</button></div>" : "") + "</section>";
     }
-    if (list.length) h += '<p class="wf-fine">Results are prepared with AI, using my own booking rules.</p>';
     res.innerHTML = h;
   }
 
