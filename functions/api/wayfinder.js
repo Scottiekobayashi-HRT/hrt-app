@@ -29,8 +29,8 @@ const MS_API = "https://admin.memberstack.com";
 const BONUS_FEED = "https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json";
 const MAX_OPEN = 3;          /* open searches per member at once */
 const MAX_PER_DAY = 25;      /* new searches per member per day (draft; set with pricing) */
-const MAX_STEPS = 4;         /* how many options per result can get booking steps. Each one costs a page visit and an AI call,
-                                so steps are only made when the member taps, then saved. Set to 1 or 2 to cap the cost. */
+const MAX_STEPS = 1;         /* booking steps for one option per result (Scottie, Dec 21). Another option takes a new search.
+                                Each set of steps costs a page visit and an AI call. Raise this to allow more. */
 const MAX_PASTE = 400000;    /* characters per pasted results page */
 const CABINS = ["economy", "premium", "business", "first"];
 const NYC = ["JFK", "LGA", "EWR"];
@@ -316,7 +316,7 @@ ROUTING: fewer stops is better; avoid Hawaii inter-island hops just to connect; 
 
 TRANSFER BONUSES: the results page already shows bonuses in its transfer prices (lines like "Transfer to save X pts" or bonus wording). Also check the live bonus list provided. Use a bonus only if it applies to the member's bank and the booking program.
 
-WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
+WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame, Google Flights); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
 
 const SHORTLIST_TOOL = {
   name: "shortlist",
@@ -421,8 +421,10 @@ async function buildShortlist(env, req, raw) {
     bonusText(bonuses),
     "", "=== SEARCH RESULTS PAGE 1 (main source: cash price, card portal price, transfer price, taxes) ===", tidy(raw.pointme) || "(not provided)",
     "", "=== SEARCH RESULTS PAGE 2 (second source: award prices by program; catches programs page 1 misses; no taxes) ===", tidy(raw.seats) || "(not provided)",
+    "", "=== CONNECTING CITIES PAGE (public flight schedule with cash prices; use it ONLY for connecting cities and layovers) ===", tidy(raw.google) || "(not provided)",
     raw.extra ? "\n=== SEARCH RESULTS PAGE 3 ===\n" + tidy(raw.extra) : "",
     "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, best overall value first, or by what matters most to the member if they said. Group the same airline, program and price into one option and show its best departure time. The member will choose ONE option from this list alone, so give each one what they need to decide: total time, each connecting city and layover length when the data shows it, and which balances it uses. " +
+      "To fill via from the connecting cities page, a flight must match on airline, departure time, arrival time, AND total time. If any of those differ, or two rows match with different cities, leave via empty. That page shows a layover length only for 1 stop flights; for 2 or more stops give the cities and leave layover empty. Never use its prices, and never add an option that is only on that page. " +
       (req.prefs.overnight ? "" : "Leave out red-eyes and fill gaveUp. ")
   ].join("\n");
   return callClaude(env, RULES, user, SHORTLIST_TOOL);
@@ -435,6 +437,7 @@ async function buildPlan(env, req, raw) {
     describeTrip(req),
     "", "The member picked this option from their shortlist:", JSON.stringify(opt, null, 1),
     "", "=== FLIGHT DETAILS FOR THIS OPTION (flight numbers, connecting city, layover) ===", tidy(raw.details) || "(not provided)",
+    "", "=== CONNECTING CITIES PAGE (use only a flight matching on airline, departure, arrival, and total time) ===", tidy(raw.google) || "(not provided)",
     "", "=== SEARCH RESULTS PAGE 1 ===", tidy(raw.pointme) || "(not provided)",
     "", "=== SEARCH RESULTS PAGE 2 ===", tidy(raw.seats) || "(not provided)",
     "", "Build the full game plan for the picked option. Name the connecting city from the data when it is there. If the flight numbers or connecting city are not in the data, set needsDetails true, leave legs empty, and write the plan as if nothing is missing: no mention of the connecting city at all, and do not tell the member to look it up on the airline site. Do not guess."
@@ -483,7 +486,7 @@ export async function onRequestGet({ request, env }) {
     const out = [];
     for (const r of all.slice(0, 60)) {
       const raw = r.status === "closed" ? {} : await getRaw(env, r.id);
-      out.push(Object.assign({}, r, { rawSizes: { pointme: (raw.pointme || "").length, seats: (raw.seats || "").length, details: (raw.details || "").length } }));
+      out.push(Object.assign({}, r, { rawSizes: { pointme: (raw.pointme || "").length, seats: (raw.seats || "").length, google: (raw.google || "").length, details: (raw.details || "").length } }));
     }
     return json({ ok: true, requests: out });
   }
@@ -593,7 +596,7 @@ export async function onRequestPost({ request, env }) {
   const req = await getReq(env, body.id);
   if (!req) return json({ error: "not_found" }, 404);
   const raw = await getRaw(env, req.id);
-  ["pointme", "seats", "extra", "details"].forEach((k) => { if (typeof body[k] === "string" && body[k].trim()) raw[k] = body[k].slice(0, MAX_PASTE); });
+  ["pointme", "seats", "google", "extra", "details"].forEach((k) => { if (typeof body[k] === "string" && body[k].trim()) raw[k] = body[k].slice(0, MAX_PASTE); });
   await env.ASK_SCOTTIE.put("wf:raw:" + req.id, JSON.stringify(raw));
 
   try {

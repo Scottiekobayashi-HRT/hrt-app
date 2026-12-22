@@ -69,6 +69,11 @@
     return "https://www.point.me/flight/search?departureIata=" + t.from + "&arrivalIata=" + t.to + "&departureDate=" + t.date + "&classOfService=" + cls + "&legType=oneWay&passengers=1";
   }
   function ny(c) { return c === "NYC" ? "JFK,EWR,LGA" : c; }
+  /* Only for connecting cities and layovers, which this page lists without opening any flight. */
+  function googleUrl(t) {
+    var c = { premium: "premium economy ", business: "business class ", first: "first class " }[t.cabin] || "";
+    return "https://www.google.com/travel/flights?hl=en&curr=USD&q=" + encodeURIComponent("one way " + c + "flights from " + ny(t.from) + " to " + ny(t.to) + " on " + t.date);
+  }
   function seatsUrl(t) {
     return "https://seats.aero/search?min_seats=1&applicable_cabin=any&max_fees=40000&disable_live_filtering=false&date=" + t.date + "&origins=" + ny(t.from) + "&destinations=" + ny(t.to) + "&show_individual=true";
   }
@@ -79,7 +84,7 @@
     too_many_open: "You already have 3 searches in progress. Once one of them has its options, you can start another.",
     daily_limit: "You've reached today's search limit. Please try again tomorrow.",
     no_plan: "Wayfinder isn't on your account yet.",
-    steps_limit: "You've reached the limit of booking steps for this search.",
+    steps_limit: "You already chose an option for this search. To book a different one, start a new search.",
     no_doover: "This search can't be given back anymore.",
     doover_planned: "You already picked a flight from this search, so it can't be given back.",
     signed_out: "Please log in again, then try once more."
@@ -162,7 +167,7 @@
   /* Preview only: a search with results nobody would want, so the do-over offer can be seen. */
   function sampleLousy(t) {
     return { intro: "Sample result: here's what your points can book from " + airportName(t.from) + " to " + airportName(t.to) + " on " + fmtDay(t.date) + ".", options: [
-      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)", layover: "3h 10m" }, { city: "Seoul (ICN)", layover: "5h 25m" }], uses: "48,000 Chase points (moved to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
+      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)" }, { city: "Seoul (ICN)" }], uses: "48,000 Chase points (moved to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
       { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Capital One miles (moved to the airline)", payWith: "" }] };
   }
 
@@ -170,29 +175,39 @@
   /* Everything someone needs to choose between options without opening the booking steps. */
   function optFacts(o) {
     var rows = [["Total time", esc(o.duration) + ", " + esc(String(o.stops || "").toLowerCase())]];
-    if ((o.via || []).length) rows.push([o.via.length > 1 ? "Connections" : "Connection", o.via.map(function (v) { return esc(v.city) + (v.layover ? ", " + esc(v.layover) + " layover" : ""); }).join("<br>")]);
+    if ((o.via || []).length) rows.push([o.via.length > 1 ? "Connections" : "Connection", o.via.map(function (v) { return esc(v.city) + (v.layover ? ", " + esc(v.layover) + " layover" : ""); }).join(o.via.some(function (v) { return v.layover; }) ? "<br>" : ", then ")]);
     rows.push(["Flight", "Leaves " + esc(o.depart) + ", lands " + esc(o.arrive) + (o.overnight ? ' <span class="wf-tag">Overnight</span>' : "")]);
     rows.push(["Uses", esc(o.uses || o.payWith)]);
     return '<dl class="wf-opt-f">' + rows.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl>";
   }
   function optionLine(o, i, chosen, r) {
-    var side = "", below = "", mine = false;
-    if (r) { /* the member's own result: choose one, and its booking steps open right here */
-      var made = Object.keys(r.plans || {}), waiting = r.waiting || [], has = !!(r.plans || {})[i], on = has && S.steps[r.id + ":" + i];
-      var b = function (cls, label) { return '<button type="button" class="' + cls + '" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + label + "</button>"; };
-      if (waiting.indexOf(i) > -1) { mine = true; side = '<span class="wf-opt-wait">Getting your booking steps...</span>'; }
-      else if (has) { mine = true; side = b("wf-go wf-opt-b", on ? "Hide the steps" : "See how to book it"); }
-      else if (r.status === "closed" || r.status === "searching" || waiting.length) side = "";
-      else side = made.length ? b("wf-link wf-opt-alt", "Choose this one instead") : b("wf-go wf-opt-b", "Choose this one"); /* after a choice, the others go quiet */
+    var side = "", below = "", mine = false, off = false;
+    if (r) { /* the member's own result: they choose under the list, and the steps open in the chosen box */
+      var has = !!(r.plans || {})[i], on = has && S.steps[r.id + ":" + i];
+      if ((r.waiting || []).indexOf(i) > -1) { mine = true; side = '<span class="wf-opt-wait">Getting your booking steps...</span>'; }
+      else if (has) { mine = true; side = '<button type="button" class="wf-soft" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + (on ? "Hide the steps" : "See how to book it") + "</button>"; }
+      else if (picked(r)) off = true;
+      else if (S.sure[r.id] === i) mine = true;
       if (on) below = '<div class="wf-opt-steps">' + planHTML(r.plans[i], fmtStamp(r.updatedAt)) + "</div>";
     }
-    return '<div class="wf-opt' + (chosen || mine ? " wf-opt-on" : "") + '"><div class="wf-opt-row"><div class="wf-opt-l"><div class="wf-opt-h"><span class="wf-opt-n">' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
+    return '<div class="wf-opt' + (chosen || mine ? " wf-opt-on" : off ? " wf-opt-off" : "") + '"><div class="wf-opt-row"><div class="wf-opt-l"><div class="wf-opt-h"><span class="wf-opt-n">' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
       optFacts(o) + (o.note ? '<div class="wf-opt-note">' + esc(o.note) + "</div>" : "") + "</div>" + side + "</div>" + below + "</div>";
+  }
+  function picked(r) { return !!((r.waiting || []).length || Object.keys(r.plans || {}).length); }
+  /* Under the last option: choose one. A second tap confirms, because the choice can't be changed. */
+  function chooseHTML(r) {
+    var o = (r.shortlist || {}).options || [], sure = S.sure[r.id];
+    if (!o.length || r.status !== "options" || picked(r)) return "";
+    var b = function (act, v, label, cls) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-id="' + esc(r.id) + '" data-v="' + v + '">' + label + "</button>"; };
+    if (sure != null) return '<div class="wf-choose"><h4>Go with option ' + (sure + 1) + "?</h4><p>You get booking steps for one option per search, so this choice is final.</p>" +
+      '<div class="wf-chips">' + b("steps", sure, "Yes, show me how to book it", "wf-soft") + b("sure", "", "Go back", "wf-chip") + "</div></div>";
+    if (o.length === 1) return '<div class="wf-choose"><h4>Want to book this one?</h4><div class="wf-chips">' + b("steps", 0, "Show me how to book it", "wf-soft") + "</div></div>";
+    return '<div class="wf-choose"><h4>Which one do you want to book?</h4><p>Choose one, and we\'ll show you how to book it, step by step.</p><div class="wf-chips">' +
+      o.map(function (x, i) { return b("sure", i, "Option " + (i + 1), "wf-soft"); }).join("") + "</div></div>";
   }
   function shortlistHTML(s, stamp, chosen, r) {
     var h = '<p class="wf-lead">' + esc(s.intro) + "</p>", n = (s.options || []).length;
     if (s.noOptions && !n) return h + '<p>' + esc(s.noOptions) + "</p>";
-    if (r && r.status === "options" && n && !(r.waiting || []).length && !Object.keys(r.plans || {}).length) h += '<p class="wf-choose"><b>' + (n > 1 ? "Choose one." : "Want this one?") + "</b> We'll show you how to book it, step by step.</p>";
     (s.options || []).forEach(function (o, i) { h += optionLine(o, i, chosen === i, r); });
     if (s.gaveUp) h += '<p class="wf-small"><b>Skipping red-eyes:</b> ' + esc(s.gaveUp) + "</p>";
     if (s.nearMiss) h += '<p class="wf-small"><b>Almost:</b> ' + esc(s.nearMiss) + "</p>";
@@ -226,7 +241,7 @@
   /* ------------------------------ member screen ------------------------------ */
   var S = {
     mode: "loading", first: "", admin: false, requests: [], wallet: null, walletErr: "",
-    intake: { from: "Honolulu (HNL)", to: "", date: "", cabin: "economy", overnight: null }, errs: {}, open: {}, steps: {},
+    intake: { from: "Honolulu (HNL)", to: "", date: "", cabin: "economy", overnight: null }, errs: {}, open: {}, steps: {}, sure: {},
     party: false, editBal: false, balRows: [], addKey: "", addName: "", busy: false, msg: "", saved: "", note: "", showPast: false
   };
   var root = null, pollTimer = null, started = false;
@@ -342,7 +357,7 @@
         '<p class="wf-small"><a href="#" class="wf-link" data-act="close" data-id="' + esc(r.id) + '">Cancel this search</a></p>');
     } else if (r.shortlist) {
       var none = !(r.shortlist.options || []).length, made = Object.keys(r.plans || {}).length;
-      h += bubble(shortlistHTML(r.shortlist, fmtStamp(r.createdAt), null, r) + ((none || made) && r.status !== "closed" ? moreButtons(r) : "") + doOverHTML(r));
+      h += bubble(shortlistHTML(r.shortlist, fmtStamp(r.createdAt), null, r) + chooseHTML(r) + ((none || made) && r.status !== "closed" ? moreButtons(r) : "") + doOverHTML(r));
     }
     else h += '<p class="wf-small">This search was canceled before the results came in.</p>';
     return h + "</div>";
@@ -367,7 +382,7 @@
     call("POST", { action: "doover", id: id }).then(function (j) { if (j.ok) { S.usage = j.usage || S.usage; finish(j.closed || [id]); } else alertInline(id, errText(j)); });
   }
   function moreButtons(r) {
-    return '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
+    return (picked(r) && r.shortlist.options.length > 1 ? '<p class="wf-small">Changed your mind? Start a new search to get the booking steps for a different option.</p>' : "") + '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
       '<button type="button" class="wf-chip" data-act="close" data-id="' + esc(r.id) + '">Nah, I\'m good</button>' +
       '<button type="button" class="wf-chip" data-act="ask" data-id="' + esc(r.id) + '">I have questions</button></div>';
   }
@@ -526,7 +541,7 @@
     var r = S.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     var k = id + ":" + n;
     if ((r.plans || {})[n]) { S.steps[k] = !S.steps[k]; renderTop(); return; }
-    S.steps[k] = true; /* opens by itself when it's ready */
+    delete S.sure[id]; S.steps[k] = true; /* opens by itself when it's ready */
     if (S.mode === "sample") {
       r.waiting = (r.waiting || []).concat(n); renderTop();
       setTimeout(function () { r.waiting = r.waiting.filter(function (x) { return x !== n; }); r.plans = r.plans || {}; r.plans[n] = Object.assign({}, SAMPLE_PLAN, { title: "Sample steps: Southwest, HNL to DEN" }); renderTop(); }, 1500);
@@ -591,6 +606,7 @@
     else if (act === "addrow") addRow();
     else if (act === "savebal") saveBalances();
     else if (act === "steps") steps(id, Number(v));
+    else if (act === "sure") { if (v === "") delete S.sure[id]; else S.sure[id] = Number(v); renderTop(); }
     else if (act === "close") closeReq(id);
     else if (act === "doover") doOver(id);
     else if (act === "anyway") { S.warnOk = true; submit(); }
@@ -669,9 +685,10 @@
     h += '<p class="wf-small"><b>' + esc(r.firstName || "Member") + "</b> (" + esc(r.email || r.memberId) + "), started " + esc(fmtStamp(r.createdAt)) + ". " + esc(prefText(r)) + "<br>" + esc(wallText(r)) + "</p>";
     if (r.status === "searching" || r.status === "options") {
       h += '<div class="wf-card"><div class="wf-card-h">Step 1: run the searches (one at a time, unhurried)</div><p class="wf-small">Open each link, wait for the page to load, scroll to the very bottom (the Careers footer) so every result loads, then select all, copy, and paste below.</p>' +
-        '<p><a class="wf-link" target="_blank" rel="noopener" href="' + esc(pointsUrl(t)) + '">Open the point.me search &rsaquo;</a> &nbsp; <a class="wf-link" target="_blank" rel="noopener" href="' + esc(seatsUrl(t)) + '">Open the seats.aero search &rsaquo;</a></p>' +
+        '<p><a class="wf-link" target="_blank" rel="noopener" href="' + esc(pointsUrl(t)) + '">Open the point.me search &rsaquo;</a> &nbsp; <a class="wf-link" target="_blank" rel="noopener" href="' + esc(seatsUrl(t)) + '">Open the seats.aero search &rsaquo;</a> &nbsp; <a class="wf-link" target="_blank" rel="noopener" href="' + esc(googleUrl(t)) + '">Open Google Flights &rsaquo;</a></p>' +
         '<label class="wf-lbl">point.me results' + (r.rawSizes && r.rawSizes.pointme ? ' <span class="wf-small">(saved: ' + num(r.rawSizes.pointme) + " characters)</span>" : "") + '<textarea rows="4" data-paste="pointme" data-id="' + esc(r.id) + '" placeholder="Paste the whole point.me results page">' + esc(p.pointme || "") + "</textarea></label>" +
         '<label class="wf-lbl">seats.aero results' + (r.rawSizes && r.rawSizes.seats ? ' <span class="wf-small">(saved: ' + num(r.rawSizes.seats) + " characters)</span>" : "") + '<textarea rows="4" data-paste="seats" data-id="' + esc(r.id) + '" placeholder="Paste the whole seats.aero results page">' + esc(p.seats || "") + "</textarea></label>" +
+        '<label class="wf-lbl">Google Flights results (connecting cities only)' + (r.rawSizes && r.rawSizes.google ? ' <span class="wf-small">(saved: ' + num(r.rawSizes.google) + " characters)</span>" : "") + '<textarea rows="4" data-paste="google" data-id="' + esc(r.id) + '" placeholder="Click View more flights once, then paste the whole page. No need to open any flight.">' + esc(p.google || "") + "</textarea></label>" +
         '<button type="button" class="wf-go" data-dact="build_shortlist" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (busy === "build_shortlist" ? "Building the shortlist (about a minute)..." : (dr.shortlist ? "Rebuild the shortlist" : "Build the shortlist")) + "</button></div>";
       if (dr.shortlist) {
         h += '<div class="wf-card"><div class="wf-card-h">Step 2: check the draft, then send it</div><div class="wf-preview">' + shortlistHTML(dr.shortlist, fmtStamp(r.updatedAt)) + "</div>" +

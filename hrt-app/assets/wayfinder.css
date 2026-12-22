@@ -116,17 +116,20 @@ html[data-theme="dark"] .wf-num{color:#e8edf3;border-color:#34445a}html[data-the
 /* Dec 21 (night): each option has its own button; the plan is the first box on top */
 .wf-opt-row{display:flex;gap:14px;align-items:center;justify-content:space-between}
 .wf-opt-l{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.wf-opt-b{flex:none;align-self:center;font-size:15px;padding:9px 16px}
 .wf-opt-wait{flex:none;font-size:14px;font-weight:700;color:#a8440f}
 .wf-opt-steps{border-top:1px solid #eadfd3;margin-top:10px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .wf-u-tile em{font-style:normal;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#dbe2ea}
-@media (max-width:640px){.wf-opt-row{flex-direction:column;align-items:stretch}.wf-opt-b{align-self:stretch}}
+@media (max-width:640px){.wf-opt-row{flex-direction:column;align-items:stretch}}
 html[data-theme="dark"] .wf-opt-wait{color:#ffb98a}html[data-theme="dark"] .wf-opt-steps{border-color:#34445a}
 
 /* Dec 21 (late): choose one, with what you need to decide */
-.wf-choose{margin:0 0 2px;font-size:16px}
+.wf-choose{border-top:2px solid #e4e0da;margin-top:6px;padding-top:16px}
+.wf-choose h4{margin:0;font-size:20px;font-weight:800;color:#1b2430}.wf-choose p{margin:4px 0 12px}
+.wf-soft{flex:none;font:inherit;font-size:16px;font-weight:800;padding:10px 20px;min-height:44px;border:1px solid #f3c6a5;border-radius:99px;background:#fdeadd;color:#a8440f;cursor:pointer}
+.wf-soft:hover{border-color:#d97040}
+.wf-opt-off{opacity:.6}
+html[data-theme="dark"] .wf-choose{border-color:#34445a}html[data-theme="dark"] .wf-choose h4{color:#e8edf3}html[data-theme="dark"] .wf-soft{background:#3a2417;border-color:#6b3f22;color:#ffb98a}
 .wf-opt-f{display:grid;grid-template-columns:92px 1fr;gap:3px 12px;margin:4px 0 0 32px;font-size:15px;line-height:1.45}
 .wf-opt-f dt{font-weight:700;color:#5a6675}.wf-opt-f dd{margin:0;min-width:0}
-.wf-opt-alt{flex:none;background:none;border:0;padding:8px 4px;font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
 html[data-theme="dark"] .wf-opt-f dt{color:#b9c4d1}
 @media (max-width:640px){.wf-opt-f{margin-left:0;grid-template-columns:1fr;gap:0}.wf-opt-f dd{margin-bottom:6px}}
