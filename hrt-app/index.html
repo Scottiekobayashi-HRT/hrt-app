@@ -1129,7 +1129,7 @@ html.ms-client .pl.ohana .btn{display:none}
  /* Dec 16 FRONT DOOR: when V2_FRONT_DOOR is true, a logged-in member who opens this page normally goes to the new
     dashboard (/v2/), on the matching page. Guests still see the landing page (the gate) above. This page keeps working
     for the tools /v2/ shows inside frames (?embed=1) and as a backup at /?classic=1. */
- var V2_FRONT_DOOR=true;
+ var V2_FRONT_DOOR=!/hawaiirewardtravel\.com$/.test(location.hostname); /* Dec 21 (Scottie): live members stay on this dashboard until launch. At launch: set to true, and V2_OPEN in /v2/index.html. */
  var V2_MAP={home:"go=home",wallet:"go=cards",account:"page=account",plans:"page=pro",coaching:"go=coach",atmos:"go=atmos:0",
   kamaaina:"page=stay",lounges:"page=lounges",transfers:"page=transfers",resy:"page=resy",picks:"page=picks",communities:"page=communities",ask:"page=chat"};
  function toV2(m){

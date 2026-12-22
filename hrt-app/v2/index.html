@@ -1653,6 +1653,7 @@ class Component extends DCLogic {
        accepts the calendar add-on and Wayfinder plans; until then add-on buttons open a text to Scottie. */
     const SALES_LIVE = false; /* Dec 21 (Scottie): nothing is sold on the live site until launch. Also see CHECKOUT_LIVE in /index.html. */
     const ADDONS_LIVE = false;
+    const V2_OPEN = false; /* Dec 21 (Scottie): until launch, live members who land on /v2/ go back to the old dashboard. HRT staff logins can still open it. */
     const msd = () => (typeof window !== 'undefined' ? window.$memberstackDom : null);
     const isLiveHost = typeof location !== 'undefined' && /hawaiirewardtravel\.com$/.test(location.hostname);
     const canSell = !isLiveHost || SALES_LIVE;
@@ -1721,6 +1722,7 @@ class Component extends DCLogic {
           const me = { first: String(cf['first-name'] || cf.firstName || '').trim(), last: String(cf['last-name'] || cf.lastName || '').trim(),
             email: (m.auth && m.auth.email) || '', hasLast: ('last-name' in cf) || ('lastName' in cf) };
           const staffOk = /^scottiekobayashi(\+[^@]*)?@gmail\.com$/i.test(me.email) || /@hawaiirewardtravel\.com$/i.test(me.email);
+          if (isLiveHost && !V2_OPEN && !staffOk) { location.replace('/'); return; }
           let staffV = null; try { staffV = staffOk ? localStorage.getItem('hrtStaffView') : null; } catch (x) {}
           if (!/^(free|pro|procal|proplus)$/.test(staffV || '')) staffV = null;
           this.setState({ planEnds, viewer: staffV || viewer, realViewer: viewer, staff: staffOk, staffPick: staffV, realMember: true, realCal: cal, legacyPro: legacy, compPro: !has(MS.pro) && !legacy && md.proComp === true, ohana: has(MS.ohana), w2: md.wallet2 !== false, me: me });
