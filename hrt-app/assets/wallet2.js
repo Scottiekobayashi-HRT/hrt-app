@@ -1126,7 +1126,7 @@
       calSample(t) +
       '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green is a great price, yellow is decent, red is high, and gray is a bad deal.</li><li>Click a date. It takes you to the Alaska website, where you book with your Atmos points.</li></ol></div>' +
       '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "With the calendar you see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. With the calendar you see every route, updated daily.") + "</span>" +
-      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$10 per month.</b> Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$60 for 6 months.</b> That&#39;s $10 per month. Or go month to month for $15. Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
       (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
         '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
     return h + "</section>";
@@ -1142,10 +1142,10 @@
       "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
-      '<span><b style="color: #1b2430">One trip: $100.</b> Scottie&#39;s Wayfinder tool finds the flights for one trip: one departure city and one arrival city, round trip, one cabin, your travel dates plus 2 days earlier and 2 days later in each direction. If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
-      '<span><b style="color: #1b2430">Plans, up to 4 trips per month:</b> 1 month $250, 6 months $600, 12 months $1,000. Pro and the Atmos Points Calendar are included.</span>' +
-      "<span>Upgrade anytime and only pay the difference: 1 month to 6 months, $350. 1 month to 12 months, $750. 6 months to 12 months, $400.</span>" +
-      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip. If nothing is open on your dates, you get a trip credit to use within 12 months.</span></div>' +
+      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 flight searches, enough to get there and home. One flight search is one way, one city to another, one cabin, on up to 5 dates (your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. Pro and the Atmos Points Calendar are included.</span>' +
+      "<span>Want a longer plan? It starts when your current one ends.</span>" +
+      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip. If nothing is open on your dates, you get those searches back to use within 12 months.</span></div>' +
       '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";
     return h + "</section>";
   }

@@ -153,13 +153,15 @@ function forMember(req) {
     plan: req.plan ? stripNotes(req.plan) : null
   };
 }
-/* Dec 19: the member's counter (plan, trips left this month, searches used on the current trip).
-   Display only for now: limits are not enforced until the Wayfinder plans exist in Memberstack.
-   A trip = one city pair (either direction), up to SEARCHES_PER_TRIP searches. A search for a new
-   city pair, or past the 10th search, starts a new trip. Dec 21 (Scottie): a member's month starts on
-   the day they signed up, not on the 1st (Hawaii time). Rollover isn't counted yet. */
-const TRIPS_PER_MONTH = 4;
-const SEARCHES_PER_TRIP = 10;
+/* The member's counter. Display only for now: limits are not enforced yet.
+   Dec 21 (Scottie): sold as one-way "flight searches", not trips. One flight search = one city to another,
+   one direction, up to DATES_PER_SEARCH dates; a 6th date starts a new one. Every plan gets SEARCHES_PER_MONTH.
+   A member's month starts on the day they signed up (Hawaii time). Unused searches roll over: on the monthly
+   plan up to MONTHLY_SAVE_CAP saved, on the 6 and 12 month plans until the plan renews. */
+const SEARCHES_PER_MONTH = 6;
+const DATES_PER_SEARCH = 5;
+const MONTHLY_SAVE_CAP = 12;
+const TERM_MONTHS = { "prc_wayfinder-6-months-6n209k3": 6, "prc_wayfinder-12-months-ki309b8": 12 };
 /* Day of the month a member's trip credits renew: from the Wayfinder plan's billing date, else
    metaData.wfStart (YYYY-MM-DD, for complimentary members), else the day they joined. */
 function creditDay(m) {
@@ -178,24 +180,52 @@ export function creditMonth(today, day) {
   const here = at(y, mo);
   return today >= here ? { start: here, next: at(y, mo + 1) } : { start: at(y, mo - 1), next: here };
 }
-async function usageFor(env, m, ids) {
-  const cm = creditMonth(hawaiiDate(), creditDay(m));
-  const reqs = (await Promise.all(ids.slice(0, 60).map((id) => getReq(env, id)))).filter(Boolean)
-    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-  const trips = [];
+/* Groups a member's requests into flight searches: same direction, same month, up to 5 dates. */
+export function flightSearches(reqs, day) {
+  const out = [];
   for (const r of reqs) {
-    const pair = [r.trip.from, r.trip.to].sort().join("-");
-    const cur = trips[trips.length - 1];
-    if (cur && cur.pair === pair && cur.searches < SEARCHES_PER_TRIP) cur.searches++;
-    else trips.push({ pair, from: r.trip.from, to: r.trip.to, searches: 1, day: hawaiiDate(new Date(r.createdAt)) });
+    const d = hawaiiDate(new Date(r.createdAt)), month = creditMonth(d, day).start;
+    const cur = out.filter((x) => x.from === r.trip.from && x.to === r.trip.to && x.month === month && x.dates.size < DATES_PER_SEARCH).pop();
+    if (cur) { cur.dates.add(r.trip.date || r.createdAt); cur.last = r.createdAt; }
+    else out.push({ from: r.trip.from, to: r.trip.to, month, dates: new Set([r.trip.date || r.createdAt]), last: r.createdAt });
   }
-  const used = trips.filter((t) => t.day >= cm.start).length;
-  const last = trips[trips.length - 1];
+  return out;
+}
+/* Searches left today, walking month by month from the start of the plan (or term). cap 0 = no cap. */
+export function searchesLeft(start, today, day, used, cap) {
+  let cm = creditMonth(start, day), saved = 0, left = 0;
+  const now = creditMonth(today, day).start;
+  for (let i = 0; i < 60; i++) {
+    left = Math.max(0, saved + SEARCHES_PER_MONTH - (used[cm.start] || 0));
+    if (cm.start >= now) break;
+    saved = cap ? Math.min(cap, left) : left;
+    cm = creditMonth(cm.next, day);
+  }
+  return { left, saved: Math.min(saved, left) };
+}
+function monthsBefore(date, n) {
+  const y = Number(date.slice(0, 4)), mo = Number(date.slice(5, 7)) - 1 - n, d = Number(date.slice(8, 10));
+  const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, mo, Math.min(d, last))).toISOString().slice(0, 10);
+}
+async function usageFor(env, m, ids) {
+  const today = hawaiiDate(), day = creditDay(m), cm = creditMonth(today, day);
+  const reqs = (await Promise.all(ids.slice(0, 200).map((id) => getReq(env, id)))).filter(Boolean)
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const list = flightSearches(reqs, day), used = {};
+  list.forEach((x) => { used[x.month] = (used[x.month] || 0) + 1; });
+  const c = (m.member.planConnections || []).find((p) => WF_PLANS.includes(p.planId) && !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || "")));
+  const pay = (c && c.payment) || {}, term = TERM_MONTHS[pay.priceId] || 0, end = Number(pay.nextBillingDate || pay.cancelAtDate);
+  const wfStart = String((m.member.metaData || {}).wfStart || "");
+  /* 6 and 12 month plans count from the start of this term. Monthly plans count from wfStart, else the first search we saw. */
+  const start = term && end ? monthsBefore(hawaiiDate(new Date(end * 1000)), term)
+    : /^\d{4}-\d{2}-\d{2}$/.test(wfStart) ? wfStart : reqs[0] ? hawaiiDate(new Date(reqs[0].createdAt)) : today;
+  const cap = term ? 0 : MONTHLY_SAVE_CAP, bal = searchesLeft(start > today ? today : start, today, day, used, cap);
+  const cur = list.filter((x) => x.month === cm.start && x.dates.size < DATES_PER_SEARCH).sort((a, b) => String(a.last).localeCompare(String(b.last))).pop();
   return {
-    plan: m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder",
-    tripsPerMonth: TRIPS_PER_MONTH, tripsUsed: used, tripsLeft: Math.max(0, TRIPS_PER_MONTH - used),
-    nextCredits: cm.next, searchesPerTrip: SEARCHES_PER_TRIP,
-    currentTrip: last && last.day >= cm.start && last.searches < SEARCHES_PER_TRIP ? { from: last.from, to: last.to, searches: last.searches } : null
+    plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : ""),
+    perMonth: SEARCHES_PER_MONTH, searchesLeft: bal.left, saved: bal.saved, cap, datesPerSearch: DATES_PER_SEARCH,
+    nextCredits: cm.next, current: cur ? { from: cur.from, to: cur.to, dates: cur.dates.size } : null
   };
 }
 function stripNotes(o) { const c = Object.assign({}, o); delete c.researcherNotes; return c; }

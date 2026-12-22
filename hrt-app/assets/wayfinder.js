@@ -245,15 +245,16 @@
   /* Dec 19: the member's plan and what's left, at the top of the page */
   function usageHTML() {
     var u = S.usage; if (!u) return "";
-    var ct = u.currentTrip;
+    var ct = u.current;
     var tile = function (big, small) { return '<div class="wf-u-tile"><b>' + big + "</b><span>" + small + "</span></div>"; };
     return '<div class="wf-usage"><div class="wf-u-h"><span>Your plan</span><b>' + esc(u.plan) + "</b></div>" +
       '<div class="wf-u-row">' +
-      tile(esc(String(u.tripsLeft)) + " of " + esc(String(u.tripsPerMonth)), "trips left this month") +
-      tile(ct ? esc(String(ct.searches)) + " of " + esc(String(u.searchesPerTrip)) : "0 of " + esc(String(u.searchesPerTrip)), ct ? "searches used on your " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) + " trip" : "searches used (no trip started)") +
-      tile(esc(fmtDay(u.nextCredits)), "new trip credits arrive") +
+      tile(esc(String(u.searchesLeft)), "flight searches left" + (u.saved ? " (" + esc(String(u.saved)) + " rolled over)" : "")) +
+      tile(ct ? esc(String(ct.dates)) + " of " + esc(String(u.datesPerSearch)) : "0 of " + esc(String(u.datesPerSearch)), ct ? "dates used on " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) : "dates used (no search started)") +
+      tile(esc(fmtDay(u.nextCredits)), "your next " + esc(String(u.perMonth)) + " searches arrive") +
       "</div>" +
-      '<p class="wf-small">A trip is one city pair, there and back, with up to ' + esc(String(u.searchesPerTrip)) + " searches (for example, 5 dates in each direction). Game plans don't count. Your month starts on the day you signed up, and unused trips roll over." +
+      '<p class="wf-small">One flight search is one way, from one city to another, on up to ' + esc(String(u.datesPerSearch)) + " dates. Game plans don't count. Your month starts on the day you signed up. " +
+      (u.cap ? "Unused searches roll over, and you can save up to " + esc(String(u.cap)) + "." : "Unused searches roll over until your plan renews.") +
       (S.mode === "sample" ? " <i>Preview: sample numbers.</i>" : "") + "</p></div>";
   }
 
@@ -507,8 +508,7 @@
        sees (their counter, then a new search), not a sales sample. The sample result lives on the sales page. */
     S.mode = "sample"; S.first = ""; S.requests = [];
     var nx = new Date(Date.parse(hiToday() + "T12:00:00Z") + 18 * 864e5).toISOString().slice(0, 10); /* sample: 18 days to go in this member's month */
-    S.usage = { plan: "Scottie's Wayfinder, 6 months", tripsPerMonth: 4, tripsUsed: 1, tripsLeft: 3, searchesPerTrip: 10,
-      nextCredits: nx, currentTrip: { from: "HNL", to: "NRT", searches: 4 } };
+    S.usage = { plan: "Scottie's Wayfinder, 6 months", perMonth: 6, searchesLeft: 9, saved: 4, cap: 0, datesPerSearch: 5, nextCredits: nx, current: { from: "HNL", to: "NRT", dates: 3 } };
     render();
   }
 

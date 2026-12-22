@@ -75,7 +75,7 @@
     P.push({ cls: "sw-clay", go: "coach", k: "Coaching", art: '<span class="sw-big" aria-hidden="true">75,000</span>',
       t: "Is it time for your next 75,000 points?", s: "", c: "Find out" });
     P.push({ cls: "sw-teal", go: "wayfinder", k: "Scottie's Wayfinder", art: bubble("wf"),
-      t: hasWf ? "Where to next?" : "Tell me the trip. I'll find the flights.", s: hasWf ? "" : "One trip, $100", c: hasWf ? "Start a search" : "See how it works" });
+      t: hasWf ? "Where to next?" : "Tell me the trip. I'll find the flights.", s: hasWf ? "" : "There and back, $100", c: hasWf ? "Start a search" : "See how it works" });
     P.push({ cls: "sw-sage", go: "strengths", k: "Card strengths", art: bubble("hw"),
       t: "It may already be in your wallet.", s: "", c: "Show me which one" });
     P.push({ cls: "sw-clay sw-face", go: "coach", k: "Coaching", art: '<img src="./img/scottie-cutout.png" alt="" draggable="false">',
@@ -111,7 +111,7 @@
     ".sw-win{position:relative;height:1080px;overflow:hidden;overflow:clip;border-radius:16px;touch-action:pan-y;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);user-select:none;-webkit-user-select:none}" +
     ".sw-track{position:absolute;left:0;right:0;top:0;will-change:transform}" +
     ".sw-t:hover{border-color:#ffdf9a}.sw-t{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;box-sizing:border-box;margin:0 0 " + GAP + "px;border:2px solid rgba(255,236,208,.9);border-radius:18px;padding:14px 16px;text-align:left;color:#fff;cursor:pointer;overflow:hidden}" +
-    ".sw-deal{height:200px;justify-content:flex-end;background:#2c3a4b center/cover no-repeat}" +
+    ".sw-t.sw-deal{border-color:#e8893a}.sw-t.sw-deal:hover{border-color:#ffb067}.sw-deal{height:200px;justify-content:flex-end;background:#2c3a4b center/cover no-repeat}" +
     ".sw-k{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#f5c75a}" +
     ".sw-h{font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;line-height:1.22}" +
     ".sw-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:13px;color:#e3eaf1}.sw-f>span:first-child{min-width:0}.sw-c{font-weight:700;color:#f5c75a;white-space:nowrap;margin-left:auto}" +
