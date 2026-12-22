@@ -31,6 +31,7 @@ const MAX_OPEN = 3;          /* open searches per member at once */
 const MAX_PER_DAY = 25;      /* new searches per member per day (draft; set with pricing) */
 const MAX_PASTE = 400000;    /* characters per pasted results page */
 const CABINS = ["economy", "premium", "business", "first"];
+const NYC = ["JFK", "LGA", "EWR"];
 const PRIORITIES = ["points", "fastest", "stops", "simple"];
 
 const PROGRAM_LABELS = {
@@ -200,7 +201,7 @@ async function ledger(env, m) {
   const key = "wf:led:" + m.id, saved = await env.ASK_SCOTTIE.get(key);
   if (saved) return JSON.parse(saved);
   const reqs = (await Promise.all((await myIds(env, m.id)).map((id) => getReq(env, id)))).filter(Boolean);
-  return reqs.map((r) => ({ id: r.id, from: r.trip.from, to: r.trip.to, at: r.createdAt })).sort((a, b) => a.at.localeCompare(b.at));
+  return reqs.map((r) => ({ id: r.id, from: r.trip.from, to: r.trip.to, at: r.createdAt, date: r.trip.date, cabin: r.trip.cabin })).sort((a, b) => a.at.localeCompare(b.at));
 }
 async function saveLedger(env, m, rows) { await env.ASK_SCOTTIE.put("wf:led:" + m.id, JSON.stringify(rows.slice(-800))); }
 /* Searches left today, walking month by month from the start of the plan (or term). cap 0 = no cap. */
@@ -231,10 +232,12 @@ function usageFor(m, rows, today) {
   /* 6 and 12 month plans count from the start of this term. Monthly plans count from wfStart, else the first search we saw. */
   const start = term && end ? monthsBefore(hawaiiDate(new Date(end * 1000)), term)
     : /^\d{4}-\d{2}-\d{2}$/.test(wfStart) ? wfStart : rows[0] ? hawaiiDate(new Date(rows[0].at)) : today;
+  /* the dates on the plan line: the whole term, or this month on the monthly plan */
+  const planStart = term && end ? start : cm.start, planEnd = addDays(term && end ? hawaiiDate(new Date(end * 1000)) : cm.next, -1);
   const cap = term ? 0 : MONTHLY_SAVE_CAP, bal = searchesLeft(start > today ? today : start, today, day, used, cap);
   const cur = list.filter((x) => x.month === cm.start && !x.doOver && x.dates < DATES_PER_SEARCH).sort((a, b) => String(a.last).localeCompare(String(b.last))).pop();
   return {
-    plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : ""),
+    plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : m.wfPaid ? ", monthly" : ""), planStart, planEnd,
     perMonth: SEARCHES_PER_MONTH, searchesLeft: bal.left, saved: bal.saved, cap, datesPerSearch: DATES_PER_SEARCH,
     nextCredits: cm.next, current: cur ? { from: cur.from, to: cur.to, dates: cur.dates } : null,
     open: list.filter((x) => x.month === cm.start && !x.doOver && x.dates < DATES_PER_SEARCH).map((x) => ({ from: x.from, to: x.to, dates: x.dates })),
@@ -270,7 +273,7 @@ function tidy(s) {
   return String(s || "").slice(0, MAX_PASTE).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 
-const CABIN_TEXT = { economy: "Economy", premium: "Premium economy", business: "Business", first: "First" };
+const CABIN_TEXT = { economy: "Economy", premium: "Premium economy", business: "Business or First (either one is fine; say which one each option is)", first: "First" };
 const PRIORITY_TEXT = { points: "Fewest points", fastest: "Fastest trip", stops: "Fewest stops", simple: "Simplest booking (all online, no phone calls)" };
 
 function describeTrip(req) {
@@ -279,7 +282,7 @@ function describeTrip(req) {
     : "- No balances provided";
   return [
     "Trip: " + req.trip.from + " to " + req.trip.to + ", one way, " + req.trip.date + ", " + CABIN_TEXT[req.trip.cabin] + ", 1 traveler.",
-    "What matters most: " + PRIORITY_TEXT[req.prefs.priority] + ".",
+    PRIORITY_TEXT[req.prefs.priority] ? "What matters most: " + PRIORITY_TEXT[req.prefs.priority] + "." : "What matters most: not asked. Show a real mix: the fewest points, the fastest, and the fewest stops, best overall value first.",
     "Overnight flights: " + (req.prefs.overnight ? "okay" : "NO, skip red-eyes, and say what that gives up") + ".",
     "Member's points and miles (only these count; any program not listed is not available):",
     w
@@ -300,7 +303,7 @@ ROUTING: fewer stops is better; avoid Hawaii inter-island hops just to connect; 
 
 TRANSFER BONUSES: the results page already shows bonuses in its transfer prices (lines like "Transfer to save X pts" or bonus wording). Also check the live bonus list provided. Use a bonus only if it applies to the member's bank and the booking program.
 
-WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
+WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
 
 const SHORTLIST_TOOL = {
   name: "shortlist",
@@ -311,7 +314,7 @@ const SHORTLIST_TOOL = {
       intro: { type: "string", description: "One short sentence, e.g. 'I found 4 ways to get you from Honolulu to Denver on Wed, April 21, 2027.'" },
       options: {
         type: "array", minItems: 0, maxItems: 4,
-        description: "2 to 4 eligible options, ordered by the member's priority. Each is a different trade-off.",
+        description: "2 to 4 eligible options, best overall value first (or by the member's priority if one is given). Each is a different trade-off.",
         items: {
           type: "object",
           properties: {
@@ -345,7 +348,7 @@ const PLAN_TOOL = {
   input_schema: {
     type: "object",
     properties: {
-      title: { type: "string", description: "e.g. 'Southwest, HNL to DEN: your full game plan'" },
+      title: { type: "string", description: "e.g. 'Southwest, HNL to DEN: how to book it'" },
       glance: {
         type: "array", description: "At a glance rows, in this order: Airline, Route (with stop count), Date, Departs, Arrives, Total time, Cabin, Points (per person), Taxes and fees (per person), Paid with.",
         items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] }
@@ -401,7 +404,7 @@ async function buildShortlist(env, req, raw) {
     "", "=== SEARCH RESULTS PAGE 1 (main source: cash price, card portal price, transfer price, taxes) ===", tidy(raw.pointme) || "(not provided)",
     "", "=== SEARCH RESULTS PAGE 2 (second source: award prices by program; catches programs page 1 misses; no taxes) ===", tidy(raw.seats) || "(not provided)",
     raw.extra ? "\n=== SEARCH RESULTS PAGE 3 ===\n" + tidy(raw.extra) : "",
-    "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, ordered by what matters most to the member. Group the same airline, program and price into one option and show its best departure time. Connection cities are NOT needed here. " +
+    "", "Build the shortlist: 2 to 4 eligible options, each a different trade-off, best overall value first, or by what matters most to the member if they said. Group the same airline, program and price into one option and show its best departure time. Connection cities are NOT needed here. " +
       (req.prefs.overnight ? "" : "Leave out red-eyes and fill gaveUp. ")
   ].join("\n");
   return callClaude(env, RULES, user, SHORTLIST_TOOL);
@@ -425,14 +428,14 @@ async function buildPlan(env, req, raw) {
 
 function checkTrip(body) {
   const t = body.trip || {}, p = body.prefs || {};
-  const from = String(t.from || "").trim().toUpperCase(), to = String(t.to || "").trim().toUpperCase();
+  const city = (x) => { const c = String(x || "").trim().toUpperCase(); return NYC.includes(c) ? "NYC" : c; }; /* New York is one choice */
+  const from = city(t.from), to = city(t.to);
   const today = hawaiiDate();
   if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) return { error: "airport" };
   if (from === to) return { error: "same_airport" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.date || "")) || t.date < today || t.date > addDays(today, 366)) return { error: "date" };
   if (!CABINS.includes(t.cabin)) return { error: "cabin" };
-  if (!PRIORITIES.includes(p.priority)) return { error: "priority" };
-  return { trip: { from, to, date: t.date, cabin: t.cabin }, prefs: { priority: p.priority, overnight: p.overnight !== false } };
+  return { trip: { from, to, date: t.date, cabin: t.cabin === "first" ? "business" : t.cabin }, prefs: { priority: PRIORITIES.includes(p.priority) ? p.priority : "", overnight: p.overnight !== false } };
 }
 
 function configProblem(env) {
@@ -469,10 +472,20 @@ export async function onRequestGet({ request, env }) {
 
   if (!m.wf && !m.admin) return json({ ok: true, level: "none", admin: false, requests: [] });
   const ids = await myIds(env, m.id);
-  const reqs = [];
-  for (const id of ids.slice(0, 12)) { const r = await getReq(env, id); if (r) reqs.push(forMember(r)); }
+  /* One older search, opened from the member's list. */
+  if (url.searchParams.get("id")) {
+    const one = await getReq(env, url.searchParams.get("id"));
+    if (!one || one.memberId !== m.id) return json({ error: "not_found" }, 404);
+    return json({ ok: true, request: forMember(one) });
+  }
+  /* The newest 12 come in full. Every older one comes as a line (route, date, when it was searched) and loads when opened. */
+  const reqs = (await Promise.all(ids.slice(0, 12).map((id) => getReq(env, id)))).filter(Boolean).map(forMember);
   let usage = null;
-  try { usage = usageFor(m, await ledger(env, m)); } catch (e) { usage = null; }
+  try {
+    const rows = await ledger(env, m), have = new Set(ids.slice(0, 12));
+    usage = usageFor(m, rows);
+    rows.slice().reverse().forEach((r) => { if (!have.has(r.id)) reqs.push({ id: r.id, partial: true, status: "closed", createdAt: r.at, trip: { from: r.from, to: r.to, date: r.date || "", cabin: r.cabin || "" } }); });
+  } catch (e) { usage = null; }
   return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs, usage });
 }
 
@@ -495,7 +508,7 @@ export async function onRequestPost({ request, env }) {
     for (const id of ids.slice(0, 20)) {
       const r = await getReq(env, id);
       if (!r) continue;
-      if (r.status !== "closed" && r.status !== "plan") open++;
+      if (r.status === "searching" || r.status === "picked") open++; /* waiting on us, not on the member */
       if (hawaiiDate(new Date(r.createdAt)) === hawaiiDate()) today++;
     }
     if (open >= MAX_OPEN) return json({ error: "too_many_open", max: MAX_OPEN }, 429);
@@ -511,8 +524,8 @@ export async function onRequestPost({ request, env }) {
       shortlist: null, pick: null, plan: null, draft: {}, log: [{ at: now, what: "member started the search" }]
     };
     await putReq(env, req);
-    await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 80)));
-    rows.push({ id: req.id, from: c.trip.from, to: c.trip.to, at: now });
+    await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 800)));
+    rows.push({ id: req.id, from: c.trip.from, to: c.trip.to, at: now, date: c.trip.date, cabin: c.trip.cabin });
     await saveLedger(env, m, rows);
     return json({ ok: true, request: forMember(req), usage: usageFor(m, rows) });
   }

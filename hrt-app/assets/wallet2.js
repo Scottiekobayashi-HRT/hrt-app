@@ -1282,10 +1282,10 @@
       '<span aria-hidden="true" style="position: absolute; right: 18px; top: 4px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 86px; line-height: 1; color: rgba(245,199,90,0.85); text-shadow: 0 4px 18px rgba(0,0,0,0.35)">?</span>' +
       '<span style="position: relative; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">Your trip</span><b style="position: relative; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">Got a trip in mind?</b></div>' +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452">' +
-      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" list="hrt-airports" autocomplete="off" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
-      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" list="hrt-airports" autocomplete="off" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
+      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" data-city autocomplete="off" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
+      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" data-city autocomplete="off" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
       lab("Date") + '<input type="date" data-wfq="date" value="' + esc(q.date || "") + '" aria-label="Travel date" style="' + inp + '">' +
-      lab("Class of service") + '<span style="display: flex; gap: 6px; flex-wrap: wrap">' + chip("economy", "Economy") + chip("business", "Business/First") + "</span>" +
+      lab("Class of service") + '<span style="display: flex; gap: 6px; flex-wrap: wrap">' + chip("economy", "Economy") + chip("business", "Business or First") + "</span>" +
       '<button type="button" data-act="wfGo" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #c2410c; background: transparent; border: 0; padding: 8px 0 0; cursor: pointer">Find my flights &rsaquo;</button>' +
       "</div></div>";
   }

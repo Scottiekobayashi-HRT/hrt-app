@@ -36,6 +36,9 @@
     coach: function () { call("goCoach"); top0(); },
     bonuses: function () { call("n2h_deals"); scrollToEl('[aria-label="Live transfer bonuses"]'); },
     strengths: function () { call("n2h_build"); scrollToEl('[aria-label="Card strengths"]'); },
+    pro: function () { call("goPro"); top0(); },
+    nextcard: function () { call("sb_build_0"); top0(); },
+    fee: function () { call("sb_cards_2"); top0(); },
     redeem: function () { call("n2h_redeem"); scrollToEl('[aria-label="Quick start guide"]'); }
   };
 
@@ -70,6 +73,11 @@
         t: (bonus.bank === "amex" ? "Amex" : bonus.bankName || bonus.bank) + " to " + String(bonus.partner).replace(/\s+(Flying Club|Red)$/i, ""),
         s: "10,000 points become " + bonusOut(bonus) + "." + (d ? " Ends " + MON[+d[2] - 1] + " " + +d[3] + "." : ""), c: "Show me how" });
     }
+    /* Dec 21: these were fixed boxes under the wall. Free members see the Pro tile; the two sample
+       reminders show in the Pro preview only, until real member dates are connected. */
+    if (v.isFreeOnly) P.push({ cls: "sw-navy", go: "pro", k: "Hawaii Reward Travel Pro", art: '<span class="sw-big" aria-hidden="true">6 months</span>',
+      t: "Try Pro. The first 6 months are free.", s: "Then $15 per month", c: "See what's in it" });
+    if (v.sdSample) P.push({ cls: "sw-sage", go: "nextcard", k: "Your next card", art: '<span class="sw-big" aria-hidden="true">90,000</span>', t: "Time to apply. Scottie's pick is ready.", s: "Points up next", c: "See my next card" });
     P.push({ cls: "sw-navy", go: "calendar", k: "Scottie's Atmos Points Calendar", art: calArt(),
       t: "Same route. 15,000 points or 25,000. Which day would you pick?", s: hasCal ? "" : (v.calPrice || ""), c: hasCal ? "Open my calendar" : "See the green days" });
     P.push({ cls: "sw-clay", go: "coach", k: "Coaching", art: '<span class="sw-big" aria-hidden="true">75,000</span>',
@@ -80,6 +88,7 @@
       t: "It may already be in your wallet.", s: "", c: "Show me which one" });
     P.push({ cls: "sw-clay sw-face", go: "coach", k: "Coaching", art: '<img src="./img/scottie-cutout.png" alt="" draggable="false">',
       t: "Is it time for your next rewards card?", s: "Let Scottie be your coach.", c: "Ask the coach" });
+    if (v.sdSample) P.push({ cls: "sw-clay", go: "fee", k: "Renewal fee, due Feb 10", art: "", t: "Keep, downgrade, or cancel?", s: "See what your card is still worth", c: "Help me decide" });
     P.push({ cls: "sw-teal", go: "redeem", k: "Did you know?", art: "",
       t: "You can book Delta flights on the Virgin Atlantic website.", s: "", c: "Tell me more" });
     P.push({ cls: "sw-clay", go: "coach", k: "Annual fees", art: "",
