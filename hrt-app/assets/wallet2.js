@@ -1145,7 +1145,7 @@
       '<span><b style="color: #1b2430">One time: $100.</b> You get 2 flight searches, enough to get there and home. One flight search is one way, one city to another, one cabin, on up to 5 dates (your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
       '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. Pro and the Atmos Points Calendar are included.</span>' +
       "<span>Want a longer plan? It starts when your current one ends.</span>" +
-      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip. If nothing is open on your dates, you get those searches back to use within 12 months.</span></div>' +
+      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
       '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";
     return h + "</section>";
   }
