@@ -25,6 +25,10 @@
 --------------------------------------------------------------------------- */
 
 const WF_PLANS = ["pln_find-your-exact-flights-8t10or0"];
+/* Launch (Dec 23): the $100 one-time Wayfinder. 2 flight searches in total (one way, up to 5 dates each), no monthly credits,
+   no do-over. It does not include Pro or the calendar. */
+const WF_ONE_PLAN = "pln_wayfinder-one-trip-2w60d8j";
+const ONE_TIME_SEARCHES = 2;
 const MS_API = "https://admin.memberstack.com";
 const BONUS_FEED = "https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json";
 const MAX_OPEN = 3;          /* open searches per member at once */
@@ -100,8 +104,9 @@ async function loadMember(env, token) {
     id: member.id,
     firstName: String(cf["first-name"] || cf.firstName || "").trim().slice(0, 40),
     email: (member.auth && member.auth.email) || "",
-    wf: plans.some((id) => WF_PLANS.includes(id)) || md.wfComp === true,
+    wf: plans.some((id) => WF_PLANS.includes(id)) || md.wfComp === true || plans.includes(WF_ONE_PLAN),
     wfPaid: plans.some((id) => WF_PLANS.includes(id)), wfComp: md.wfComp === true,
+    wfOne: plans.includes(WF_ONE_PLAN) && !plans.some((id) => WF_PLANS.includes(id)) && md.wfComp !== true,
     admin: md.wfAdmin === true
   };
 }
@@ -233,8 +238,29 @@ function monthsBefore(date, n) {
   const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, mo, Math.min(d, last))).toISOString().slice(0, 10);
 }
+/* One-time buyers: 2 flight searches in total, counted from the day they bought it. */
+function oneTimeUsage(m, rows, today) {
+  const c = (m.member.planConnections || []).find((p) => p.planId === WF_ONE_PLAN);
+  const bought = c && c.createdAt ? new Date(c.createdAt).toISOString() : "";
+  const mine = bought ? rows.filter((r) => String(r.at) >= bought) : rows;
+  const list = flightSearches(mine, 1).filter((x) => !x.doOver);
+  /* a search stays open for more dates (up to 5) whatever month it is */
+  const merged = [];
+  list.forEach((x) => { const o = merged.find((y) => y.from === x.from && y.to === x.to && y.dates < DATES_PER_SEARCH);
+    if (o && o.dates + x.dates <= DATES_PER_SEARCH) { o.dates += x.dates; o.last = x.last; } else merged.push(Object.assign({}, x)); });
+  const open = merged.filter((x) => x.dates < DATES_PER_SEARCH);
+  const cur = open.slice().sort((a, b) => String(a.last).localeCompare(String(b.last))).pop();
+  const start = bought ? hawaiiDate(new Date(bought)) : today;
+  return {
+    plan: "Scottie's Wayfinder, one time", planName: "One time", planStart: start, planEnd: "", stops: false, oneTime: true,
+    perMonth: 0, searchesLeft: Math.max(0, ONE_TIME_SEARCHES - merged.length), saved: 0, cap: 0, datesPerSearch: DATES_PER_SEARCH,
+    nextCredits: null, current: cur ? { from: cur.from, to: cur.to, dates: cur.dates } : null,
+    open: open.map((x) => ({ from: x.from, to: x.to, dates: x.dates })), doOver: false
+  };
+}
 function usageFor(m, rows, today) {
   today = today || hawaiiDate();
+  if (m.wfOne) return oneTimeUsage(m, rows, today);
   const day = creditDay(m), cm = creditMonth(today, day);
   const list = flightSearches(rows, day), used = {};
   list.filter((x) => !x.doOver).forEach((x) => { used[x.month] = (used[x.month] || 0) + 1; });

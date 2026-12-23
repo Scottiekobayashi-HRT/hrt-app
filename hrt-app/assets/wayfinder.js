@@ -94,6 +94,7 @@
     signed_out: "Please log in again, then try once more."
   };
   function errText(j) {
+    if (j && j.error === "no_searches" && S.usage && S.usage.oneTime) return "You've used both of your flight searches. To keep going, choose a Wayfinder plan.";
     if (j && j.error === "no_searches") return "You've used all your flight searches for now. " + (j.nextCredits ? "Your next 6 will be added " + md(j.nextCredits) + "." : "");
     if (j && j.error === "doover_used") return "You've already used this month's do-over. " + (j.nextCredits ? "You get another one " + fmtDay(j.nextCredits) + "." : "");
     return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
@@ -335,7 +336,8 @@
     var I = S.intake, today = hiToday(), w = walletRows();
     var h = '<div class="wf-intake" id="wf-intake">';
     if (S.okMsg) h += '<p class="wf-ok">' + esc(S.okMsg) + "</p>";
-    if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your flight searches for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
+    if (S.usage && S.usage.searchesLeft < 1 && S.usage.oneTime) h += '<div class="wf-box"><b>You&#39;ve used both of your flight searches.</b> To keep going, choose a Wayfinder plan.' + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
+    else if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your flight searches for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
     h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p>");
     var fe = function (k) { return '<span class="wf-ferr" data-err="' + k + '" role="alert">' + esc(S.errs[k] || "") + "</span>"; }, bad = function (k) { return S.errs[k] ? ' aria-invalid="true"' : ""; };
     h += '<div class="wf-card"><h4 class="wf-num"><span>Step 1</span>Your trip</h4><div class="wf-grid">' +
@@ -387,12 +389,13 @@
     var ct = u.current;
     var tile = function (big, small) { return '<div class="wf-u-tile"><b>' + big + "</b><span>" + small + "</span></div>"; };
     return '<div class="wf-usage"><div class="wf-u-row">' +
-      '<div class="wf-u-tile"><em>Your plan</em><b>' + esc(u.planName) + "</b>" + (u.planStart ? "<span>" + esc(planDates(u)) + "</span>" : "") + "</div>" +
+      '<div class="wf-u-tile"><em>Your plan</em><b>' + esc(u.planName) + "</b>" + (u.oneTime ? "<span>Bought " + esc(md(u.planStart)) + "</span>" : u.planStart ? "<span>" + esc(planDates(u)) + "</span>" : "") + "</div>" +
+      (u.oneTime ? tile(esc(String(u.searchesLeft)), "of 2 flight searches left") :
       tile(esc(String(u.searchesLeft)), "flight searches left until " + esc(md(addDays(u.nextCredits, -1))) + (u.stops ? "" : ", at which point another " + esc(String(u.perMonth)) + " flight searches will be added") +
-        (u.saved ? "<br>(" + esc(String(u.saved)) + " of these " + esc(String(u.searchesLeft)) + (u.saved === 1 ? " was" : " were") + " rolled over from previous month" + (u.saved > u.perMonth ? "s" : "") + ")" : "")) +
+        (u.saved ? "<br>(" + esc(String(u.saved)) + " of these " + esc(String(u.searchesLeft)) + (u.saved === 1 ? " was" : " were") + " rolled over from previous month" + (u.saved > u.perMonth ? "s" : "") + ")" : ""))) +
       tile(ct ? esc(String(ct.dates)) + " of " + esc(String(u.datesPerSearch)) : "0 of " + esc(String(u.datesPerSearch)), ct ? "dates used on " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) : "dates used (no search started)") +
       "</div>" +
-      '<p class="wf-small">One flight search is one way, from one city to another, on up to ' + esc(String(u.datesPerSearch)) + " dates. Getting the booking steps doesn't use one. Your month starts on the day you signed up. " +
+      '<p class="wf-small">One flight search is one way, from one city to another, on up to ' + esc(String(u.datesPerSearch)) + " dates. Getting the booking steps doesn't use one. " + (u.oneTime ? "" : "Your month starts on the day you signed up. ") +
       (u.cap ? "Unused searches roll over, and you can save up to " + esc(String(u.cap)) + "." : "Unused searches roll over until your plan renews.") +
       (S.mode === "sample" ? " <i>Preview: sample numbers.</i>" : "") + "</p></div>";
   }
