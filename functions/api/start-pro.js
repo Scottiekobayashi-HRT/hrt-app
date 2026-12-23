@@ -2,7 +2,7 @@
    POST with the member's Memberstack token. Saves metaData.proTrialStart and proTrialEnd once per member;
    the dashboard, Ask Scottie, and Wayfinder treat them as Pro through proTrialEnd.
    In the last 30 days the dashboard asks for a card (a paid Pro price with a 30-day trial).
-   Works on the Memberstack test side only until PRO_TRIALS_LIVE is set to "yes" at launch.
+   Open on the live site since launch (Dec 23). PRO_TRIALS_LIVE = "no" in Cloudflare pauses it.
    Needs MEMBERSTACK_SECRET_KEY (same secret as the other functions). */
 const MS_API = "https://admin.memberstack.com";
 const TRIAL_MONTHS = 6;
@@ -18,7 +18,8 @@ export function addMonths(day, n) {
 export async function onRequestPost({ request, env }) {
   const key = env.MEMBERSTACK_SECRET_KEY;
   if (!key) return json({ error: "not_configured" }, 503);
-  if (!/^sk_sb_/.test(key) && env.PRO_TRIALS_LIVE !== "yes") return json({ error: "not_open" }, 403);
+  /* Launch (Dec 23): open on the live site. To pause new free months, set PRO_TRIALS_LIVE = "no" in Cloudflare. */
+  if (!/^sk_sb_/.test(key) && env.PRO_TRIALS_LIVE === "no") return json({ error: "not_open" }, 403);
   const token = ((request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1];
   if (!token) return json({ error: "signed_out" }, 401);
   const headers = { "x-api-key": key, "content-type": "application/json" };
