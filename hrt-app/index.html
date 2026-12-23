@@ -606,7 +606,7 @@ html.hrt-wait #app{visibility:hidden}
       <div style="order: 0; display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 36px">Atmos</h1><span style="font-size: 17px; color: #4a5563">Scottie&#39;s Atmos tools for Hawaii flyers: the Points Calendar, Choose to Earn, and Communities.</span></div>
       <section style="{{ asec_cal }}">
         <div style="--bnr: 1; position: relative; overflow: hidden; margin: -22px -24px 0; padding: 18px 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.78) 50%, rgba(20,32,46,0.35) 100%), url(&quot;https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/9d0b0acf-ede1-4ce9-bce6-7ee1a798b12f/Tokyo.png?format=1500w&quot;) center 50% / cover no-repeat, #14202e"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><h2 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 28px; line-height: 1.1; color: #ffffff">Scottie&#39;s Atmos <span style="color: #f2a057">Points Calendar</span></h2><span style="{{ calSubSt }}">{{ calSub }}</span></div><template data-if="calLive"><div role="tablist" aria-label="Calendar views" style="display: flex; gap: 6px; flex-wrap: wrap; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 99px; padding: 4px"><button type="button" onClick="{{ calTo_0 }}" style="{{ calTab_0 }}">Deals Calendar</button><button type="button" onClick="{{ calTo_1 }}" style="{{ calTab_1 }}">Deals Search</button><button type="button" onClick="{{ calTo_2 }}" style="{{ calTab_2 }}">Points Explorer</button></div></template></div>
-        <template data-if="calLive"><div style="position: relative; overflow: hidden; margin: -12px -24px -22px; height: calc(100vh - 120px); min-height: 760px; border-radius: 0 0 18px 18px; background: #ffffff"><iframe src="{{ calSrc }}" title="Scottie&#39;s Atmos Points Calendar" style="{{ calFrameSt }}"></iframe></div></template>
+        <template data-if="calLimit"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #1b2430; color: #ffffff; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px"><span style="font-size: 15px; line-height: 1.45">{{ calLimitTxt }}</span><a href="#" onClick="{{ goCalCost }}" style="flex: none; text-decoration: none; font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 99px; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430">See calendar prices</a></div></template><template data-if="calLive"><div style="position: relative; overflow: hidden; margin: -12px -24px -22px; height: calc(100vh - 120px); min-height: 760px; border-radius: 0 0 18px 18px; background: #ffffff"><iframe src="{{ calSrc }}" title="Scottie&#39;s Atmos Points Calendar" style="{{ calFrameSt }}"></iframe></div></template>
         <template data-if="calWait"><div style="padding: 40px 0; text-align: center; font-size: 16px; color: #4a5563">Opening your calendar...</div></template>
         <template data-if="calLocked"><div style="display: flex; flex-direction: column; gap: 12px"><h3 style="margin: 4px 0 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 21px; color: #1b2430">What the calendar shows</h3><p style="font-size: 16px; color: #4a5563; margin: 0">Every open Atmos award seat from Honolulu, day by day, refreshed every morning.</p><ul style="margin: 0; padding-left: 22px; font-size: 16px; color: #3a4452; display: flex; flex-direction: column; gap: 6px"><li>Free members: 30 days ahead, economy.</li><li>Pro members: 60 days ahead, economy and business.</li><li>Calendar members: 330 days (11 months) ahead, on one screen.</li><li>It shows open seats. It can&#39;t hold or guarantee them, since the airline sets and changes them.</li></ul><template data-if="calNo"><a href="#" onClick="{{ goCalCost }}" style="background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; text-decoration: none; font-weight: 700; font-size: 16px; padding: 11px 20px; border-radius: 99px; border: 0; cursor: pointer; font-family: inherit; display: inline-block; align-self: flex-start; box-shadow: 0 4px 12px rgba(217,112,64,0.28)">See calendar prices</a></template><div style="border-top: 1px solid #e4e0da; margin: 6px 0 0"></div><h3 style="margin: 4px 0 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 21px; color: #1b2430">See every open Atmos seat</h3>
         <p style="margin: 0; font-size: 16px; color: #4a5563">Find the lowest fare days for Hawaiian and Alaska flights to and from Honolulu.</p>
@@ -1114,6 +1114,11 @@ class Component extends DCLogic {
     const realExtra = viewer0 !== 'guest' && !!this.state.realMember && !this.state.staffPick;
     const hasCal = viewer0 === 'procal' || viewer0 === 'proplus' || (realExtra && !!this.state.calOnly);
     const hasWf = viewer0 === 'proplus' || (realExtra && !!this.state.wfOne);
+    /* Dec 23 (Scottie): every logged-in member opens the real calendar. The calendar's own lock decides how much
+       they see: Free 30 days economy, Pro 60 days economy and business, calendar/Wayfinder 330 days. */
+    const calOpen = hasCal || (viewer !== 'guest' && !!this.state.realMember);
+    v.calLimit = calOpen && !hasCal;
+    v.calLimitTxt = viewer === 'pro' ? "You're seeing the next 60 days, economy and business. Add the calendar to see 330 days." : "You're seeing the next 30 days, economy seats. Pro adds business and 60 days. The calendar shows 330 days.";
     const addons = hasCal || hasWf;
     v.hasAddons = addons; v.noAddons = viewer === 'pro' && !addons;
     v.calFlag = hasCal ? '1' : ''; v.wfFlag = hasWf ? '1' : ''; v.hasCal = hasCal; v.noCal = viewer === 'pro' && !hasCal; v.hasWf = hasWf; v.noWf = viewer === 'pro' && !hasWf; v.notWf = !hasWf;
@@ -1282,13 +1287,13 @@ class Component extends DCLogic {
       v['apick_' + k] = false;
       v['asec_' + k] = (pk ? 'display: flex' : 'display: none') + '; flex-direction: column; gap: 12px; border-radius: 20px; padding: 22px 24px; border: 1px solid #e4e0da; background: #f6f4f1';
     });
-    v.calLocked = !hasCal; /* calLive is set below, once the login token is known (Dec 18) */
+    v.calLocked = !calOpen; /* calLive is set below, once the login token is known (Dec 18) */
     const _cu = this.state.calUpd;
     const _MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const _cuTxt = _cu && /^\d{4}-\d{2}-\d{2}/.test(_cu) ? 'Updated ' + _MO[+_cu.slice(5, 7) - 1] + ' ' + (+_cu.slice(8, 10)) : 'Updated every morning';
-    v.calSub = hasCal ? _cuTxt : 'Every open Atmos award seat from Honolulu, day by day.';
-    v.calSubSt = hasCal ? 'align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; color: #ffffff; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3); padding: 3px 10px; border-radius: 99px' : 'font-size: 16px; line-height: 1.4; color: #d6e0ea';
-    if (isAtmosP && hasCal && !this._calUpdAsked) { this._calUpdAsked = true; try { fetch('https://hrt-calendar-pro.pages.dev/marketing_deals.json').then((r) => r.json()).then((d) => { if (d && d.updated) this.setState({ calUpd: String(d.updated) }); }).catch(() => {}); } catch (e) {} }
+    v.calSub = calOpen ? _cuTxt : 'Every open Atmos award seat from Honolulu, day by day.';
+    v.calSubSt = calOpen ? 'align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; color: #ffffff; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3); padding: 3px 10px; border-radius: 99px' : 'font-size: 16px; line-height: 1.4; color: #d6e0ea';
+    if (isAtmosP && calOpen && !this._calUpdAsked) { this._calUpdAsked = true; try { fetch('https://hrt-calendar-pro.pages.dev/marketing_deals.json').then((r) => r.json()).then((d) => { if (d && d.updated) this.setState({ calUpd: String(d.updated) }); }).catch(() => {}); } catch (e) {} }
     const CALP = ['calendar.html', 'search.html', 'explore.html'];
     const cpi = this.state.calPg !== undefined ? this.state.calPg : 0;
     /* Dec 18 (Scottie: calendar blank until a refresh): Memberstack keeps the login token in localStorage
@@ -1302,12 +1307,12 @@ class Component extends DCLogic {
     const _mst = _tok ? '?mst=' + encodeURIComponent(_tok) : '';
     /* A real member with the calendar but no token yet (Memberstack still starting): show "Opening" and
        look again shortly, instead of loading a calendar that will refuse them. */
-    const _calWait = isAtmosP && hasCal && !!this.state.realMember && !_tok && (this.state.calTokTry || 0) < 25; /* gives up after about 10 seconds and loads anyway */
+    const _calWait = isAtmosP && calOpen && !!this.state.realMember && !_tok && (this.state.calTokTry || 0) < 25; /* gives up after about 10 seconds and loads anyway */
     if (_calWait && !this._calTokT) { this._calTokT = setTimeout(() => { this._calTokT = null; this.setState({ calTokTry: (this.state.calTokTry || 0) + 1 }); }, 400); }
-    v.calLive = hasCal && !_calWait; v.calWait = _calWait;
+    v.calLive = calOpen && !_calWait; v.calWait = _calWait;
     const CAL_TOPS = [172, 148, 172]; /* Search trimmed less: 172 cut into its content (Scottie, Dec 9) */ const _unused_ = 0; /* px of the calendar's own title banner to hide, per tab (Calendar, Search, Explorer). 172 measured from Scottie's Dec 9 screenshot of Deals Calendar */
 
-    v.calSrc = isAtmosP && hasCal ? 'https://hrt-calendar-pro.pages.dev/' + CALP[cpi] + _mst : 'about:blank';
+    v.calSrc = isAtmosP && calOpen ? 'https://hrt-calendar-pro.pages.dev/' + CALP[cpi] + _mst : 'about:blank';
     const CAL_TOP = CAL_TOPS[cpi] || 0;
     v.calFrameSt = 'position: absolute; top: ' + (-CAL_TOP) + 'px; left: -248px; width: calc(100% + 248px); height: calc(100% + ' + CAL_TOP + 'px); border: 0';
     CALP.forEach((x, i) => {
@@ -1368,7 +1373,7 @@ class Component extends DCLogic {
           if (k === 'redeem' && i === 5) { st.rtb = true; } if (k === 'redeem' && i === 6) { st.pg = 'howredeem'; }
           if (k === 'cards') { st.pg = ['wallet', 'points', 'alerts', 'credits'][i]; }
           if (k === 'build' && i === 2) { st.nav = 'atmos'; st.sub = 1; st.open = { atmos: true }; }
-          if (k === 'atmos' && i === 0 && !hasCal) { st.pg = 'calendar'; } /* Dec 16: one landing page for people without the calendar; calendar members stay on their live calendar */
+          if (k === 'atmos' && i === 0 && !calOpen) { st.pg = 'calendar'; } /* Dec 16: one landing page for people without the calendar; calendar members stay on their live calendar */
           this.setState(st);
         };
       });
@@ -1400,7 +1405,7 @@ class Component extends DCLogic {
       v.calWhyB = why === 'pro' ? 'Your free membership gets you economy seats 30 days out. Pro gets you up to 60 days out, with business class seats too. Atmos Points Calendar subscribers see up to 330 days out in economy and business.'
         : 'Atmos Points Calendar subscribers see up to 330 days out in economy and business. ' + (viewer === 'pro' ? 'Your Pro membership shows 60 days out.' : 'Your free membership shows economy seats 30 days out.');
       v.calWhyCalSt = v.calWhyPro ? 'background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.45)' : 'background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430'; }
-    v.calIncl = viewer === 'procal' || viewer === 'proplus' ? '' : (viewer === 'pro' ? 'Your Pro membership includes the Atmos Points Calendar: economy and business seats, 60-day view.' : 'Your free membership includes the Atmos Points Calendar: economy seats, 30-day view.');
+    v.calIncl = hasCal || viewer === 'guest' ? '' : (viewer === 'pro' ? 'Your Pro membership shows the next 60 days, economy and business. Add the calendar to see 330 days.' : 'Your free membership shows the next 30 days, economy seats. Pro shows 60 days with business, and the calendar shows 330 days.');
     /* Dec 20 (Scottie, first look): Coaching in the sidebar opens Home's second row with Coaching open; Home hides that row again */
     v.nt_coach = () => { this.setState({ pg: null, nav: 'home', open: {}, sub: null, back: [], coachHi: null, shown: null, row2: true, hbOpen: {}, hbOpen2: { coach: true } });
       let tries = 0; const go = () => { const el = document.getElementById('hbRow2'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (tries++ < 30) setTimeout(go, 100); }; setTimeout(go, 60); };
@@ -1441,7 +1446,8 @@ class Component extends DCLogic {
 
     PAGES.forEach((k) => { v['pg_' + k] = this.state.pg === k; v['goP_' + k] = (e) => { if (e && e.preventDefault) e.preventDefault(); const st = { pg: k, shown: null, addOpen: false, wAdd: false, wEdit: null, wRm: null, wSw: false, balMsg: '' }; if (PHOME[k] !== undefined) { st.nav = 'cards'; st.sub = PHOME[k]; st.open = { cards: true }; } jump(st); }; });
     /* Dec 16: calendar members always land on their live calendar (Atmos > Calendar), never the sales page. */
-    if (hasCal && v.sb_atmos_0) v.goP_calendar = v.sb_atmos_0;
+    v.goP_calSale = v.goP_calendar; /* the calendar's info and prices page, kept reachable for "See calendar prices" */
+    if (calOpen && v.sb_atmos_0) v.goP_calendar = v.sb_atmos_0; /* Dec 23: every logged-in member has a live calendar now */
     /* Dec 16 (Memberstack switchover): logged-in members see their REAL My Wallet. The wallet pages and the
        My Wallet & Points overview load the current dashboard's working wallet (same login), the same way the
        Lounge Map loads. The sample pages (Kainoa's cards) stay for the Design preview only. */
@@ -1907,7 +1913,7 @@ class Component extends DCLogic {
     v.msBuyCal6 = addOn(MS.cal6Price, 'go=atmos:0', 'Atmos Points Calendar, 6 months', true);
     v.msBuyCal12 = addOn(MS.cal12Price, 'go=atmos:0', 'Atmos Points Calendar, 12 months', true);
     const toCost = (page, id) => (e) => { stop(e); if (v[page]) v[page](); let t = 0; const go = () => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else if (t++ < 30) setTimeout(go, 100); }; setTimeout(go, 80); };
-    v.goCalCost = toCost('goP_calendar', 'calCost'); v.goWfCost = toCost('goP_wayfinder', 'wfCost');
+    v.goCalCost = toCost('goP_calSale', 'calCost'); v.goWfCost = toCost('goP_wayfinder', 'wfCost');
     v.msBuyWf1 = addOn(MS.wfPrice, 'page=wayfinder', 'Wayfinder, monthly', true);
     v.msBuyWf6 = addOn(MS.wf6Price, 'page=wayfinder', 'Wayfinder, 6 months', true);
     v.msBuyWf12 = addOn(MS.wf12Price, 'page=wayfinder', 'Wayfinder, 12 months', true);
