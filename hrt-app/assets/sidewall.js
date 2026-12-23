@@ -209,6 +209,8 @@
     ".sw-chat{display:flex;flex-direction:column;gap:7px}.sw-me{display:block;background:#fff;color:#1b2430;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:14px;line-height:1.4;min-height:78px}.sw-caret{display:inline-block;width:2px;height:15px;background:#d97040;vertical-align:-2px;margin-left:1px;animation:swBl 1s steps(2) infinite}" +
     "@keyframes swBl{50%{opacity:0}}.sw-ans{align-self:flex-start;display:flex;gap:4px;background:rgba(255,255,255,.2);border-radius:12px 12px 12px 4px;padding:8px 10px;opacity:0;transition:opacity .3s}.sw-ans.on{opacity:1}.sw-ans i{width:6px;height:6px;border-radius:50%;background:#fff;animation:asxDot 1.2s infinite}.sw-ans i:nth-child(2){animation-delay:.15s}.sw-ans i:nth-child(3){animation-delay:.3s}" +
     ".sw-tall .sw-me{min-height:118px}" +
+    /* Dec 23: on computers the wall fills the sidebar down to the bottom of the page (never shorter than 4 tiles). */
+    "@media (min-width:861px){#sideWall{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}.sw{flex:1 1 auto}.sw-win{flex:1 1 auto;height:auto}}" +
     "@media (max-width:860px){.sw-win{height:560px}}" +
     "@media (prefers-reduced-motion:reduce){.sw-calg>span,.sw-caret,.sw-ans i{animation:none}}";
 
@@ -281,10 +283,10 @@
       H = track.firstChild ? track.firstChild.offsetHeight : 0;
       /* Always room for 4 whole tiles: the tallest run of 4 in the loop, plus the soft edges. Phones keep a shorter wall. */
       if (!H) return;
-      if (window.innerWidth <= 860) { win.style.height = ""; return; }
+      if (window.innerWidth <= 860) { win.style.height = ""; win.style.minHeight = ""; win.style.maxHeight = ""; return; }
       var c = track.firstChild.children, n = c.length, best = 0;
       for (var i = 0; i < n; i++) { var j = i + 3, end = c[j % n].offsetTop + c[j % n].offsetHeight + (j >= n ? H : 0); best = Math.max(best, end - c[i].offsetTop); }
-      win.style.height = best + 40 + "px";
+      win.style.height = ""; win.style.minHeight = best + 40 + "px"; win.style.maxHeight = H + "px"; /* fills the sidebar; at most one full loop so it never shows a gap */
     }
     function place() { if (H > 0) { y = ((y % H) + H) % H; track.style.transform = "translate3d(0," + (-y).toFixed(2) + "px,0)"; } }
     function step(dir) { /* line the wall up on the next tile, up or down */
