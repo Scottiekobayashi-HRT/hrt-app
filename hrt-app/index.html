@@ -1045,7 +1045,10 @@ class Component extends DCLogic {
     /* Dec 16 (Memberstack switchover): on the live site the view comes only from the member's real plans.
        The Design preview box and &as= links work only on test addresses, or with &preview=1. */
     const PREVIEW = typeof location === 'undefined' || !/hawaiirewardtravel\.com$/.test(location.hostname) || /(?:^|[#&])preview=1/.test(location.hash);
-    this._preview = PREVIEW;
+    /* Dec 23 (Scottie: logged out on the test copy showed the Kainoa sample, not the landing page): logged-out
+       visitors get the real landing page everywhere. The sample member only appears when the address asks for it
+       (#preview=1, or #as=free / pro / procal / proplus). */
+    this._preview = typeof location === 'undefined' || (PREVIEW && /(?:^|[#&])(?:preview=1|as=)/.test(location.hash));
     v.showPreview = PREVIEW;
     { const hbo = this.state.hbOpen || {};
       const anyOpen = !!(hbo.cards || hbo.build || hbo.redeem || hbo.deals);
