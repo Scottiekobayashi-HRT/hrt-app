@@ -331,6 +331,8 @@ html.hrt-guest .hl{display:flex} html.hrt-guest #app{display:none}
 html.hrt-guest,html.hrt-guest body{background:#0a121c}
 .hl{min-height:100vh;box-sizing:border-box}
 html.hrt-wait #app{visibility:hidden}
+/* Dec 23: the layout always fills the window, so both sidebars reach the bottom on short pages. --uiz = the 7%-smaller zoom. */
+#app>div{min-height:calc(100vh / var(--uiz, 1))}
 .hl .gpro .btns{margin:4px 0 6px}
 .hl .gpro-addl em{line-height:1.5;text-align:right}
 
@@ -1840,7 +1842,7 @@ class Component extends DCLogic {
     if (!this._zoomInit && typeof window !== 'undefined' && (/^\/(v2\/(index\.html)?|index\.html)?$/.test(location.pathname))) {
       this._zoomInit = true;
       const UI_SCALE = 0.93;
-      const setZoom = () => { try { document.documentElement.style.zoom = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool) ? '' : String(UI_SCALE); } catch (e) {} };
+      const setZoom = () => { try { const z = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool) ? '' : String(UI_SCALE); document.documentElement.style.zoom = z; document.documentElement.style.setProperty('--uiz', z || '1'); } catch (e) {} };
       this._setZoom = setZoom;
       setZoom(); window.addEventListener('hashchange', setZoom);
     }
