@@ -359,6 +359,22 @@ html.hrt-guest,html.hrt-guest body{background:#f6f4f1}
 .lp-table td{color:#1b2430}
 .lp-table td:not(:first-child){font-weight:600;color:#2f8f55}
 .lp-table tr:last-child td{border-bottom:0}
+/* Dec 23 (Scottie): hero banner for the first title, one clear "Create a free account" to start. */
+.lp-banner{position:relative;color:#fff;text-align:center;background:linear-gradient(180deg,rgba(13,27,46,.55) 0%,rgba(13,27,46,.78) 60%,rgba(13,27,46,.92) 100%),url('https://images.squarespace-cdn.com/content/v1/67cfe44f78d8ac79bcf6ec19/1796297090624-2ZRCDYV8SJNT870AYWXP/kauai-na-pali-coast.jpg?format=1500w') center 40%/cover no-repeat,#13202f}
+.lp-banner-in{max-width:760px;margin:0 auto;padding:clamp(56px,9vw,112px) 22px clamp(52px,8vw,96px)}
+.lp-start{display:inline-block;margin:0 0 18px;padding:7px 16px;border-radius:99px;background:rgba(245,199,90,.16);border:1px solid rgba(245,199,90,.55);color:#f5c75a;font-weight:800;font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+.lp-banner h1{margin:0 0 16px;font-family:Montserrat,sans-serif;font-weight:800;font-size:clamp(34px,5.6vw,62px);line-height:1.06;letter-spacing:-.01em;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.lp-banner h1 span{color:#f5b05a;display:block}
+.lp-banner-lead{margin:0 auto 30px;max-width:560px;font-size:clamp(17px,2vw,20px);line-height:1.5;color:#e9edf2}
+.lp-banner-btn{font:inherit;cursor:pointer;border:0;border-radius:99px;padding:20px 44px;font-size:clamp(19px,2.2vw,22px);font-weight:800;color:#1b2430;background:linear-gradient(135deg,#f7cf63,#e8864f);box-shadow:0 12px 32px rgba(217,112,64,.45),0 0 0 6px rgba(245,199,90,.18);transition:transform .15s ease,box-shadow .15s ease}
+.lp-banner-btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(217,112,64,.55),0 0 0 8px rgba(245,199,90,.22)}
+.lp-banner-btn span{display:inline-block;margin-left:6px;transition:transform .15s ease}
+.lp-banner-btn:hover span{transform:translateX(4px)}
+.lp-banner-note{margin:16px 0 0;font-size:15px;color:#cfd6de}
+.lp-banner-alt{margin:22px 0 0;font-size:15px;color:#cfd6de}
+.lp-banner-alt button{font:inherit;font-weight:700;color:#fff;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.lp-banner-btn{width:100%;padding:19px 20px}.lp-banner-in{padding-left:18px;padding-right:18px}}
+
 /* Dec 23 (Scottie: how does it look on a phone?): on phones the table stacks. Each feature is a card with a 2 x 2 grid of the four levels. */
 @media (max-width:640px){
 .lp-tablewrap{overflow:visible;border:0;border-radius:0}
@@ -901,20 +917,18 @@ html.hrt-wait #app{visibility:hidden}
   <img src="/assets/hrt-logo.png?v=c3" alt="Scottie's Hawaii Reward Travel" class="lp-logo">
   <button type="button" class="lp-login" onclick="window.HRT_ACT&&HRT_ACT.login(event)">Log in</button>
  </div></header>
+<section class="lp-banner" aria-labelledby="lpTitle">
+ <div class="lp-banner-in">
+  <p class="lp-start">Start here</p>
+  <h1 id="lpTitle">Fly more on points, <span>without the guesswork</span></h1>
+  <p class="lp-banner-lead">Tools, deals from Honolulu, and a coach who knows your cards. Built for Hawaii travelers.</p>
+  <button type="button" class="lp-banner-btn" onclick="window.HRT_ACT&amp;&amp;HRT_ACT.join(event)">Create a free account <span aria-hidden="true">&rarr;</span></button>
+  <p class="lp-banner-note">Free forever. No credit card. Takes a minute.</p>
+  <p class="lp-banner-alt">Already a member? <button type="button" onclick="window.HRT_ACT&amp;&amp;HRT_ACT.login(event)">Log in</button></p>
+ </div>
+</section>
 <div class="lp">
 
- <section class="lp-hero">
-  <div class="lp-hero-in">
-   <p class="lp-kick">For Hawaii travelers</p>
-   <h1>Fly more on points, <span>without the guesswork</span></h1>
-   <p class="lp-lead">Points and miles are confusing, and most people leave free flights on the table. Hawaii Reward Travel gives you the tools, the deals from Honolulu, and a coach who knows your cards.</p>
-   <div class="lp-cta">
-    <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Create a free account</button>
-    <button type="button" class="lp-btn lp-btn-ghost" onclick="window.HRT_ACT&&HRT_ACT.login(event)">I already have one</button>
-   </div>
-   <p class="lp-small">No credit card. Nothing to pay.</p>
-  </div>
- </section>
 
  <section class="lp-sec">
   <h2 class="lp-h2">Two levels. Start with Free.</h2>
