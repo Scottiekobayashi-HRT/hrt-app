@@ -37,8 +37,8 @@ const PRO_PLANS = [
   "pln_pro-1300olb",                     // Pro, $15 a month
   "pln_atmos-calendar-irdd08f8",         // founding members, $9.99 (Pro + calendar)
   "pln_all-access-xsc20cqf",             // hidden
-  "pln_atmos-points-calendar-na00yjo",   // add-on: Atmos Points Calendar
-  "pln_find-your-exact-flights-8t10or0"  // add-on: Find Your Exact Flights (includes the calendar)
+  /* Launch (Dec 23): the calendar is sold to anyone, so it does NOT make someone Pro. */
+  "pln_find-your-exact-flights-8t10or0"  // Scottie's Wayfinder (includes Pro and the calendar)
 ];
 /* Plans that include Scottie's full Atmos Points Calendar. */
 const CALENDAR_PLANS = [
@@ -122,7 +122,7 @@ async function loadMember(env, token) {
   const md = member.metaData || {};
   const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
   const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp;
-  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || calendar;
+  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || !!md.wfComp;
   const cf = member.customFields || {};
   return {
     member,
