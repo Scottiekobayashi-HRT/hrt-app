@@ -103,6 +103,9 @@ function activePlans(member) {
     .map((p) => p.planId);
 }
 
+/* Pro free months with no card (functions/api/start-pro.js): Pro through metaData.proTrialEnd, Hawaii time. */
+const trialOn = (md) => /^\d{4}-\d{2}-\d{2}$/.test(String(md.proTrialEnd || "")) && new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" }) <= md.proTrialEnd;
+
 /* Verify the member's Memberstack token, then load the member. */
 async function loadMember(env, token) {
   if (!token) return { error: "signed_out" };
@@ -119,7 +122,7 @@ async function loadMember(env, token) {
   const md = member.metaData || {};
   const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
   const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp;
-  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || calendar;
+  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || calendar;
   const cf = member.customFields || {};
   return {
     member,

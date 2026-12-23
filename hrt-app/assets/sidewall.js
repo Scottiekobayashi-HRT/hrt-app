@@ -226,7 +226,7 @@
     var own = (f.go === "wayfinder" && v.wfHas) ? "Start a search" : (f.go === "calendar" && v.calHas) ? "Open my calendar" : "";
     var lab = own || { wayfinder: "See how Wayfinder works", calendar: "See the calendar", coach: isPro ? "Go to Coaching" : "See how coaching works", bonuses: "See today's bonuses" }[f.go];
     var more = f.go !== "coach" ? "" : "<p><b>" + (isPro ? "Your coaching covers:" : "Coaching covers:") + "</b></p><ul>" + COACHING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-      (isPro ? "" : '<p class="swt-c">First ' + esc(v.trialMonths || 6) + ' months free, no obligation.</p><p>Then ' + esc(v.priceMonthly || "$15 per month") + ". Cancel before then, and you pay nothing.</p>");
+      (isPro ? "" : '<p class="swt-c">First ' + esc(v.trialMonths || 6) + ' months free, no obligation.</p><p>No credit card needed to start. Then ' + esc(v.priceMonthly || "$15 per month") + " if you stay.</p>");
     var d = document.createElement("dialog"); d.id = "swTip"; d.className = "swt " + cls; d.setAttribute("aria-labelledby", "swTipH");
     d.innerHTML = '<div class="swt-t"><span>' + esc(label) + '</span><h2 id="swTipH">' + esc(f.t) + '</h2><button type="button" class="swt-x" aria-label="Close">&times;</button></div><div class="swt-b"><p>' + esc(f.a) + '</p><div class="swt-p"><b>' + esc(f.h) + "</b><p>" + esc(f.p) + "</p>" + more + '<button type="button">' + lab + "</button></div></div>";
     document.body.appendChild(d);
