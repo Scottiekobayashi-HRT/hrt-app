@@ -1126,7 +1126,7 @@
       calSample(t) +
       '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green is a great price, yellow is decent, red is high, and gray is a bad deal.</li><li>Click a date. It takes you to the Alaska website, where you book with your Atmos points.</li></ol></div>' +
       '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "With the calendar you see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. With the calendar you see every route, updated daily.") + "</span>" +
-      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$10 per month.</b> Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$99 for 12 months, $60 for 6 months, or $15 month to month.</b> Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
       (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
         '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
     return h + "</section>";
@@ -1142,10 +1142,10 @@
       "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
-      '<span><b style="color: #1b2430">One trip: $100.</b> Scottie&#39;s Wayfinder tool finds the flights for one trip: one departure city and one arrival city, round trip, one cabin, your travel dates plus 2 days earlier and 2 days later in each direction. If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
-      '<span><b style="color: #1b2430">Plans, up to 4 trips per month:</b> 1 month $250, 6 months $600, 12 months $1,000. Pro and the Atmos Points Calendar are included.</span>' +
-      "<span>Upgrade anytime and only pay the difference: 1 month to 6 months, $350. 1 month to 12 months, $750. 6 months to 12 months, $400.</span>" +
-      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip. If nothing is open on your dates, you get a trip credit to use within 12 months.</span></div>' +
+      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 flight searches, enough to get there and home. One flight search is one way, one city to another, one cabin, on up to 5 dates (your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. Pro and the Atmos Points Calendar are included.</span>' +
+      "<span>Want a longer plan? It starts when your current one ends.</span>" +
+      '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
       '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";
     return h + "</section>";
   }
@@ -1276,16 +1276,16 @@
     var q = S.wfq || {};
     var inp = "flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #cfd6df; border-radius: 10px; background: #ffffff; color: #1b2430";
     var lab = function (t) { return '<span style="font-size: 12.5px; font-weight: 700; color: #4a5563; margin-top: 4px">' + t + "</span>"; };
-    var cab = q.cabin || "economy", chip = function (v, t) { var on = cab === v; return '<button type="button" data-act="wfCab" data-v="' + v + '" aria-pressed="' + on + '" style="font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 99px; padding: 6px 14px; ' + (on ? "background: #1b2430; color: #ffffff; border: 1px solid #1b2430" : "background: #ffffff; color: #1b2430; border: 1px solid #cfd6df") + '">' + t + "</button>"; };
+    var cab = q.cabin || "economy", chip = function (v, t) { var on = cab === v; return '<button type="button" data-act="wfCab" data-v="' + v + '" aria-pressed="' + on + '" style="font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 99px; padding: 6px 14px; ' + (on ? "background: #fdeadd; color: #a8440f; border: 1px solid #d97040" : "background: #ffffff; color: #1b2430; border: 1px solid #cfd6df") + '">' + t + "</button>"; };
     return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 16px; overflow: hidden">' +
       '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'./img/sunset.jpg\') center / cover no-repeat, #1b2430">' +
       '<span aria-hidden="true" style="position: absolute; right: 18px; top: 4px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 86px; line-height: 1; color: rgba(245,199,90,0.85); text-shadow: 0 4px 18px rgba(0,0,0,0.35)">?</span>' +
       '<span style="position: relative; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">Your trip</span><b style="position: relative; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">Got a trip in mind?</b></div>' +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452">' +
-      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" list="hrt-airports" autocomplete="off" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
-      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" list="hrt-airports" autocomplete="off" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
+      lab("Departure city") + '<span style="display: flex; gap: 6px"><input data-wfq="from" data-city autocomplete="off" value="' + esc(q.from || "Honolulu (HNL)") + '" placeholder="Departure city or airport" aria-label="Departure city" style="' + inp + '">' + "</span>" +
+      lab("Destination city") + '<span style="display: flex; gap: 6px"><input data-wfq="to" data-city autocomplete="off" value="' + esc(q.to || "") + '" placeholder="Destination city, like Tokyo or Paris" aria-label="Destination city" style="' + inp + '">' + "</span>" +
       lab("Date") + '<input type="date" data-wfq="date" value="' + esc(q.date || "") + '" aria-label="Travel date" style="' + inp + '">' +
-      lab("Class of service") + '<span style="display: flex; gap: 6px; flex-wrap: wrap">' + chip("economy", "Economy") + chip("business", "Business/First") + "</span>" +
+      lab("Class of service") + '<span style="display: flex; gap: 6px; flex-wrap: wrap">' + chip("economy", "Economy") + chip("business", "Business or First") + "</span>" +
       '<button type="button" data-act="wfGo" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #c2410c; background: transparent; border: 0; padding: 8px 0 0; cursor: pointer">Find my flights &rsaquo;</button>' +
       "</div></div>";
   }

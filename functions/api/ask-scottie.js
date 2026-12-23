@@ -37,8 +37,8 @@ const PRO_PLANS = [
   "pln_pro-1300olb",                     // Pro, $15 a month
   "pln_atmos-calendar-irdd08f8",         // founding members, $9.99 (Pro + calendar)
   "pln_all-access-xsc20cqf",             // hidden
-  "pln_atmos-points-calendar-na00yjo",   // add-on: Atmos Points Calendar
-  "pln_find-your-exact-flights-8t10or0"  // add-on: Find Your Exact Flights (includes the calendar)
+  /* Launch (Dec 23): the calendar is sold to anyone, so it does NOT make someone Pro. */
+  "pln_find-your-exact-flights-8t10or0"  // Scottie's Wayfinder (includes Pro and the calendar)
 ];
 /* Plans that include Scottie's full Atmos Points Calendar. */
 const CALENDAR_PLANS = [
@@ -103,6 +103,9 @@ function activePlans(member) {
     .map((p) => p.planId);
 }
 
+/* Pro free months with no card (functions/api/start-pro.js): Pro through metaData.proTrialEnd, Hawaii time. */
+const trialOn = (md) => /^\d{4}-\d{2}-\d{2}$/.test(String(md.proTrialEnd || "")) && new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" }) <= md.proTrialEnd;
+
 /* Verify the member's Memberstack token, then load the member. */
 async function loadMember(env, token) {
   if (!token) return { error: "signed_out" };
@@ -119,7 +122,7 @@ async function loadMember(env, token) {
   const md = member.metaData || {};
   const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
   const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp;
-  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || calendar;
+  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || !!md.wfComp;
   const cf = member.customFields || {};
   return {
     member,
@@ -980,7 +983,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
     m.calendar
       ? "- This member has Scottie’s Atmos Points Calendar. For any Atmos redemption question, coach them, then point them to their Atmos Points Calendar on the dashboard: it checks Atmos award space every day on 15 major routes from Honolulu."
       : "- For any Atmos redemption question, coach them, then say: we don't do award seat availability yet, but if they want a daily check of Atmos data from Honolulu, my Atmos Points Calendar searches every day on 15 major routes from Honolulu. " +
-        (m.free ? "It's an add-on for Pro members." : "Pro members can add it for $10 a month.") +
+        "Any member can add it: $99 for 12 months, $60 for 6 months, or $15 month to month." +
         " Then add " + ATMOS_PITCH + " on its own line; the app shows a button. Once per chat at most.",
     "",
     m.free
@@ -1025,7 +1028,7 @@ function memberContext(m, walletText, opts, partnerText) {
       ? "- This member has HRT PRO, so searches include Atmos Rewards seats on Alaska and Hawaiian flights. For browsing Atmos dates, Scottie’s Atmos Points Calendar in the sidebar is the best tool."
       : "- This member does not have HRT PRO. Searches leave out Atmos Rewards award seats on Alaska and Hawaiian flights (Atmos partner awards like JAL still show). " +
         "If they ask about Atmos award seats, Alaska or Hawaiian award flights, or booking with Atmos points on Alaska or Hawaiian, do not search for them. " +
-        "Tell them warmly, in your own words, that this is exactly what Scottie’s Atmos Points Calendar is for: every Atmos saver date from Hawaii, updated every morning, part of HRT PRO for $9.99 a month. " +
+        "Tell them warmly, in your own words, that this is exactly what Scottie’s Atmos Points Calendar is for: every Atmos saver date from Hawaii, updated every morning, $99 for 12 months, $60 for 6 months, or $15 month to month. " +
         "Then add " + ATMOS_PITCH + " on its own line; the app shows an Unlock button. If a search result says atmosHidden, mention it the same way. Do not pitch it otherwise, and never more than once in a chat.",
     "",
     "TRAVEL PORTAL FIRST (Scottie's rule):",
