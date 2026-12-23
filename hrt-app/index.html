@@ -1702,7 +1702,7 @@ class Component extends DCLogic {
        Dec 16 cutover: Pro is on sale. Add-ons stay off until the calendar lock on the Mac (hrt-calendar-pro)
        accepts the calendar add-on and Wayfinder plans; until then add-on buttons open a text to Scottie. */
     const SALES_LIVE = true; /* Launch (Dec 23): Pro (6 months free, no card) is open on the live site. The original dashboard (classic.html) still sells nothing. */
-    const ADDONS_LIVE = false; /* Launch: turn on (true) once the calendar lock on the Mac accepts the calendar and Wayfinder plans (claude/HRT-Launch-Mac-Prompt-Dec23.md). Until then the buttons open a text to Scottie. */
+    const ADDONS_LIVE = true; /* Dec 23: on. The calendar lock on the Mac accepts the calendar and Wayfinder plans (deploy 61f155e2). */
     const V2_OPEN = true; /* Launch (Dec 23): this is the dashboard for every member at tools.hawaiirewardtravel.com. */
     const msd = () => (typeof window !== 'undefined' ? window.$memberstackDom : null);
     const isLiveHost = typeof location !== 'undefined' && /hawaiirewardtravel\.com$/.test(location.hostname);
