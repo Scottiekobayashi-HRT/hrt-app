@@ -6,8 +6,8 @@
    - The page still scrolls normally over the wall (it never traps the wheel or a finger).
    Deals come from the page (component value sw_deals), so they match the rest of the dashboard.
    Bonuses come from the live hrt-bonuses feed. Edit the words in TIPS, FAQS, and promos() below.
-   Dec 22: calmer tiles (no giant numbers). Teal = how to redeem, blue = transfer bonus, olive = earn, brown = coaching,
-   eggplant = tools, slate = FAQs. Five tips and four FAQs show each day, so members never see the whole list in one place (Scottie). */
+   Dec 22: calmer tiles (no giant numbers). Teal = how to redeem and transfer bonus, olive = earn, brown = tiles with
+   Scottie's photo only, dark red = other coaching tiles, eggplant = tools, slate = FAQs. FAQs open their own window too. Five tips and four FAQs show each day, so members never see the whole list in one place (Scottie). */
 (function () {
   "use strict";
   var PX = [22, 44, 66];                 /* pixels per second at 1x, 2x, 3x */
@@ -87,59 +87,81 @@
     ["Did you know you can book many Delta flights on the Virgin Atlantic website?", "", "Delta and Virgin Atlantic are partners, and both Chase and Amex points transfer to Virgin Atlantic. The price can be very different from Delta's own, so check both.", "Which one costs less for your trip?", "Scottie's Wayfinder compares them for you and shows you how to book.", "wayfinder"],
     ["Fewest points? Shortest trip? Fewest stops? No red-eyes?", "How to choose your award flight.", "Decide which one matters most before you compare. A flight that saves 2,000 points but takes 10 hours longer may not be worth it to you.", "Want to see your options side by side?", "Scottie's Wayfinder shows your best few flights with the points, total time, and stops for each.", "wayfinder"]
   ];
-  var FAQU = "https://www.hawaiirewardtravel.com/faq/";
-  /* The first 12 picks from the FAQ bank on /v2/tiles.html, until Scottie narrows it down */
+  /* FAQs (Dec 22, Scottie's picks). Each opens its own window: a short answer, then why coaching or a tool helps.
+     n = his number on the review list. from / to = only shown between these dates (Hawaii).
+     Based on the FAQ pages on hawaiirewardtravel.com. Those pages still say "free program", so the windows don't link to them yet. */
   var FAQS = [
-    ["Is cash back costing you a vacation?", "cash-back-vs-travel-rewards"],
-    ["Great credit, and they still said no?", "why-denied-good-credit"],
-    ["Breaking up with a credit card? There's a right way.", "canceling-and-downgrading"],
-    ["Flight delayed overnight? Your card might pay for the hotel.", "trip-insurance"],
-    ["Will a new card hurt your credit score?", "hard-inquiries-and-credit-score"],
-    ["What's yours is mine. Does that go for points?", "sharing-points-with-spouse"],
-    ["Sell on eBay? Drive for Uber? You might qualify for a business card.", "business-card-but-no-business"],
-    ["Some points are stuck with one airline. Are yours?", "branded-vs-transferable"],
-    ["Do you have to spend more to earn more?", "extra-spending-to-hit-bonus"],
-    ["Is your credit locked? It should be.", "credit-freezes"],
-    ["3x at restaurants, or one welcome bonus? Guess which wins.", "welcome-bonuses-vs-categories"],
-    ["Are your points sitting in the wrong account?", "combining-your-points"]
+    { n: 1, t: "Great credit, and they still said no?", a: "Your score is only part of it. Banks also look at how many cards you've opened lately, how much credit you already have, and patterns they never publish. The letter they send usually gives a short reason, not the whole story.", h: "Timing can make the difference.", p: "Scottie keeps track of each bank's rules and spaces out your applications to give you a better shot at a yes.", go: "coach" },
+    { n: 2, t: "Will a new card hurt your credit score?", a: "Usually a little, and not for long. From what I read, each application costs about 5 points, and most scores bounce back in about 3 months. Over time, paying on time and having more available credit can push your score up. Everyone's credit is different.", h: "Worried about getting it wrong?", p: "Scottie spaces out your applications and tells you when to wait, like before a mortgage or a car loan.", go: "coach" },
+    { n: 3, t: "Do you qualify for a business card?", s: "The answer might surprise you, and your upside is huge.", a: "You don't need an LLC, a business bank account, or a tax ID. Selling on eBay, driving for Uber, teaching ukulele, or renting out a room can all count. Chase's own website says you can apply for most business cards if you're trying to earn a profit.", h: "Here's the upside.", p: "Business cards often come with big welcome bonuses, and most don't count toward the 5/24 rule. Scottie tells you if a business card fits your plan, and when to apply.", go: "coach" },
+    { n: 4, t: "Can you have too much credit?", a: "Yes. Banks compare your total credit limits with your income. A comfortable range is usually 50% to 125% of the income on your application. Go much higher, and a bank may say no even if your score is great.", h: "Do you know your number?", p: "Scottie looks at your credit limits before your next application, and helps you with a plan if they're too high.", go: "coach" },
+    { n: 5, t: "5 cards in 24 months. Why does that number matter?", a: "It's called the 5/24 rule. Open 5 or more personal cards in 24 months, with any bank, and certain banks will almost always turn you down. Most business cards don't count toward the 5.", h: "What's your count today?", p: "Scottie keeps track of it for you and puts your cards in the right order, so you don't use up a spot on the wrong card.", go: "coach" },
+    { n: 7, t: "They turned you down. Is that the end of it?", a: "Usually not. The bank sends a letter with the reason, often within 7 to 10 days. Don't apply again right away. A second application puts another mark on your credit report, and the answer will probably be the same.", h: "What you do next matters.", p: "Scottie goes over the reason with you and plans the next step. That could mean waiting, fixing something first, or choosing a different card.", go: "coach" },
+    { n: 10, t: "Are cash back cards costing you a vacation?", a: "They could be. On the same spending, a welcome bonus usually earns far more than 2% cash back, and points are often worth more when you use them for flights. Cash back still makes sense if you rarely travel and like to keep things simple.", h: "What could your spending turn into?", p: "Scottie looks at what you already spend and shows you which card could turn it into your next trip.", go: "coach" },
+    { n: 11, t: "Do you have to spend more to earn more?", a: "No. The idea is to use the right card for what you already buy, like groceries, gas, insurance, and bills. If a bonus would push you to overspend, it's the wrong card or the wrong time.", h: "Which card fits what you spend?", p: "Scottie matches each card to your normal monthly spending, so you're not stretching to earn the bonus.", go: "coach" },
+    { n: 12, t: "Pay next month's bills today. Earn your bonus sooner.", a: "Cutting it close on your minimum spend? Pay early for things you were going to buy in the next month or two anyway. It's the same money, just sooner, on the right card. Don't buy things you don't need to get there.", h: "Not sure you'll make it in time?", p: "Scottie helps you plan your spending early, so the deadline doesn't sneak up on you.", go: "coach" },
+    { n: 13, t: "Will earning 3x at restaurants get me on an airplane quicker?", a: "Not as quickly as a welcome bonus. With 3x, you earn 3 points for every dollar. A welcome bonus often works out to 10x to 20x on the spending it takes to earn it.", h: "The trick is having a welcome bonus in progress.", p: "Scottie plans your next card before you finish this one, so there's little or no gap between bonuses.", go: "coach" },
+    { n: 15, t: "Buying points: smart or a waste of money?", a: "Usually a waste. Points often cost 1.5 to 3 cents each when you buy them. It can make sense when you're a few thousand short for a flight you're ready to book.", h: "There's a cheaper way to get points.", p: "Many welcome bonuses are worth more points than most people would ever buy. Scottie helps you choose the right card.", go: "coach" },
+    { n: 16, t: "Two people. Twice the points?", a: "Just about. You each have your own credit, so you can each earn your own welcome bonuses. Take turns, put the household's spending on one card at a time, and you can earn roughly twice the points without spending more.", h: "Two people take more planning.", p: "Scottie plans the timing for both of you, so you always know whose turn it is.", go: "coach" },
+    { n: 17, t: "Got points? Now what?", a: "You have three main choices. Book in your bank's travel portal, transfer to an airline or hotel, or use points to erase a travel charge. The same 75,000 points can be worth $750 one way and $1,500 or more another way.", h: "Don't feel like doing the homework?", p: "Scottie's Wayfinder finds the flights your points can book, compares them, and shows you how to book.", go: "wayfinder" },
+    { n: 18, t: "Which airlines can your points reach?", a: "More than your bank's list shows. Airlines have partners, so points you transfer to one airline can often book flights on another. That's how Chase points can book many flights on Alaska, Hawaiian, and ANA.", h: "Which way costs the fewest points?", p: "Scottie's Wayfinder compares them for you and shows you your best few flights.", go: "wayfinder" },
+    { n: 19, t: "Chase points vs. Atmos points. And the winner is...", a: "It depends on how you fly. Chase points win on flexibility, because they transfer to many airlines and hotels. Atmos points can win if you mostly fly Hawaiian and Alaska and want to stay in one program.", h: "What do Atmos flights cost right now?", p: "Scottie's Atmos Points Calendar shows the points price for each day, so you can compare.", go: "calendar" },
+    { n: 20, t: "Saving up Atmos points? Read this first.", a: "Atmos points work well for Hawaiian and Alaska flights. The catch is that they stay in one program, and points from Chase, Amex, and Capital One don't transfer in. Keeping some flexible points too gives you a backup.", h: "Ready to use some of those Atmos points?", p: "Scottie's Atmos Points Calendar shows you the days that cost the fewest points.", go: "calendar" },
+    { n: 21, t: "Branded vs. transferable airline and hotel points: what's the difference?", s: "Which is better for you?", a: "Branded points stay with one airline or hotel, like Atmos, Southwest, or Hilton. Transferable points, like Chase, Amex, and Capital One, can go to many airlines and hotels. Most travelers do better with transferable points, because they keep more choices open.", h: "Which points should you build?", p: "It depends on where you want to go. Scottie helps you choose the points, and the card that earns them.", go: "coach" },
+    { n: 22, t: "Are your points sitting in the wrong account?", a: "They might be. On some Chase cards, like the Freedom cards, points can't transfer to airlines. Combine them with the points on your Sapphire, and they can. It's free.", h: "Are your cards working together?", p: "Scottie looks at all your cards as one plan, so your points end up where they're worth the most.", go: "coach" },
+    { n: 23, t: "Can you share points with your spouse?", a: "It depends on the bank. Chase lets you share with someone in your household. Capital One lets you share with anyone who has a Capital One miles card. Amex doesn't let you combine points with your spouse.", h: "It helps to know this before you apply.", p: "Scottie plans cards for the two of you, so your points add up in the right place for the trip.", go: "coach" },
+    { n: 24, t: "Are you wasting your Capital One miles?", a: "You might be, if you turn them into cash. Miles are usually worth more when you use them for travel, and they can be worth even more when you transfer them to an airline.", h: "What could your miles book?", p: "Give Scottie's Wayfinder your trip and your balance, and it shows you your best options.", go: "wayfinder" },
+    { n: 25, t: "Breaking up with a credit card? There's a right way.", a: "Don't cancel just yet. Downgrading to a card with no annual fee usually protects your points and your credit history. It's also worth calling the bank first, because sometimes they'll offer you something to stay.", h: "Keep, downgrade, or cancel?", p: "The right answer depends on your points, your other cards, and what you want to apply for next. Scottie looks at all of it and tells you what he'd do before the fee is due.", go: "coach" },
+    { n: 26, t: "Why would anyone pay a big annual fee?", a: "Because the welcome bonus and the perks can be worth more than the fee. The trick is to count only what you'd really use. A credit for something you'd never buy isn't worth anything to you.", h: "Is your card worth its fee?", p: "Scottie looks at how you travel and spend, and tells you which fees are worth paying.", go: "coach" },
+    { n: 29, t: "Adding someone to your card? Know this first.", a: "It can help someone build credit. But a spouse you add to your card doesn't earn a welcome bonus of their own, and your card can count toward their 5/24.", h: "There may be a better way.", p: "When your spouse opens a card of their own, your household can earn a second welcome bonus. Scottie plans it for both of you.", go: "coach" },
+    { n: 30, t: "Flight delayed overnight? Your card might pay for the hotel.", a: "Many travel cards cover meals and a hotel when the delay is long enough, often 6 or 12 hours. You usually have to pay for the trip with that card. Save your receipts, and check your card's benefits guide for the limits.", h: "Do you have a card that does this?", p: "Scottie helps you choose a card that earns points and protects your trip.", go: "coach" },
+    { n: 31, from: "2027-01-01", to: "2027-12-31", t: "Southwest's Companion Pass has changed. Are you ready?", a: "Since January 1, 2027, welcome bonuses from Southwest cards no longer count toward the Companion Pass. The pass now comes with Southwest's top status, which is much harder to reach.", h: "So what should you do instead?", p: "There are other ways to fly two people on points. Scottie helps you choose which points to build now.", go: "coach" },
+    { n: 32, t: "Is your credit locked? It should be.", a: "A credit freeze is free, and it helps stop someone from opening an account in your name. You set it up with Experian, Equifax, and TransUnion. Remember to lift it before you apply for a card.", h: "Planning to apply soon?", p: "Scottie tells you when it's time for your next card, so you know when to lift the freeze.", go: "coach" }
   ];
+  /* Opens the same way, from the olive "which card should you use" tile */
+  var BOOKING = { t: "Which card should you use when booking a flight? A hotel? A car? And why?", a: "Use a card with strong travel protections, like a Sapphire. Depending on the card, that can cover a long delay, a lost bag, or damage to a rental car. Scottie would take that over a few extra points on a card that doesn't protect you.", h: "Is the right card in your wallet?", p: "Scottie looks at the cards you have and tells you which one to use for travel, and what's missing.", go: "coach" };
+  var COACHING = ["Which card to get next, and when to apply", "When to keep, downgrade, or cancel a card", "How to earn each welcome bonus on your normal spending", "Planning for two, so you both earn bonuses", "Which points to build for the trips you want"];
   function dayNo() { return Math.floor((Date.now() - 10 * 3600e3) / 864e5); } /* changes at midnight in Hawaii */
   function todays(list, k, out) { var n = list.length, st = (dayNo() * k) % n; for (var i = 0; i < k; i++) out.push((st + i) % n); return out; }
 
+  function faqToday() { var t = hiToday(); return FAQS.filter(function (f) { return (!f.from || t >= f.from) && (!f.to || t <= f.to); }); }
   function promos() {
     var v = vals(), hasCal = !!v.calHas, hasWf = !!v.wfHas, free = !!v.isFreeOnly;
     var face = '<img src="./img/scottie-cutout.png" alt="" draggable="false">';
-    var tips = todays(TIPS, 5, []).map(function (i) { return { cls: "sw-teal", go: "tip:" + i, k: "How to redeem, tip #" + (i + 1), t: TIPS[i][0], s: TIPS[i][1], c: "Read the tip" }; });
-    var faqs = todays(FAQS, 4, []).map(function (i) { return { cls: "sw-slate", go: "faq:" + FAQS[i][1], k: "Good question", t: FAQS[i][0], c: "Read the answer" }; });
+    var tips = todays(TIPS, 5, []).map(function (i) { return { cls: "sw-teal", go: "tip:" + i, k: "How to redeem, tip #" + (i + 1), t: TIPS[i][0], s: i === 1 ? bonusLine() || TIPS[1][1] : i === 13 ? "" : TIPS[i][1], c: i === 13 ? TIPS[13][1].replace(".", "") : "Read the tip" }; });
+    var live = faqToday(), faqs = todays(live, 4, []).map(function (i) { var f = live[i]; return { cls: "sw-slate", go: "faq:" + f.n, k: "FAQ", t: f.t, s: f.s, c: "Read the answer" }; });
     var earn = [
       { cls: "sw-olive", go: "strengths", k: "Earn points thru spending", art: bubble("hw"), t: "Which card for which purchase will earn the most points?", c: "Show me" },
-      { cls: "sw-olive", go: "faq:trip-insurance", k: "Earn points thru spending", t: "Booking a flight? Use a card that protects your trip.", s: "Some cards cover delays and lost bags. Some don't.", c: "Show me" },
-      { cls: "sw-olive", go: "strengths", k: "Earn points thru spending", t: "Going to Japan? Bring a card with no foreign transaction fee.", c: "Show me" }];
+      { cls: "sw-olive", go: "faq:booking", k: "Earn points thru spending", t: BOOKING.t, c: "Show me" },
+      { cls: "sw-olive", go: "strengths", k: "Earn points thru spending", t: "Heading overseas? Bring a credit card with no foreign transaction fee. Got one?", c: "Show me" }];
     var coach = [];
     if (free) coach.push({ cls: "sw-umber sw-face", go: "coach", k: "Coaching", art: face, t: "Is it time for your next card? Which one?", c: "Free coaching for 6 months" });
     /* sample reminders: Pro preview only, until real member dates are connected */
     if (v.sdSample) coach.push({ cls: "sw-umber sw-face", go: "nextcard", k: "Your next card", art: face, t: "Scottie's pick for you is ready.", c: "See my next card" });
-    coach.push({ cls: "sw-umber", go: "coach", k: "Good to know", t: "Applying at the wrong time can cost you a welcome bonus.", c: "See why" });
-    if (free) coach.push({ cls: "sw-umber sw-face", go: "pro", k: "Hawaii Reward Travel Pro", art: face, t: "Let Scottie be your coach.", s: "The first 6 months are free.", c: "Is it right for you?" });
-    if (v.sdSample) coach.push({ cls: "sw-umber", go: "fee", k: "Your renewal fee, due Feb 10", t: "Keep, downgrade, or cancel?", s: "See what your card is still worth to you.", c: "Help me decide" });
-    coach.push({ cls: "sw-umber", go: "coach", k: "Good to know", t: "Is your card still worth its annual fee?", s: "You can keep it, downgrade it, or cancel it.", c: "Help me decide" });
+    coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Applying at the wrong time can cost you a welcome bonus.", c: "See why" });
+    if (free) coach.push({ cls: "sw-umber sw-face", go: "pro", k: "Free coaching", art: face, t: "Let Scottie be your coach.", s: "The first 6 months are free.", c: "Is it right for you?" });
+    if (v.sdSample) coach.push({ cls: "sw-wine", go: "fee", k: "Your renewal fee, due Feb 10", t: "Keep, downgrade, or cancel?", s: "See what your card is still worth to you.", c: "Help me decide" });
+    coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Is your card still worth its annual fee?", s: "You can keep it, downgrade it, or cancel it.", c: "Help me decide" });
     var tools = [
       { cls: "sw-plum", go: "calendar", k: "Scottie's Atmos Points Calendar", art: calArt(), t: "See which days cost the fewest points.", s: "Open Atmos seats from Honolulu, updated every morning.", c: hasCal ? "Open my calendar" : "Open the calendar" },
       { cls: "sw-plum", go: "wayfinder", k: "Scottie's Wayfinder", art: bubble("wf"), t: hasWf ? "Where to next?" : "As a Pro member with Wayfinder, Scottie will find your flights and show you how to book them.", c: hasWf ? "Start a search" : "See how it works" },
       { cls: "sw-plum", go: "lounges", k: "Honolulu airport", t: "Got time before your flight? See which lounges you can use.", c: "Open the lounge map" },
-      { cls: "sw-plum", go: "stay", k: "Staycation deals", t: "Staying home this time? See the latest kamaʻaina hotel rates.", c: "See the rates" }];
+      { cls: "sw-plum", go: "stay", k: "Staycation deals", t: "Staying home this time? See the latest kamaʻaina staycay promo rates.", c: "See the rates" }];
     var bon = [];
     if (bonus) {
       var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(bonus.expiresDate || ""), bank = bonus.bank === "amex" ? "Amex" : bonus.bank === "chase" ? "Chase" : "Capital One", to = String(bonus.partner).replace(/\s+(Flying Club|Red)$/i, "");
-      var out = bonusOut(bonus), base = Math.round(1e6 / Math.max(10000, +out.replace(/,/g, ""))), one = to.split(" ")[0];
-      bon.push({ cls: "sw-blue", go: "bonuses", k: "Transfer bonus",
-        art: '<span class="sw-bars" aria-hidden="true"><span>10,000 ' + esc(bank) + '</span><i style="width:' + base + '%"></i><span>' + out + " " + esc(one) + '</span><i class="b"></i></span>',
+      bon.push({ cls: "sw-teal", go: "bonuses", k: "Transfer bonus",
         t: "Get a " + bonus.bonusPct + "% bump when you transfer your " + bank + (bank === "Capital One" ? " miles to " : " points to ") + to + (d ? " until " + MON[+d[2] - 1] + "\u00a0" + +d[3] : "") + ".", c: "See how it works" });
     }
     /* deal the groups out like cards, so the same color doesn't show up twice in a row */
-    var G = [bon.concat(tools), tips, coach, earn, faqs], P = [], more = true;
+    var G = [tools, tips, coach, bon.concat(earn), faqs], P = [], more = true;
     for (var r = 0; more; r++) { more = false; G.forEach(function (g) { if (g[r]) { P.push(g[r]); more = true; } }); }
     return P;
+  }
+  function bonusLine() { /* tip 2 uses the bonus that is running now */
+    if (!bonus) return "";
+    var to = String(bonus.partner).replace(/\s+(Flying Club|Red)$/i, ""), c1 = bonus.bank === "capital-one";
+    return "Right now, 10,000 " + (c1 ? "Capital One miles" : (bonus.bank === "amex" ? "Amex" : "Chase") + " points") + " get you " + bonusOut(bonus) + " " + to + " points.";
   }
   function bonusOut(b) {
     var m = /^([\d.]+):([\d.]+)$/.exec(b.transferRatio || "1:1"), r = m ? m[2] / m[1] : 1;
@@ -172,13 +194,13 @@
     ".sw-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:13px;color:#e3eaf1}.sw-f>span:first-child{min-width:0}.sw-c{font-weight:700;color:#f5c75a;white-space:nowrap;margin-left:auto}" +
     ".sw-p{border:1px solid rgba(255,255,255,.16);border-radius:16px;gap:7px;padding:15px 16px 14px}.sw-p:hover{border-color:rgba(255,255,255,.5)}.sw-p .sw-k{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#d9c9a8}.sw-p .sw-h{font-weight:700;font-size:17px;line-height:1.32}" +
     ".sw-s{font-size:14px;line-height:1.42;color:#dbe3ea}.sw-l{align-self:flex-start;margin-top:3px;font-size:14px;font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:4px}" +
-    ".sw-teal{background:linear-gradient(150deg,#0f414e,#1b5b6b)}.sw-blue{background:linear-gradient(150deg,#22324a,#2f435f)}.sw-olive{background:linear-gradient(150deg,#293f30,#38543f)}.sw-umber{background:linear-gradient(150deg,#453b3a,#584b48)}.sw-plum{background:linear-gradient(150deg,#3a2740,#513757)}.sw-slate{background:linear-gradient(150deg,#36424f,#475564)}" +
-    ".sw-art{display:block;margin:0}.sw-bars{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;font-size:13px;color:#dbe3ea}.sw-bars i{display:block;height:9px;border-radius:9px;background:rgba(255,255,255,.4)}.sw-bars i.b{width:100%;background:#d9c9a8}" +
+    ".sw-teal{background:linear-gradient(150deg,#0f414e,#1b5b6b)}.sw-wine{background:linear-gradient(150deg,#431c24,#5e2a33)}.sw-olive{background:linear-gradient(150deg,#293f30,#38543f)}.sw-umber{background:linear-gradient(150deg,#453b3a,#584b48)}.sw-plum{background:linear-gradient(150deg,#3a2740,#513757)}.sw-slate{background:linear-gradient(150deg,#36424f,#475564)}" +
+    ".sw-art{display:block;margin:0}" +
     ".sw-face{min-height:158px;justify-content:flex-end;padding-right:112px}.sw-face .sw-art{position:absolute;right:-8px;bottom:0}.sw-face .sw-art img{display:block;height:104px;width:auto;pointer-events:none}" +
     ".swt{border:0;padding:0;border-radius:20px;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 40px);color:#1b2430;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.45);font-family:Inter,system-ui,sans-serif}.swt::backdrop{background:rgba(10,18,30,.6)}" +
     ".swt-t{background:linear-gradient(150deg,#0f414e,#1b5b6b);color:#fff;padding:20px 60px 20px 24px;position:relative}.swt-t span{font-size:14px;font-weight:600;color:#e6d8ba}.swt-t h2{margin:5px 0 0;font:800 22px/1.28 Montserrat,sans-serif;color:#fff}" +
     ".swt-x{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer}.swt-b{padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px}.swt-b p{margin:0;font-size:17px;line-height:1.55}" +
-    ".swt-p{background:#f6f4f1;border:1.5px solid #e8915a;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.swt-p b{font:800 18px/1.3 Montserrat,sans-serif}.swt-p p{font-size:16px}.swt-p button{margin-top:8px;font:800 16px Inter,sans-serif;padding:11px 20px;min-height:44px;border:1px solid #f3c6a5;border-radius:99px;background:#fdeadd;color:#a8440f;cursor:pointer}.swt-p button:hover{border-color:#d97040}" +
+    ".swt-p{background:#f6f4f1;border:1.5px solid #e8915a;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.swt-p b{font:800 18px/1.3 Montserrat,sans-serif}.swt-p p{font-size:16px}.swt-p ul{margin:4px 0 2px;padding-left:20px;font-size:15.5px;line-height:1.5}.swt-p .swt-c{font-size:15px;font-weight:700}.swt.faq .swt-t{background:linear-gradient(150deg,#36424f,#475564)}.swt.olive .swt-t{background:linear-gradient(150deg,#293f30,#38543f)}.swt-p button{margin-top:8px;font:800 16px Inter,sans-serif;padding:11px 20px;min-height:44px;border:1px solid #f3c6a5;border-radius:99px;background:#fdeadd;color:#a8440f;cursor:pointer}.swt-p button:hover{border-color:#d97040}" +
     "html[data-theme=dark] .swt{background:#16202d;color:#e8edf3}html[data-theme=dark] .swt-p{background:#101a27;border-color:#8a5530}html[data-theme=dark] .swt-p button{background:#3a2417;border-color:#6b3f22;color:#ffb98a}" +
     ".sw-cal{display:block;background:#fff;border-radius:12px;padding:8px}.sw-calh{display:flex;justify-content:space-between;align-items:center;color:#1b2430;font-size:12.5px;padding:0 2px 6px}.sw-calh i{font-style:normal;font-size:11px;color:#5d6874}" +
     ".sw-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sw-calg>span{display:flex;flex-direction:column;align-items:center;border-radius:6px;padding:3px 0;font-size:9.5px;font-weight:700;line-height:1.2;animation:swPop 9s ease-out infinite both}.sw-calg b{font-size:11px;color:#1b2430}" +
@@ -192,25 +214,36 @@
 
   /* One tip in its own window: no list, no next button (Scottie: never show all the tips in one place) */
   function openTip(i) {
-    var t = TIPS[i], v = vals(), old = document.getElementById("swTip"); if (!t) return; if (old) old.remove();
-    var own = (t[5] === "wayfinder" && v.wfHas) ? "Start a search" : (t[5] === "calendar" && v.calHas) ? "Open my calendar" : "";
-    var lab = own || { wayfinder: "See how Wayfinder works", calendar: "See the calendar", coach: "See how coaching works", bonuses: "See today's bonuses" }[t[5]];
-    var d = document.createElement("dialog"); d.id = "swTip"; d.className = "swt"; d.setAttribute("aria-labelledby", "swTipH");
-    d.innerHTML = '<div class="swt-t"><span>How to redeem, tip #' + (i + 1) + '</span><h2 id="swTipH">' + esc(t[0]) + '</h2><button type="button" class="swt-x" aria-label="Close">&times;</button></div><div class="swt-b"><p>' + esc(t[2]) + '</p><div class="swt-p"><b>' + esc(t[3]) + "</b><p>" + esc(t[4]) + '</p><button type="button">' + lab + "</button></div></div>";
+    var t = TIPS[i]; if (!t) return;
+    openWin("How to redeem, tip #" + (i + 1), { t: t[0], a: i === 1 && bonusLine() ? bonusLine() + " Bonuses come and go, and each one has an end date. Find your seat before you transfer." : t[2], h: t[3], p: t[4], go: t[5] }, "");
+  }
+  function openFaq(id) {
+    if (id === "booking") return openWin("Earn points thru spending", BOOKING, "olive");
+    var f = FAQS.filter(function (x) { return String(x.n) === String(id); })[0]; if (f) openWin("FAQ", f, "faq");
+  }
+  function openWin(label, f, cls) {
+    var v = vals(), old = document.getElementById("swTip"), isPro = !v.isFreeOnly && !v.isGuest; if (old) old.remove();
+    var own = (f.go === "wayfinder" && v.wfHas) ? "Start a search" : (f.go === "calendar" && v.calHas) ? "Open my calendar" : "";
+    var lab = own || { wayfinder: "See how Wayfinder works", calendar: "See the calendar", coach: isPro ? "Go to Coaching" : "See how coaching works", bonuses: "See today's bonuses" }[f.go];
+    var more = f.go !== "coach" ? "" : "<p><b>" + (isPro ? "Your coaching covers:" : "Coaching covers:") + "</b></p><ul>" + COACHING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+      (isPro ? "" : '<p class="swt-c">The first ' + esc(v.trialMonths || 6) + " months are free. Then " + esc(v.priceMonthly || "$15 per month") + ".</p>");
+    var d = document.createElement("dialog"); d.id = "swTip"; d.className = "swt " + cls; d.setAttribute("aria-labelledby", "swTipH");
+    d.innerHTML = '<div class="swt-t"><span>' + esc(label) + '</span><h2 id="swTipH">' + esc(f.t) + '</h2><button type="button" class="swt-x" aria-label="Close">&times;</button></div><div class="swt-b"><p>' + esc(f.a) + '</p><div class="swt-p"><b>' + esc(f.h) + "</b><p>" + esc(f.p) + "</p>" + more + '<button type="button">' + lab + "</button></div></div>";
     document.body.appendChild(d);
     d.addEventListener("click", function (e) {
       if (e.target === d || e.target.closest(".swt-x")) d.close();
-      else if (e.target.closest(".swt-p button")) { d.close(); GO[t[5]](); }
+      else if (e.target.closest(".swt-p button")) { d.close(); GO[f.go](); }
     });
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   }
   function open(go) {
     if (go.indexOf("tip:") === 0) openTip(+go.slice(4));
-    else if (go.indexOf("faq:") === 0) window.open(FAQU + go.slice(4), "_blank", "noopener");
+    else if (go.indexOf("faq:") === 0) openFaq(go.slice(4));
     else GO[go]();
   }
 
+  window.__sidewallText = { faqs: FAQS, booking: BOOKING, coaching: COACHING }; /* for the review page */
   function boot() {
     var host = document.getElementById("sideWall");
     if (!host) { setTimeout(boot, 200); return; }
@@ -312,7 +345,7 @@
     paintCtl(); build(); loadBonus(build);
     setInterval(build, 1200); /* picks up the deals feed and a change of member level */
     requestAnimationFrame(frame);
-    window.__sidewall = { openTip: openTip, get y() { return y; }, get H() { return H; }, pickBonus: pickBonus };
+    window.__sidewall = { openTip: openTip, openFaq: openFaq, get y() { return y; }, get H() { return H; }, pickBonus: pickBonus };
   }
   boot();
 })();
