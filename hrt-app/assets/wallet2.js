@@ -787,7 +787,7 @@
   function buildNext(t, tier) {
     var h = '<section aria-label="Which card should I get next" style="' + H.tileNext + '">' + H.head("Which card should I get next?", "") + '<div style="' + H.grp + '; padding: 4px 16px 14px">';
     var gold = ST.gold + "; text-align: center; align-self: stretch";
-    if (tier === "pro") {
+    if (tier !== "guest") { /* Dec 23 (Scottie): next card timing is part of free coaching */
       var nc = S.wallet && S.wallet.ops && S.wallet.ops.nextCard;
       if (nc && (nc.bonusPts || nc.date)) {
         var p = nc.bonusPts || 0, d = nc.date ? parseOpened(nc.date) : null, days = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
@@ -818,9 +818,6 @@
     }
     h += bigNum("75,000", "welcome points, a typical next card", worth(75000));
     if (tier === "guest") h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">The fastest way to build points is a welcome bonus. Join for free, add your cards, and see what you could earn next.</span><button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Join for free to get started</button>';
-    else h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">Pro members get Scottie&#39;s pick for their household: the card, the date to apply and the link, so no bonus is missed.</span>' +
-      '<button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Get Scottie&#39;s pick with Pro</button>' +
-      '<a href="' + sms("Hey Scottie, which card should I get next?") + '" style="display: block; text-align: center; margin-top: 10px; font-size: 14.5px; font-weight: 700; color: #c2410c; text-decoration: none">Or text Scottie a question &rsaquo;</a>';
     return h + "</div></section>";
   }
   function buildWhy() {
@@ -964,7 +961,7 @@
     var h = '<div style="display: flex; flex-direction: column; gap: 16px">';
     if (S.sample) h += '<span style="font-size: 13px; color: #6e6e73; padding: 0 6px">Sample for the preview. Members see their own cards' + (tier === "pro" ? " and Scottie&#39;s pick for them" : "") + ".</span>";
     h += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start">' +
-      buildNext(t, tier) + (tier === "pro" ? "" : buildWhy()) + buildUse(tier, t) + "</div>";
+      buildNext(t, tier) + (tier !== "guest" ? "" : buildWhy()) + buildUse(tier, t) + "</div>";
     return h + "</div>";
   }
 
@@ -1111,7 +1108,7 @@
         sub("The catch") +
         '<span style="display: block; margin-top: 2px">It works, but it&#39;s a lot of work, and it helps if you have experience. Discover which airlines fly your route, which programs can book them, how many points each one charges, and catch the open seats when they appear. Open seats are everything.</span>' +
         sub("The shortcut") +
-        '<span style="display: block; margin-top: 2px">You can do it all yourself, but it&#39;s very time consuming. And if you&#39;re not experienced at it, it&#39;s hard to feel confident you&#39;re really getting a good deal. Two of my Pro tools make it a whole lot easier and save you time and points. (Time is money. Points are also money.)</span>' +
+        '<span style="display: block; margin-top: 2px">You can do it all yourself, but it&#39;s very time consuming. And if you&#39;re not experienced at it, it&#39;s hard to feel confident you&#39;re really getting a good deal. Two of my tools make it a whole lot easier and save you time and points. (Time is money. Points are also money.)</span>' +
         sub("The tools") +
         '<span style="display: block; margin-top: 2px; font-weight: 700; color: #1b2430">Scottie&#39;s Atmos Points Calendar and Scottie&#39;s Wayfinder tool. See them in the next two columns.</span>', true) +
       "</div>" +
@@ -1121,14 +1118,14 @@
     return h + "</section>";
   }
   function redeemCal(t, hasCal) {
-    var h = '<section aria-label="Scottie&#39;s Atmos Points Calendar" style="' + H.tile + '">' + H.head("Scottie&#39;s Atmos Points Calendar", hasCal ? "You have this" : "Add-on") +
+    var h = '<section aria-label="Scottie&#39;s Atmos Points Calendar" style="' + H.tile + '">' + H.head("Scottie&#39;s Atmos Points Calendar", hasCal ? "You have this" : "Full calendar with Pro") +
       '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Flying Hawaiian or Alaska with Atmos points? See every open award seat from Honolulu by date, and the days that cost the fewest points. No more checking Alaska&#39;s site day by day. The calendar checks every day, so when award seats open up, it catches them.</span>' +
       calSample(t) +
       '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green is a great price, yellow is decent, red is high, and gray is a bad deal.</li><li>Click a date. It takes you to the Alaska website, where you book with your Atmos points.</li></ol></div>' +
-      '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "With the calendar you see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. With the calendar you see every route, updated daily.") + "</span>" +
-      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452"><b style="color: #1b2430">$99 for 12 months, $60 for 6 months, or $15 month to month.</b> Cancel anytime. It&#39;s also included with every Wayfinder plan.</span></div>' +
+      '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "Pro members see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. Pro members see every route, updated daily.") + "</span>" +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452">Free members see the next 30 days in economy. The full calendar, 330 days with business class, comes with Pro: <b style="color: #1b2430">$15 per month, $60 for 6 months, or $99 for 12 months.</b> Cancel anytime. Pro is also included with every Wayfinder plan.</span></div>' +
       (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
-        '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the Atmos Points Calendar</button>');
+        '<button type="button" data-act="go" data-pg="pro" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the full calendar with Pro</button>');
     return h + "</section>";
   }
   function redeemWf(tier, hasWf) {
@@ -1143,7 +1140,7 @@
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
       '<span><b style="color: #1b2430">One time: $100.</b> You get 2 flight searches, enough to get there and home. One flight search is one way, one city to another, one cabin, on up to 5 dates (your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
-      '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. Pro and the Atmos Points Calendar are included.</span>' +
+      '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. Pro is included, with the full Atmos Points Calendar.</span>' +
       "<span>Want a longer plan? It starts when your current one ends.</span>" +
       '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
       '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";
@@ -1191,7 +1188,7 @@
       (live ? "Live from Scottie&#39;s Atmos Points Calendar, updated every morning." : "Sample deals while the live deals load.") + "</span></div>";
   }
   /* Dec 21 (Scottie): Atmos deals by membership level.
-     Free: economy, 30 days out. Pro: economy and business, 60 days out. Calendar subscribers: everything, 330 days out.
+     Free: economy, 30 days out. Pro: everything, 330 days out (Dec 23: the calendar comes with Pro).
      Free and Pro see 2 deals they can open (one Japan, one rotating Mainland pick: Vegas, New York, West Coast first)
      and 2 locked deals that pitch Pro or the calendar. Locked tiles show no prices, only what the member is missing. */
   var R_PREF = [/^LAS$/, /^(JFK|EWR|LGA)$/, /^(LAX|SFO|SEA|SAN|PDX|SJC|OAK|SMF|BUR|LGB|ONT|SNA)$/];
@@ -1213,7 +1210,7 @@
     var img = "./img/" + (DPIC[dest] || "sunset") + ".jpg", d = addDays(today(), off);
     var lock = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5c75a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align: -1px"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>';
     return '<button type="button" data-act="go" data-pg="calendar" data-why="' + why + '" style="font: inherit; text-align: left; cursor: pointer; border: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 190px; border-radius: 16px; overflow: hidden; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.5) 42%, rgba(13,27,46,0.96) 100%), url(\'' + img + '\') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18)">' +
-      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + (why === "pro" ? "Pro members" : "Calendar members") + " &middot; Sample</span>" +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + "Pro members" + " &middot; Sample</span>" +
       '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.2">' + esc(city) + (cabin === "business" ? " in business" : "") + " from " + fmtNum(pts) + " points</b>" +
       '<span style="font-size: 13.5px; opacity: 0.9">' + fmtDate(d) + ", " + (cabin === "business" ? "business" : "economy") + ", one way</span>" +
       '<span style="margin-top: 6px; font-size: 14px; font-weight: 700; color: #f5c75a">See how to book &rsaquo;</span></button>';
@@ -1222,7 +1219,7 @@
     if (!S.cal) loadCal();
     var tier = root.getAttribute("data-tier") || "guest", hasCal = root.getAttribute("data-cal") === "1" || tier === "procal" || tier === "proplus";
     var isFree = tier === "free" || tier === "guest", L = liveRoutes(), body;
-    var note = hasCal ? "Every open seat, 330 days out. Yours with the calendar." : isFree ? "Your free membership: economy seats, 30 days out." : "Your Pro membership: economy and business seats, 60 days out.";
+    var note = hasCal ? "Every open seat, 330 days out. Yours with Pro." : "Your free membership: economy seats, 30 days out.";
     var kick = function (r) { return R_JP.test(r.dest) ? "Atmos deal &middot; Japan" : R_GLOB.test(r.dest) ? "Atmos deal &middot; Global" : "Atmos deal &middot; U.S. Mainland"; };
     if (hasCal) {
       if (L && L.length) {
@@ -1301,12 +1298,15 @@
   }
   function dealsBonuses(t) {
     var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
-    var today0 = iso(t), mine = heldBanks();
+    var today0 = iso(t), mine = heldBanks(), isPro = root.getAttribute("data-tier") === "pro", hidden = 0;
+    /* Dec 23 (Scottie): free members see today's bonuses for the points they have. Pro sees every bank. */
+    if (S.wallet) (S.wallet.points || []).forEach(function (p) { if (p.balance > 0 && /^(chase|amex|capone|citi|bilt)$/.test(p.program)) mine[p.program] = 1; });
     if (!S.tb) { loadTB(); h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Loading the latest bonuses...</div>'; }
     else if (S.tb === "err") h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Live bonuses are unavailable right now. Check back shortly.</div>';
     else {
       var live = S.tb.filter(function (b) { return b && b.bank && b.partner && +b.bonusPct > 0 && (!b.expiresDate || b.expiresDate >= today0); })
         .sort(function (a, b) { return (MAJOR[a.bank] || 9) - (MAJOR[b.bank] || 9) || String(a.expiresDate || "9").localeCompare(String(b.expiresDate || "9")); });
+      if (!isPro) { var all = live.length; live = live.filter(function (b) { return mine[b.bank === "capital-one" ? "capone" : b.bank]; }); hidden = all - live.length; }
       var major = live.filter(function (b) { return MAJOR[b.bank]; }), other = live.filter(function (b) { return !MAJOR[b.bank]; });
       var PROG = { chase: ["chase", "Chase"], "capital-one": ["capone", "Capital One"], amex: ["amex", "Amex"] };
       var bal = function (k) { var p = S.wallet && (S.wallet.points || []).filter(function (x) { return x.program === k; })[0]; return p && p.balance != null ? p.balance : null; };
@@ -1330,12 +1330,13 @@
           (open ? '<div style="padding-top: 10px">' + transferSteps(b) + "</div>" : "") + "</div>";
       };
       var THICK = "border-bottom: 2px solid rgba(60,60,67,0.22); ";
-      h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("").split(H.sep).join(THICK) : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">No Chase, Capital One or Amex bonuses running right now.</div>') + "</div>";
+      h += '<div style="' + H.grp + '">' + (major.length ? major.map(function (b, i) { return row(b, i, major.length); }).join("").split(H.sep).join(THICK) : '<div style="padding: 14px 0; font-size: 14.5px; color: #8e8e93">' + (isPro ? "No Chase, Capital One or Amex bonuses running right now." : Object.keys(mine).length ? "No bonuses today for the points you have." : "Add your cards or points under My Stuff, and today&#39;s bonuses for your points show here.") + "</div>") + "</div>";
       if (other.length) h += '<div style="' + H.grp + '">' + ddRow("tbOther", "Other banks (" + other.length + ")", "Citi, Bilt and smaller programs", "",
         '<div style="display: flex; flex-direction: column">' + other.map(function (b, i) {
           var d = b.expiresDate ? parseOpened(b.expiresDate) : null;
           return '<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; ' + (i === other.length - 1 ? "" : H.sep) + '"><span style="flex: 1; font-size: 14.5px; color: #1b2430">' + esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)) + "</span>" + hero(b.bonusPct, true) + '<span style="font-size: 13px; color: #8e8e93">' + (d ? MON[d.m - 1] + " " + d.d : "") + "</span></div>";
         }).join("") + "</div>", true) + "</div>";
+      if (hidden > 0) h += '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 14.5px; color: #1b2430">' + hidden + (hidden === 1 ? " more bonus is" : " more bonuses are") + ' live today</b><span style="font-size: 14px; color: #3a4452">Pro members see every one, from every bank.</span><button type="button" data-act="go" data-pg="pro" style="' + ST.gold + '; align-self: stretch; text-align: center">See what Pro includes</button></div>';
       h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">A +30% bonus turns 10,000 bank points into 13,000 airline or hotel points. Tap a bonus for the steps. Some offers are targeted, so check your bank&#39;s site first.</span>';
     }
     return h + "</section>";

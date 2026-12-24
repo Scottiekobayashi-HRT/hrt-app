@@ -37,7 +37,7 @@ const PRO_PLANS = [
   "pln_pro-1300olb",                     // Pro, $15 a month
   "pln_atmos-calendar-irdd08f8",         // founding members, $9.99 (Pro + calendar)
   "pln_all-access-xsc20cqf",             // hidden
-  /* Launch (Dec 23): the calendar is sold to anyone, so it does NOT make someone Pro. */
+  "pln_atmos-points-calendar-na00yjo",   // Pro since Dec 23 ($15, $60 or $99; the calendar isn't sold alone)
   "pln_find-your-exact-flights-8t10or0"  // Scottie's Wayfinder (includes Pro and the calendar)
 ];
 /* Plans that include Scottie's full Atmos Points Calendar. */
@@ -121,7 +121,7 @@ async function loadMember(env, token) {
   const plans = activePlans(member);
   const md = member.metaData || {};
   const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
-  const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp;
+  const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp || !!md.proComp || trialOn(md) || plans.includes("pln_pro-1300olb"); /* Pro includes the full calendar */
   const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || !!md.wfComp;
   const cf = member.customFields || {};
   return {
@@ -987,7 +987,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
         " Then add " + ATMOS_PITCH + " on its own line; the app shows a button. Once per chat at most.",
     "",
     m.free
-      ? "FREE MEMBER: this member is on the Free level and gets only a few questions with me. Answer their question well but briefly. Don't hand off with " + HANDOFF + " (texting me is part of Pro); if they need the real me, say Pro members can text me directly. Don't mention how many questions they have left; the app does that."
+      ? "FREE MEMBER: this member is on the Free level and gets only a few questions with me. Answer their question well but briefly. Don't hand off with " + HANDOFF + " ; if they need the real me about a card, say they can text me at 808-354-5216. Other coaching questions are part of Pro. Don't mention how many questions they have left; the app does that."
       : "",
     "",
     "THINGS I NEVER DO:",
