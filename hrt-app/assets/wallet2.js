@@ -1122,8 +1122,8 @@
       '<span style="font-size: 14px; color: #3a4452; padding: 0 6px; line-height: 1.45">Flying Hawaiian or Alaska with Atmos points? See every open award seat from Honolulu by date, and the days that cost the fewest points. No more checking Alaska&#39;s site day by day. The calendar checks every day, so when award seats open up, it catches them.</span>' +
       calSample(t) +
       '<div style="' + H.grp + '; padding: 12px 14px"><b style="font-size: 14.5px; color: #1b2430">How it works</b><ol style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #3a4452; line-height: 1.5"><li>Pick your route, like Honolulu to Tokyo.</li><li>Green is a great price, yellow is decent, red is high, and gray is a bad deal.</li><li>Click a date. It takes you to the Alaska website, where you book with your Atmos points.</li></ol></div>' +
-      '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "Pro members see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. Pro members see every route, updated daily.") + "</span>" +
-      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452">Free members see the next 30 days in economy. The full calendar, 330 days with business class, comes with Pro: <b style="color: #1b2430">$15 per month, $60 for 6 months, or $99 for 12 months.</b> Cancel anytime. Pro is also included with every Wayfinder plan.</span></div>' +
+      '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">' + (S.cal && S.cal.live ? "Pro Members see every route, updated daily. <b style=\"color: #1b2430\">Hint: this calendar is live. Try it: click a date and see what happens.</b>" : "Sample weeks. Pro Members see every route, updated daily.") + "</span>" +
+      '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b><span style="font-size: 14px; color: #3a4452">Ohana Members see the next 30 days in economy. The full calendar, 330 days with business class, comes with Pro: <b style="color: #1b2430">$15 per month, $60 for 6 months, or $99 for 12 months.</b> Cancel anytime. Pro is also included with every Wayfinder plan.</span></div>' +
       (hasCal ? '<button type="button" data-act="go" data-pg="calendar" style="' + ST.gold + '; align-self: stretch; text-align: center">Open my full calendar</button>' :
         '<button type="button" data-act="go" data-pg="pro" style="' + ST.gold + '; align-self: stretch; text-align: center">Get the full calendar with Pro</button>');
     return h + "</section>";
@@ -1210,7 +1210,7 @@
     var img = "./img/" + (DPIC[dest] || "sunset") + ".jpg", d = addDays(today(), off);
     var lock = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5c75a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align: -1px"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>';
     return '<button type="button" data-act="go" data-pg="calendar" data-why="' + why + '" style="font: inherit; text-align: left; cursor: pointer; border: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 190px; border-radius: 16px; overflow: hidden; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.5) 42%, rgba(13,27,46,0.96) 100%), url(\'' + img + '\') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18)">' +
-      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + "Pro members" + " &middot; Sample</span>" +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + "Pro Members" + " &middot; Sample</span>" +
       '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.2">' + esc(city) + (cabin === "business" ? " in business" : "") + " from " + fmtNum(pts) + " points</b>" +
       '<span style="font-size: 13.5px; opacity: 0.9">' + fmtDate(d) + ", " + (cabin === "business" ? "business" : "economy") + ", one way</span>" +
       '<span style="margin-top: 6px; font-size: 14px; font-weight: 700; color: #f5c75a">See how to book &rsaquo;</span></button>';
@@ -1219,7 +1219,7 @@
     if (!S.cal) loadCal();
     var tier = root.getAttribute("data-tier") || "guest", hasCal = root.getAttribute("data-cal") === "1" || tier === "procal" || tier === "proplus";
     var isFree = tier === "free" || tier === "guest", L = liveRoutes(), body;
-    var note = hasCal ? "Every open seat, 330 days out. Yours with Pro." : "Your free membership: economy seats, 30 days out.";
+    var note = hasCal ? "Every open seat, 330 days out. Yours with Pro." : "Your Ohana membership: economy seats, 30 days out.";
     var kick = function (r) { return R_JP.test(r.dest) ? "Atmos deal &middot; Japan" : R_GLOB.test(r.dest) ? "Atmos deal &middot; Global" : "Atmos deal &middot; U.S. Mainland"; };
     if (hasCal) {
       if (L && L.length) {
@@ -1298,7 +1298,7 @@
   }
   function dealsBonuses(t) {
     var h = '<section aria-label="Live transfer bonuses" style="' + H.tile + '">' + H.head("Live Transfer Bonuses", "") + hMsg("deals");
-    var today0 = iso(t), mine = heldBanks(), isPro = root.getAttribute("data-tier") === "pro", hidden = 0;
+    var today0 = iso(t), mine = heldBanks(), isPro = true, hidden = 0; /* Dec 24 (Scottie): every member sees every bonus */
     /* Dec 23 (Scottie): free members see today's bonuses for the points they have. Pro sees every bank. */
     if (S.wallet) (S.wallet.points || []).forEach(function (p) { if (p.balance > 0 && /^(chase|amex|capone|citi|bilt)$/.test(p.program)) mine[p.program] = 1; });
     if (!S.tb) { loadTB(); h += '<div style="' + H.grp + '; padding: 14px; font-size: 14.5px; color: #8e8e93">Loading the latest bonuses...</div>'; }
@@ -1336,7 +1336,7 @@
           var d = b.expiresDate ? parseOpened(b.expiresDate) : null;
           return '<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; ' + (i === other.length - 1 ? "" : H.sep) + '"><span style="flex: 1; font-size: 14.5px; color: #1b2430">' + esc(b.bankName || b.bank) + " to " + esc(partnerName(b.partner)) + "</span>" + hero(b.bonusPct, true) + '<span style="font-size: 13px; color: #8e8e93">' + (d ? MON[d.m - 1] + " " + d.d : "") + "</span></div>";
         }).join("") + "</div>", true) + "</div>";
-      if (hidden > 0) h += '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 14.5px; color: #1b2430">' + hidden + (hidden === 1 ? " more bonus is" : " more bonuses are") + ' live today</b><span style="font-size: 14px; color: #3a4452">Pro members see every one, from every bank.</span><button type="button" data-act="go" data-pg="pro" style="' + ST.gold + '; align-self: stretch; text-align: center">See what Pro includes</button></div>';
+      if (hidden > 0) h += '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><b style="font-size: 14.5px; color: #1b2430">' + hidden + (hidden === 1 ? " more bonus is" : " more bonuses are") + ' live today</b><span style="font-size: 14px; color: #3a4452">Pro Members see every one, from every bank.</span><button type="button" data-act="go" data-pg="pro" style="' + ST.gold + '; align-self: stretch; text-align: center">See what Pro includes</button></div>';
       h += '<span style="font-size: 12.5px; color: #6e6e73; padding: 0 6px; line-height: 1.45">A +30% bonus turns 10,000 bank points into 13,000 airline or hotel points. Tap a bonus for the steps. Some offers are targeted, so check your bank&#39;s site first.</span>';
     }
     return h + "</section>";
