@@ -1406,7 +1406,10 @@ class Component extends DCLogic {
               /* wait for the box's panel to draw, then scroll to the tile */
               let tries = 0; const go = () => { const el = typeof document !== 'undefined' && document.querySelector('#hrtW2 section[aria-label="' + J[1] + '"]');
                 if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px #f5c75a'; setTimeout(() => { el.style.boxShadow = ''; }, 1600); }
-                else if (tries++ < 40) setTimeout(go, 100); }; setTimeout(go, 60); } }
+                else if (tries++ < 40) setTimeout(go, 100); };
+              /* phones: an open box fills the page, so its first tile starts at the top; other tiles wait until the greeting has stepped aside */
+              const ph = typeof window !== 'undefined' && window.matchMedia('(max-width:860px)').matches;
+              if (!(ph && [1, 4, 7, 10].includes(i))) setTimeout(go, ph ? 450 : 60); } }
           if (GOPAGE[k + ':' + i]) { st.nav = GOPAGE[k + ':' + i]; st.shown = null; st.sub = null; }
           if (k === 'redeem' && i === 5) { st.rtb = true; } if (k === 'redeem' && i === 6) { st.pg = 'howredeem'; }
           if (k === 'cards') { st.pg = ['wallet', 'points', 'alerts', 'credits'][i]; }
