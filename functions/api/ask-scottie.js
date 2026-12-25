@@ -133,7 +133,8 @@ async function loadMember(env, token) {
     free: !(pro || ohana),
     ohana,
     pro,
-    calendar
+    calendar,
+    staff: md.wfAdmin === true
   };
 }
 
@@ -1060,6 +1061,47 @@ function memberContext(m, walletText, opts, partnerText) {
   return lines.join("\n");
 }
 
+/* ---------------------------- token tracking ----------------------------
+   Dec 24: every answer adds its tokens to a monthly total in KV
+   (usage:YYYY-MM, Hawaii time), split by Free and Pro, with a daily line and
+   how many questions each member asked. Staff (metaData.wfAdmin) read it with
+   GET /api/ask-scottie?usage=1. Dollar amounts come from the Anthropic Console;
+   this only counts tokens. */
+function hiDate() { return new Date(Date.now() - 10 * 3600 * 1000).toISOString().slice(0, 10); }
+function addUsage(t, u) {
+  if (!u) return;
+  t.in += u.input_tokens || 0; t.out += u.output_tokens || 0;
+  t.cacheRead += u.cache_read_input_tokens || 0; t.cacheWrite += u.cache_creation_input_tokens || 0; t.calls += 1;
+}
+async function recordUsage(env, m, t) {
+  try {
+    const day = hiDate(), key = "usage:" + day.slice(0, 7);
+    const cur = JSON.parse((await env.ASK_SCOTTIE.get(key)) || "null") || { month: day.slice(0, 7), questions: 0, calls: 0, in: 0, out: 0, cacheRead: 0, cacheWrite: 0, byLevel: {}, days: {}, members: {} };
+    const lvl = m.free ? "free" : "pro";
+    const add = (o) => { o.questions = (o.questions || 0) + 1; o.calls = (o.calls || 0) + t.calls; o.in = (o.in || 0) + t.in; o.out = (o.out || 0) + t.out; o.cacheRead = (o.cacheRead || 0) + t.cacheRead; o.cacheWrite = (o.cacheWrite || 0) + t.cacheWrite; };
+    add(cur);
+    add(cur.byLevel[lvl] = cur.byLevel[lvl] || {});
+    add(cur.days[day] = cur.days[day] || {});
+    cur.members[m.id] = (cur.members[m.id] || 0) + 1;
+    await env.ASK_SCOTTIE.put(key, JSON.stringify(cur));
+  } catch (e) { console.log("ask-scottie usage not saved", String(e).slice(0, 120)); }
+}
+async function usageReport(env) {
+  const day = hiDate(), d = new Date(day + "T12:00:00Z");
+  const prev = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15)).toISOString().slice(0, 7);
+  const out = [];
+  for (const mo of [day.slice(0, 7), prev]) {
+    const u = JSON.parse((await env.ASK_SCOTTIE.get("usage:" + mo)) || "null");
+    if (!u) { out.push({ month: mo, questions: 0 }); continue; }
+    const members = Object.keys(u.members || {}).length;
+    const top = Object.values(u.members || {}).sort((a, b) => b - a)[0] || 0;
+    out.push({ month: mo, questions: u.questions, apiCalls: u.calls, inputTokens: u.in, outputTokens: u.out, cacheReadTokens: u.cacheRead, cacheWriteTokens: u.cacheWrite,
+      perQuestion: u.questions ? { input: Math.round((u.in + u.cacheRead + u.cacheWrite) / u.questions), output: Math.round(u.out / u.questions) } : null,
+      byLevel: u.byLevel, members, mostQuestionsByOneMember: top, days: u.days });
+  }
+  return out;
+}
+
 async function callClaude(env, system, messages, tools, toolChoice) {
   /* Sonnet 5.5 thinks up front by default, and thinking counts against
      max_tokens. A chat answer doesn't need it: "between_tools" turns off the
@@ -1121,6 +1163,10 @@ export async function onRequestGet({ request, env }) {
   if (missing) return json({ ok: false, error: "not_configured", missing }, 503);
   const m = await loadMember(env, bearer(request));
   if (m.error) return json({ ok: false, error: m.error }, 401);
+  if (new URL(request.url).searchParams.get("usage")) {
+    if (!m.staff) return json({ error: "staff_only" }, 403);
+    return json({ ok: true, note: "Token counts only. Dollar cost: Anthropic Console > Usage.", months: await usageReport(env) });
+  }
   if (new URL(request.url).searchParams.get("alerts")) {
     if (!LIVE_SEARCH || !m.client || !env.SEATS_AERO_KEY) return json({ ok: true, client: m.client, alerts: [], unread: 0 });
     const list = await refreshAlerts(env, request, m);
@@ -1208,12 +1254,14 @@ export async function onRequestPost({ request, env }) {
   let watch = null;
   let watched = null;
   let reply = "";
+  const tok = { calls: 0, in: 0, out: 0, cacheRead: 0, cacheWrite: 0 };
   try {
     const ROUNDS = 4;
     for (let round = 0; round < ROUNDS; round++) {
       /* The last round may not search again: it has to answer with what it has. */
       const last = round === ROUNDS - 1;
       const out = await callClaude(env, system, convo, tools, last ? { type: "none" } : null);
+      addUsage(tok, out.usage);
       console.log("ask-scottie round", round, "stop", out.stop_reason, "blocks", (out.content || []).map((b) => b.type).join(","));
       const uses = (out.content || []).filter((b) => b.type === "tool_use");
       const text = (out.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
@@ -1264,8 +1312,10 @@ export async function onRequestPost({ request, env }) {
     }
   } catch (e) {
     console.log("ask-scottie error", e && e.message);
+    if (tok.calls) await recordUsage(env, m, tok);
     return json({ error: "ai_unavailable" }, 502);
   }
+  await recordUsage(env, m, tok);
 
   if (!reply) reply = "Sorry, I got tangled up on that one. Could you ask it a different way?";
   const handoff = reply.indexOf(HANDOFF) > -1;
