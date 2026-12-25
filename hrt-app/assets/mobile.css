@@ -1,0 +1,111 @@
+/* Phone layout (Dec 24, 2026). Loads after the page's own styles. Everything here is for 860px and narrower;
+   the desktop dashboard is not touched. Works with assets/mobile.js. */
+.hm-tabs,.hm-jump{display:none}
+@media (max-width:860px){
+  html.hm{--hm-top:67px;--hm-jump:0px;--hm-tab:66px}
+  html.hm.hm-hasjump{--hm-jump:58px}
+  /* 1. Top bar stays in view */
+  html.hm header{position:sticky;top:0;z-index:60}
+  html.hm .hrt-menu{width:auto;height:44px;padding:0 13px 0 10px;gap:7px;flex:none}
+  html.hm .hrt-menu::after{content:"Menu";font:700 15px Inter,system-ui,sans-serif}
+  /* 2. Menu opens over the page, links first, passes last */
+  html.hm nav[aria-label="Main"].open{position:fixed;z-index:58;top:var(--hm-top);left:0;right:0;bottom:var(--hm-tab);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 16px 28px !important;flex-wrap:nowrap}
+  html.hm nav[aria-label="Main"].open>*{flex:none}
+  html.hm nav[aria-label="Main"] .asx-band.v3{order:5;margin:14px 0 0;padding:16px 0 0;border-bottom:0;border-top:1px solid rgba(255,255,255,.14)}
+  html.hm nav[aria-label="Main"] .n2-subs{gap:2px;margin-left:38px}
+  html.hm nav[aria-label="Main"] .n2-subs button{min-height:46px;font-size:17px !important}
+  html.hm.hm-menu,html.hm.hm-menu body{overflow:hidden}
+  html.hm.hm-menu .hm-jump{display:none}
+  /* 3. Bottom tabs */
+  html.hm .hm-tabs{position:fixed;z-index:59;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#111a26;border-top:1px solid rgba(255,255,255,.16);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(13,20,30,.22)}
+  .hm-tabs button{font:600 13px/1.1 Inter,system-ui,sans-serif;color:#c3cdd9;background:transparent;border:0;border-radius:12px;min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hm-tabs button svg{width:24px;height:24px}
+  .hm-tabs button[aria-current]{color:#1b2430;font-weight:700;background:linear-gradient(135deg,#f5c75a,#d97040)}
+  .hm-tabs button:focus-visible,.hm-jump button:focus-visible{outline:3px solid #f5c75a;outline-offset:-3px}
+  html.hm body{padding-bottom:var(--hm-tab)}
+  html.hm-off .hm-tabs,html.hm-off .hm-jump,html.hm-kb .hm-tabs,html.hrt-guest .hm-tabs,html.hrt-guest .hm-jump,html.hrt-wait .hm-tabs,html.hrt-wait .hm-jump{display:none !important}
+  html.hm-off body,html.hrt-guest body{padding-bottom:0}
+  /* 4. Section buttons under the top bar (same idea as the bank buttons on the Transfer Bonuses page) */
+  html.hm.hm-hasjump .hm-jump{position:fixed;z-index:57;top:var(--hm-top);left:0;right:0;height:58px;box-sizing:border-box;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px 14px;background:#ffffff;border-bottom:1px solid #e4e0da}
+  .hm-jump::-webkit-scrollbar,.hm-chips::-webkit-scrollbar{display:none}
+  .hm-jump button,.hm-chips button{flex:none;font:600 15px Inter,system-ui,sans-serif;color:#1b2430;background:#eceff3;border:0;border-radius:12px;min-height:44px;padding:0 15px;cursor:pointer;white-space:nowrap}
+  .hm-jump button[aria-current],.hm-chips button[aria-pressed="true"]{background:linear-gradient(135deg,#f5c75a,#d97040);font-weight:700}
+  html.hm.hm-hasjump main{padding-top:76px !important}
+  html.hm main h2,html.hm main section,html.hm #hbRow2,html.hm main [data-hm-sec]{scroll-margin-top:calc(var(--hm-top) + var(--hm-jump) + 12px)}
+  html.hm[data-theme="dark"] .hm-jump{background:#0e1621;border-color:#2a3848}
+  html.hm[data-theme="dark"] .hm-jump button:not([aria-current]),html.hm[data-theme="dark"] .hm-chips button[aria-pressed="false"]{background:#1f2b3a;color:#e8edf3}
+  /* 5. One Home box open = its own page: the greeting and the other boxes step aside */
+  html.hm-box .hrt-hero{display:none !important}
+  html.hm-box .hb-grid>[class^="hb-c"]:not(.hm-on){display:none !important}
+  html.hm.hm-box .hb-row2{display:none !important}
+  html.hm .hb-grid .hm-on>button{min-height:0 !important;padding:16px 18px !important;gap:4px !important}
+  html.hm-box .hb-conn{display:none}
+  html.hm .hb-row2{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px !important}
+  html.hm .hb-row2>.hb2-wide{grid-column:1/-1}
+  html.hm-more .hrt-hero,html.hm-more .hb-grid:not(.hb-row2),html.hm-more .hb-row2>*:not(.hm-on):not(.hb2-wide),html.hm-more .hb-conn{display:none !important}
+  html.hm-more .hb-row2>.hm-on{grid-column:1/-1}
+
+  /* 6. Finger-sized buttons and text boxes that don't make iPhones zoom in */
+  html.hm main button,html.hm main a[style*="border-radius: 99px"]{min-height:42px}
+  html.hm main a[style*="border-radius: 99px"]{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+  html.hm main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),html.hm main select,html.hm main textarea{font-size:16px !important}
+  html.hm main .hrt-mic{min-width:42px}
+  /* 7. Side by side blocks that were squeezed now stack */
+  html.hm main h1{font-size:28px !important;line-height:1.2 !important}
+  html.hm main div[style*="order: 0; display: flex; align-items: center; justify-content: space-between"]{flex-wrap:wrap}
+  html.hm main div[style*="order: 0; display: flex; align-items: center; justify-content: space-between"]>div:first-child{flex:1 1 100% !important}
+  html.hm main [style*="grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch"]{grid-template-columns:minmax(0,1fr) !important}
+  html.hm main div[style="display: flex; align-items: stretch"]{flex-direction:column}
+  html.hm main div[style="display: flex; align-items: stretch"]>*{flex:none !important;width:auto !important;max-width:none !important;border-left:0 !important}
+  html.hm main div[style*="overflow: hidden; display: flex; align-items: stretch"]{flex-direction:column}
+  html.hm main div[style*="overflow: hidden; display: flex; align-items: stretch"]>*{flex:none !important;width:auto !important;max-width:none !important;border-left:0 !important;border-right:0 !important}
+  html.hm main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr)"],html.hm main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr)"],html.hm main a[style*="grid-template-columns: minmax"]{grid-template-columns:minmax(0,1fr) !important}
+  html.hm main a[style*="grid-template-columns: minmax"]>*:first-child{min-height:170px}
+  html.hm main [style*="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px"]{grid-template-columns:minmax(0,1fr) !important}
+  html.hm main [style*="grid-template-columns: repeat(4, minmax(0, 1fr))"]:not(.wf-plans){grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  html.hm main a[style*="padding: 12px 14px; display: flex; align-items: center"]{flex-wrap:wrap}
+  html.hm main a[style*="flex: none; background: linear-gradient"]{max-width:100%;white-space:normal !important;text-align:center;justify-content:center}
+  html.hm main div[style*="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column"]{width:100%;box-sizing:border-box;flex:none !important}
+  html.hm main .hrt-center>*,html.hm main .hrt-center>*>*{min-width:0;max-width:100%}
+  html.hm main div[style*="align-items: baseline"][style*="flex-wrap: wrap"]>*{min-width:0;max-width:100%}
+  html.hm main table[style*="min-width: 422px"]{min-width:0 !important}
+  html.hm main table[style*="min-width: 422px"] th:first-child{width:92px !important}
+  html.hm main table[style*="min-width: 422px"] th{font-size:12px !important;padding-left:3px !important;padding-right:3px !important}
+  html.hm main [style*="border-radius: 99px"]:has(textarea){border-radius:22px !important}
+  /* 8. Wide tables become one card per row */
+  html.hm main .hm-wrap{overflow:visible !important;border:0 !important;background:transparent !important;border-radius:0 !important}
+  html.hm main table.hm-t{min-width:0 !important;display:block}
+  html.hm main table.hm-t thead{display:none}
+  html.hm main table.hm-t tbody{display:flex;flex-direction:column;gap:10px}
+  html.hm main table.hm-t tr{display:block;background:#ffffff;border:1px solid #efc9ad;border-radius:14px;padding:12px 16px}
+  html.hm main table.hm-t td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:6px 0 !important;border:0 !important;text-align:right !important;width:auto !important;min-height:28px}
+  html.hm main table.hm-t td[data-l]::before{content:attr(data-l);flex:none;font-size:14px;font-weight:600;color:#5a6472;text-align:left}
+  html.hm main table.hm-t td:first-child{justify-content:flex-start;text-align:left !important;font-size:17px;padding:0 0 8px !important;margin-bottom:4px;border-bottom:1px solid #ebe5dd !important}
+  html.hm main table.hm-t td:empty{display:none}
+  html.hm main table.hm-t td>div,html.hm main table.hm-t td>span{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+  html.hm main table.hm-t td:first-child>div,html.hm main table.hm-t td:first-child>span{justify-content:flex-start}
+  html.hm main table.hm-t tr.hm-g{background:transparent;border:0;padding:8px 2px 0}
+  html.hm main table.hm-t tr.hm-g td{border:0 !important;margin:0;padding:0 !important}
+  html.hm main table.hm-t.hm-bank td:not(:first-child):not(.hm-yes){display:none}
+  html.hm main table.hm-t.hm-bank tbody{gap:8px}
+  html.hm main table.hm-t.hm-bank tr:not(.hm-g):not(.hm-hide){display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:11px 14px}
+  html.hm main table.hm-t.hm-bank tr:not(.hm-g) td{padding:0 !important;gap:6px;min-height:0;justify-content:flex-start}
+  html.hm main table.hm-t.hm-bank tr:not(.hm-g) td:first-child{flex:1 1 100%;margin:0;border:0 !important;font-size:16px}
+  html.hm main table.hm-t.hm-bank tr:not(.hm-g) td:first-child>*{flex-wrap:nowrap}
+  html.hm main table.hm-t.hm-bank td[data-l]::before{font-size:13px}
+  html.hm main table.hm-t tr.hm-hide{display:none !important}
+  html.hm main .wf-pf>*,html.hm main .wf-pf input,html.hm main .wf-pf select{min-width:0;max-width:100%;box-sizing:border-box}
+  html.hm main section label,html.hm main section label>*,html.hm main section label input,html.hm main section label select{min-width:0;max-width:100%;box-sizing:border-box}
+  html.hm[data-theme="dark"] main table.hm-t tr:not(.hm-g){background:#16212f;border-color:#34445a}
+  html.hm[data-theme="dark"] main table.hm-t td[data-l]::before{color:#aeb9c6}
+  .hm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 12px}
+  /* 9. Wayfinder balances: name and balance on one line, date and buttons under it (the buttons used to run off the screen) */
+  html.hm main div[style*="grid-template-columns: max-content max-content max-content max-content"]{grid-template-columns:minmax(0,1fr) auto !important;gap:8px 10px !important}
+  html.hm main div[style*="grid-template-columns: max-content max-content max-content max-content"]>span:nth-child(4n+3){grid-column:1/-1;text-align:right;margin-top:-4px}
+  html.hm main div[style*="grid-template-columns: max-content max-content max-content max-content"]>span:nth-child(4n+4){grid-column:1/-1;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid rgba(27,36,48,.12)}
+  html.hm main div[style*="grid-template-columns: max-content max-content max-content max-content"]>span:nth-child(4n+4)>button{flex:1}
+  html.hm main div[style*="grid-template-columns: max-content max-content max-content max-content"]>input{width:130px}
+}
+@media (max-width:360px){.hm-tabs button{font-size:12px}}
+@media (max-width:480px){html.hm header nav[aria-label="Quick links"] button[title="Dark mode"],html.hm header nav[aria-label="Quick links"] button[title="Light mode"]{display:none !important}} /* room for Go Pro; dark mode is in My account > Appearance */
+@media (max-width:374px){html.hm .hrt-menu{padding:0 10px}html.hm .hrt-menu::after{content:none}}

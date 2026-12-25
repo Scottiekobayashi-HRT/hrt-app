@@ -1040,8 +1040,8 @@ html.hrt-wait #app{visibility:hidden}
  </footer>
 
 </div></div>
-<div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css?v=10"><script src="/assets/citypick.js?v=1" defer></script>
-<script src="/assets/routeguide.js?v=3" defer></script><script src="/assets/wayfinder.js?v=18" defer></script><script src="/assets/dictate.js" defer></script><script src="/assets/sidewall.js?v=15" defer></script><script src="/v2/runtime.js"></script><script>
+<div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css?v=10"><link rel="stylesheet" href="/assets/mobile.css?v=1"><script src="/assets/citypick.js?v=1" defer></script>
+<script src="/assets/routeguide.js?v=3" defer></script><script src="/assets/wayfinder.js?v=18" defer></script><script src="/assets/dictate.js" defer></script><script src="/assets/mobile.js?v=1" defer></script><script src="/assets/sidewall.js?v=15" defer></script><script src="/v2/runtime.js"></script><script>
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', shown: null, nav: 'home', open: {}, viewer: 'free', dark: (function () { try { return localStorage.getItem('hrtTheme') === 'dark'; } catch (e) { return false; } })() }; }
@@ -1856,7 +1856,7 @@ class Component extends DCLogic {
       v.acctPlanSub = vw === 'free' ? 'Ohana membership is free: coaching on your cards, My Wallet with no limits, every transfer bonus, and the next 30 days of the Atmos calendar.' : (st.legacyPro ? 'Your founding member price of $9.99 per month stays the same. It includes Pro and the full Atmos Points Calendar.' : (st.compPro ? 'Pro is on the house. Mahalo for being with us.' : (st.trialEnd && !st.paidPro ? 'Your Pro costs nothing until ' + new Date(st.trialEnd + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }) + '. The full Atmos Points Calendar is included.' : 'Includes the full Atmos Points Calendar and coaching.')));
     }
     { const _pg = this.state.pg; v.showDisclose = _pg ? ['bilt'].includes(_pg) : ['deals', 'build', 'coach', 'atmos'].includes(this.state.nav); }
-    this._lk = v;
+    this._lk = v; if (typeof window !== 'undefined') window.HRT_APP = this; /* assets/mobile.js (phone tabs) reads this */
     if (!this._hashInit && typeof window !== 'undefined' && (/^\/(v2\/(index\.html)?|index\.html)?$/.test(location.pathname))) {
       this._hashInit = true;
       const applyHash = () => { this._applying = true; const L = this._lk || {}; const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
@@ -2025,7 +2025,7 @@ class Component extends DCLogic {
     if (!this._zoomInit && typeof window !== 'undefined' && (/^\/(v2\/(index\.html)?|index\.html)?$/.test(location.pathname))) {
       this._zoomInit = true;
       const UI_SCALE = 0.93;
-      const setZoom = () => { try { const z = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool) ? '' : String(UI_SCALE); document.documentElement.style.zoom = z; document.documentElement.style.setProperty('--uiz', z || '1'); } catch (e) {} };
+      const setZoom = () => { try { const z = (/(?:^|[#&])size=full/.test(location.hash) || this.state.fsTool || window.matchMedia('(max-width:860px)').matches) ? '' : String(UI_SCALE); document.documentElement.style.zoom = z; document.documentElement.style.setProperty('--uiz', z || '1'); } catch (e) {} };
       this._setZoom = setZoom;
       setZoom(); window.addEventListener('hashchange', setZoom);
     }
