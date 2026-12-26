@@ -49,7 +49,7 @@ h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
 .maplibregl-ctrl-group button{width:40px!important;height:40px!important}
 @media (max-width:760px){
   #tk{display:block}
-  #mapWrap{position:absolute;inset:0}
+  #mapWrap{position:absolute;inset:0;z-index:0}
   #side{position:absolute;left:0;right:0;bottom:0;height:78%;border:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(27,36,48,.25);transform:translateY(calc(100% - 172px));transition:transform .28s ease}
   #tk.up #side{transform:none}
   #tk.mid #side{height:52%;transform:none}
@@ -60,6 +60,8 @@ h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
   #card{padding:0 16px 24px}.pic{height:120px}
   #ctl{top:10px;left:10px}#ctl button{padding:0 13px;font-size:14px}
   .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:172px}
+  #tk.mid .maplibregl-ctrl-bottom-right{bottom:52%}
+  #tk.mid .maplibregl-ctrl-group{display:none}
   .srch input{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
