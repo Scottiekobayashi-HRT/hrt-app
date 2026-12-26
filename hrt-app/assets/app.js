@@ -414,12 +414,15 @@
  ];
  /* The map itself is assets/lounge-map.js (Fall Fest style map, list on the left on desktop).
     It mounts the first time the page opens; signed-in members' My Wallet cards are picked for them. */
+ /* Dec 25: the 3D airport is for Pro members. The new dashboard (the page around this frame) knows the member's real level
+    (Pro plan, free Pro months, comps, Wayfinder) and writes it on its <html data-hrt-level>. */
+ function lgLevel(){ try{ return window.parent.document.documentElement.getAttribute("data-hrt-level") || "guest"; }catch(e){ return "guest"; } }
  function lgNum(l){ return l.soon ? "&#10022;" : (LOUNGES.indexOf(l) + 1); }
  var LM = null, LM_WAIT = [];
  function lmHeld(){ var d = myWallet(); return d ? d.held.map(function(h){ return h.cardId; }) : []; }
  function lmDo(fn){ if(LM) fn(LM); else LM_WAIT.push(fn); }
  onShow.lounges = function(){
-  if(!LM && window.HRT_LOUNGE_MAP){ LM = window.HRT_LOUNGE_MAP.mount($("lgHost"), { lounges:LOUNGES, site:SITE }); if(LM){ LM.setWallet(lmHeld()); LM_WAIT.splice(0).forEach(function(fn){ fn(LM); }); } }
+  if(!LM && window.HRT_LOUNGE_MAP){ LM = window.HRT_LOUNGE_MAP.mount($("lgHost"), { lounges:LOUNGES, site:SITE, d3:{ base:"assets/", level:lgLevel } }); if(LM){ LM.setWallet(lmHeld()); LM_WAIT.splice(0).forEach(function(fn){ fn(LM); }); } }
   else if(LM) LM.resize();
  };
  (function(){

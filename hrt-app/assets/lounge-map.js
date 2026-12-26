@@ -7,7 +7,10 @@
    cards are picked for them (setWallet); everyone else picks by hand (kept in this browser).
    Everything lives in a shadow root so none of these styles touch the dashboard.
 
-   mount(host, { lounges, site }) returns { show(id), mine(), setWallet(cardIds), resize() }.
+   3D (Dec 25, 2026): with opts.d3 = { level: fn, base: 'assets/' } a "See it in 3D" button shows. Pro members get
+   lounge-3d.js, loaded on the first tap; everyone else sees what Pro adds. The website copy has no d3, so no button.
+
+   mount(host, { lounges, site, d3 }) returns { show(id), mine(), setWallet(cardIds), resize() }.
    The lounge list itself stays in app.js (LOUNGES), shared with My Wallet through connect.js. */
 (function () {
   "use strict";
@@ -190,7 +193,7 @@
     ' --apron:#0f1d2c;--bldg:#1b2f46;--bldg-edge:#2d4867;--garden:#1b3a32;--road:#1a2c3f;--maplabel:#9fb3c8;--gate:#6d849c;--taxi:#6a5a24;',
     ' --land:#0c1823;--ramp:#13212f;--roof-edge:#33506f;--shade:rgba(0,0,0,.35);--tree:#2a5a3e;--lane:#40566d;--garage:#172a3d;--bridge:#2a4058;--bridge-edge:#0b1622;--plane:#c9d4df;--plane-edge:#0b1622;--halo:rgba(12,24,35,.85);',
     ' --c-pp:#e8824c;--c-air:#6fa9d8;--c-resort:#38b878;--c-soon:#e9b44a;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}',
-    ':host(.full){position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100%!important;margin:0!important;contain:none}',
+    ':host(.full){background:var(--bg)!important;position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100%!important;margin:0!important;contain:none}',
     '[hidden]{display:none!important}*{box-sizing:border-box}button{font:inherit;color:inherit;cursor:pointer;letter-spacing:normal;text-transform:none}a{color:inherit;text-decoration:none}',
     ':focus-visible{outline:3px solid var(--coral);outline-offset:2px}',
     '.root{display:flex;flex-direction:column;gap:18px}',
@@ -397,13 +400,26 @@
     '.g h3{font-family:var(--d);font-weight:800;font-size:16px;margin:2px 0 0;line-height:1.2;color:var(--text);letter-spacing:normal;text-transform:none}',
     '.g p{margin:0;color:var(--muted);font-size:13.5px}',
     '.g .go{margin-top:auto;font-weight:800;font-size:13px;color:var(--coral-ink);display:inline-flex;gap:6px;align-items:center}:host(.dark) .g .go{color:var(--coral)}.g .go svg{width:14px;height:14px;fill:currentColor}',
+    /* 3D view */
+    '.gl3,.ov3{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .35s}.ov3{pointer-events:none}.gl3{outline:none;touch-action:pan-y}:host(.full) .gl3{touch-action:none}',
+    ':host(.is3) .gl3,:host(.is3) .ov3{opacity:1;visibility:visible}:host(.is3) .quick{display:none!important}:host(.is3) .lab{box-shadow:0 2px 8px rgba(10,20,34,.3)}',
+    '.see3{position:absolute;right:12px;bottom:12px;z-index:3;border:2px solid #fff;border-radius:999px;background:#fde7da;color:#9c3f12;font-weight:800;font-size:15px;min-height:48px;padding:0 20px;box-shadow:0 8px 22px rgba(10,20,34,.32);display:flex;align-items:center;gap:8px}.see3 i{font-style:normal;font-size:11.5px;background:#9c3f12;color:#fff;border-radius:6px;padding:2px 7px}.see3[disabled]{opacity:.85}',
+    ':host(.is3) .see3,:host(.ph:not(.full)) .see3{display:none}:host(.ph.full) .see3{right:auto;left:12px;top:12px;bottom:auto}',
+    '.bar3{position:absolute;left:12px;top:12px;z-index:3;display:none;flex-wrap:wrap;gap:8px;max-width:calc(100% - 80px)}:host(.is3) .bar3{display:flex}:host(.is3.wide.nolist:not(.full)) .bar3{top:60px}',
+    '.seg3{display:flex;background:var(--navy);border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(10,20,34,.3)}.seg3 button{border:0;background:none;color:#dbe3eb;font-weight:700;font-size:13.5px;min-height:38px;padding:0 11px;border-radius:9px}.seg3 button[aria-pressed=true]{background:#fff;color:#1b2430}',
+    '.bar3 select,.tour3{font:inherit;font-size:13.5px;font-weight:700;min-height:44px;border-radius:12px;padding:0 12px;box-shadow:0 4px 14px rgba(10,20,34,.3)}.bar3 select{border:0;background:var(--surface);color:var(--text)}.tour3{border:0;background:#fde7da;color:#9c3f12;font-weight:800}',
+    '.near3{flex-basis:100%;margin:0;justify-self:start;background:var(--surface);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 4px 14px rgba(10,20,34,.25);max-width:430px}',
+    '.turn{display:none}:host(.is3) .turn{display:grid}' +
+    ':host(.ph.is3) .card{max-height:54%}',
+    ':host(.ph) .seg3 button{font-size:12.5px;padding:0 8px}:host(.ph) .bar3{gap:6px;max-width:calc(100% - 72px)}:host(.ph) .bar3 select,:host(.ph) .tour3{font-size:12.5px;padding:0 9px}:host(.ph) .near3{font-size:12.5px}',
+    '.lock3{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 28px));height:max-content;z-index:7;background:#1b2430;color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 18px 50px rgba(10,20,34,.5)}.lock3 h3{font-family:var(--d);font-weight:800;font-size:21px;line-height:1.2;margin:0 40px 8px 0}.lock3 p{margin:0 0 16px;font-size:15px;line-height:1.5}.lock3 a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:#fde7da;color:#9c3f12;font-weight:800}.lock3 .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1}',
     '@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}'
   ].join("");
 
   function mount(host, opts) {
     if (!host || host.shadowRoot) return null;
     opts = opts || {};
-    var SITE = opts.site || "";
+    var SITE = opts.site || "", D3 = opts.d3 || null, g3 = null, is3 = false, busy3 = false, tour = 0;
     var L = (opts.lounges || []).map(function (l) {
       return { id: l.id, name: l.name, op: l.op, t: l.t, gate: l.gate, r: l.r, url: l.url, access: l.access || [], blurb: l.blurb, note: l.note,
         cat: catOf(l), short: SHORT[l.id], px: REAL[l.id] ? P(REAL[l.id][0], REAL[l.id][1])[0] : l.x / 100 * W, py: REAL[l.id] ? P(REAL[l.id][0], REAL[l.id][1])[1] : l.y / 100 * H, p: l.soon ? 3 : (PRI[l.id] || 1) };
@@ -439,9 +455,15 @@
               '<button type="button" class="btn" data-a="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>' +
               '<button type="button" class="btn" data-a="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>' +
               '<button type="button" class="btn" data-a="fit" aria-label="Back to the main view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>' +
+              (D3 ? '<button type="button" class="btn turn" data-a="turnl" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4"/></svg></button><button type="button" class="btn turn" data-a="turnr" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M20 9H10a6 6 0 0 0 0 12h3M16 5l4 4-4 4"/></svg></button>' : '') +
               '<button type="button" class="btn fullbtn" data-a="full" aria-label="Full screen">' + FULL_IC + '</button>' +
             '</div>' +
             '<div class="hint" aria-hidden="true"></div>' +
+            (D3 ? '<button type="button" class="see3" data-a="go3">See it in 3D</button>' +
+              '<div class="bar3"><div class="seg3"><button type="button" data-a="go2" aria-pressed="false">Flat map</button><button type="button" aria-pressed="true">3D</button></div>' +
+              '<div class="seg3 t3"><button type="button" data-t="day" aria-pressed="true">Day</button><button type="button" data-t="sunset" aria-pressed="false">Sunset</button><button type="button" data-t="night" aria-pressed="false">Night</button></div>' +
+              '<select class="gate3" aria-label="Find my gate"><option value="">Find my gate</option></select><button type="button" class="tour3" data-a="tour3">Lounge tour</button><p class="near3" hidden></p></div>' +
+              '<div class="lock3" role="dialog" aria-label="3D airport" hidden><button type="button" class="x" data-a="unlock3" aria-label="Close">×</button><h3>The 3D airport is for Pro members</h3><p>You still have the flat map with every gate and every lounge. Pro adds the 3D view, sunset and night, and the lounge tour.</p><a href="/#page=pro" target="_top">See what Pro includes</a></div>' : '') +
             '<button type="button" class="explore" data-a="full">' + FULL_IC.replace("<svg", '<svg aria-hidden="true"') + 'Tap to explore the map</button>' +
             '<div class="card" role="dialog" aria-live="polite"></div><div class="list" aria-label="All lounges"></div><div class="pick" aria-label="What gets you in"></div>' +
           '</div>' +
@@ -504,7 +526,7 @@
     function clampView(v) { var z = size(), sw = W * v.s, sh = H * v.s;
       v.x = sw < z.w ? (z.w - sw) / 2 : Math.min(0, Math.max(z.w - sw, v.x));
       v.y = sh < z.h ? (z.h - sh) / 2 : Math.min(0, Math.max(z.h - sh, v.y)); return v; }
-    function apply() { if (!map.clientWidth) return; clampView(view); layer.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")"; placePins(); }
+    function apply() { if (!map.clientWidth || is3) return; clampView(view); layer.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")"; placePins(); }
     function fitView() { var z = size(); fitS = Math.min(z.w / W, z.h / H) || 1; return { s: fitS, x: (z.w - W * fitS) / 2, y: (z.h - H * fitS) / 2 }; }
     function homeView() { var z = size(); fitView(); if (z.w < 640 && !full) return fitView(); if (z.w < 640) return viewFor(L.filter(function (l) { return l.t === "t2"; }), fitS * 3); return viewFor(L, fitS * 1.4); }
     function insets() { var m = size().w < 640; return { t: m ? 62 : 70, r: m ? 58 : 70, b: m ? 26 : 30, l: m ? 22 : 30, lab: m ? 110 : 160 }; }
@@ -514,10 +536,11 @@
       var aw = z.w - I.l - I.r - I.lab, ah = z.h - I.t - I.b;
       var s = Math.min(aw / Math.max(1, x1 - x0), ah / Math.max(1, y1 - y0), maxS || fitS * 3);
       s = Math.max(s, fitS, Math.max(z.w / W, z.h / H));
-      return { s: s, x: I.l + (aw - (x1 - x0) * s) / 2 - x0 * s, y: I.t + (ah - (y1 - y0) * s) / 2 - y0 * s };
+      return { pts: pts, s: s, x: I.l + (aw - (x1 - x0) * s) / 2 - x0 * s, y: I.t + (ah - (y1 - y0) * s) / 2 - y0 * s };
     }
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     function animateTo(t, ms) {
+      if (is3) { if (t.l) g3.look(t.l); else if (t.pts && t.pts.length && t.pts.length < L.length) g3.focus(t.pts); else g3.home(1300); return; }
       cancelAnimationFrame(anim); clampView(t);
       if (reduce || !ms) { view = t; apply(); return; }
       var f = { s: view.s, x: view.x, y: view.y }, t0 = performance.now();
@@ -532,14 +555,15 @@
     function dotHalf() { if (!dh) { dh = (L[0].el.querySelector(".dot").offsetWidth / 2) || 15; } return dh; }
     function labelWidth(l) { if (!l.lw) { var had = l.el.classList.contains("nolab"); l.el.classList.remove("nolab"); l.lw = Math.max(40, l.el.querySelector(".lab").offsetWidth - 13); if (had) l.el.classList.add("nolab"); } return l.lw; }
     function uiRects() { var mr = map.getBoundingClientRect(), out = [];
-      [quick, $(".ctl"), bar, $(".legend"), $(".mapside")].forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.width) return; out.push({ x0: r.left - mr.left - 4, y0: r.top - mr.top - 4, x1: r.right - mr.left + 4, y1: r.bottom - mr.top + 4 }); });
+      [quick, $(".ctl"), bar, $(".legend"), $(".mapside")].concat(D3 ? [$(".see3"), $(".bar3")] : []).forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.width) return; out.push({ x0: r.left - mr.left - 4, y0: r.top - mr.top - 4, x1: r.right - mr.left + 4, y1: r.bottom - mr.top + 4 }); });
       return out; }
+    function pos(l) { return is3 ? g3.pos(l) : [view.x + l.px * view.s, view.y + l.py * view.s]; }
     function placePins() {
       if (!L.length) return;
-      var placed = uiRects(), zw = size().w, z = view.s / fitS, hd = dotHalf(), mine = haveCount() ? openSet() : null;
-      L.forEach(function (q) { var qx = view.x + q.px * view.s, qy = view.y + q.py * view.s; placed.push({ x0: qx - hd, y0: qy - hd, x1: qx + hd, y1: qy + hd, own: q }); });
+      var placed = uiRects(), zw = size().w, z = is3 ? 3 : view.s / fitS, hd = dotHalf(), mine = haveCount() ? openSet() : null;
+      L.forEach(function (q) { var qp = pos(q), qx = qp[0], qy = qp[1]; placed.push({ x0: qx - hd, y0: qy - hd, x1: qx + hd, y1: qy + hd, own: q }); });
       L.slice().sort(function (a, b) { return (b === selected) - (a === selected) || (b === hovered) - (a === hovered) || (mine ? (!!mine[b.id]) - (!!mine[a.id]) : 0) || a.p - b.p; }).forEach(function (l) {
-        var sx = view.x + l.px * view.s, sy = view.y + l.py * view.s, el = l.el, ok = !!(mine && mine[l.id]);
+        var sp = pos(l), sx = sp[0], sy = sp[1], el = l.el, ok = !!(mine && mine[l.id]);
         var vis = l === selected || ((filter === "all" || l.cat === filter) && (!mine || ok));
         el.classList.toggle("dim", !vis); el.classList.toggle("ok", ok); el.classList.toggle("hov", l === hovered && l !== selected);
         var want = (isPhone() && !full) ? false : l === selected || l === hovered || ok || (vis && (l.p <= 1 || (l.p === 2 && z >= 1.6) || (l.p === 3 && z >= 2.3) || filter !== "all"));
@@ -557,6 +581,7 @@
         el.style.zIndex = l === selected ? 4 : l === hovered ? 3 : want ? 2 : 1;
         el.style.transform = "translate(" + (sx - hd - (left ? labelWidth(l) : 0)) + "px," + (sy - hd) + "px)";
       });
+      return placed;
     }
 
     /* ---------- selection, filters, highlight ---------- */
@@ -592,7 +617,7 @@
       return h + '</div>';
     }
     function select(l, fly) {
-      selected = l;
+      selected = l; if (g3) g3.sel(l); if (!l || !touring) stopTour();
       L.forEach(function (q) { q.el.classList.remove("sel"); });
       syncRows();
       if (!l) { card.classList.remove("on"); dpanel.hidden = true; sscroll.hidden = false; placePins(); return; }
@@ -607,7 +632,7 @@
         card.querySelector(".x").onclick = function () { select(null); };
       }
       if (fly) { var z = size(), s2 = Math.max(view.s, fitS * 2.2), mobile = z.w < 640, cx = useSide() ? z.w * .5 : mobile ? z.w / 2 : z.w * .66;
-        animateTo({ s: s2, x: cx - l.px * s2, y: (mobile ? z.h * .3 : z.h * .45) - l.py * s2 }, 450);
+        animateTo({ l: l, s: s2, x: cx - l.px * s2, y: (mobile ? z.h * .3 : z.h * .45) - l.py * s2 }, 450);
       } else placePins();
     }
     function setFilter(f) {
@@ -714,16 +739,21 @@
     function closeList() { list.classList.remove("on"); }
     /* ---------- full screen (moves the map to the top of the page, works on iPhone too) ---------- */
     var placeholder = null;
+    /* Inside the dashboard's frame on a phone, "full screen" is the frame, which is taller than the screen.
+       Size the map to what shows between the dashboard's top bar and bottom tabs, and scroll it into view. */
+    function fitFrame(on) { var w = $(".w"); w.style.height = "";
+      if (!on || !isPhone()) return; try { var f = window.frameElement; if (!f) return; var pw = window.parent, top = 72, h = pw.innerHeight - top - 68; if (f.clientHeight < h + 40) return;
+        w.style.height = Math.max(420, h) + "px"; pw.scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + pw.pageYOffset - top), behavior: "auto" }); } catch (_) {} }
     function setFull(on) {
-      if (on === full) return; full = on;
+      if (on === full) return; if (!on && is3 && isPhone()) go2(true); full = on;
       var b = $(".fullbtn");
       if (on) {
         placeholder = document.createElement("div"); placeholder.style.height = host.offsetHeight + "px";
         host.parentNode.insertBefore(placeholder, host); document.body.appendChild(host);
         host.classList.add("full"); document.documentElement.style.overflow = "hidden";
-        b.setAttribute("aria-label", "Exit full screen"); b.innerHTML = X_IC;
+        fitFrame(true); b.setAttribute("aria-label", "Exit full screen"); b.innerHTML = X_IC;
       } else {
-        host.classList.remove("full"); placeholder.parentNode.insertBefore(host, placeholder); placeholder.remove(); placeholder = null;
+        host.classList.remove("full"); fitFrame(false); placeholder.parentNode.insertBefore(host, placeholder); placeholder.remove(); placeholder = null;
         document.documentElement.style.overflow = "";
         b.setAttribute("aria-label", "Full screen"); b.innerHTML = FULL_IC;
       }
@@ -737,10 +767,10 @@
     map.addEventListener("touchmove", function (e) { if (full && !e.target.closest(".card,.list,.pick")) e.preventDefault(); }, { passive: false });
 
     /* ---------- gestures ---------- */
-    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.mapside";
+    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.mapside,.see3,.bar3,.lock3";
     function showHint(t) { hint.textContent = t; hint.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(function () { hint.classList.remove("on"); }, 1400); }
     map.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(UI)) return;
+      if (is3 || busy3 || e.target.closest(UI)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) { var a = Array.from(pts.values()); drag = null;
         pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), s: view.s, vx: view.x, vy: view.y, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 };
@@ -772,12 +802,14 @@
     map.addEventListener("wheel", function (e) {
       if (e.target.closest(".card,.list,.pick")) return;
       if (!(e.ctrlKey || e.metaKey) && !full) { showHint(/Mac|iPhone|iPad/.test(navigator.platform) ? "Hold ⌘ and scroll to zoom" : "Hold Ctrl and scroll to zoom"); return; }
-      e.preventDefault(); var r = map.getBoundingClientRect(); cancelAnimationFrame(anim);
+      e.preventDefault(); if (is3) { g3.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? .008 : .0022)), 0); return; }
+      var r = map.getBoundingClientRect(); cancelAnimationFrame(anim);
       zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .002)), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
     map.addEventListener("keydown", function (e) {
       if (e.target.closest(".card,.list,.pick") && e.key !== "Escape") return;
       var z = size(), k = e.key, st = 60;
+      if (is3 && !e.target.closest("select")) { var hit = true; if (k === "+" || k === "=") g3.zoom(.75); else if (k === "-") g3.zoom(1.33); else if (k === "ArrowLeft") g3.turn(-.25); else if (k === "ArrowRight") g3.turn(.25); else hit = false; if (hit) { e.preventDefault(); return; } }
       if (k === "+" || k === "=") zoomAt(1.3, z.w / 2, z.h / 2);
       else if (k === "-") zoomAt(1 / 1.3, z.w / 2, z.h / 2);
       else if (k === "ArrowLeft") { view.x += st; apply(); } else if (k === "ArrowRight") { view.x -= st; apply(); }
@@ -787,8 +819,10 @@
       e.preventDefault();
     });
     var ACTIONS = {
-      in: function (z) { animateTo({ s: Math.min(fitS * 6, view.s * 1.5), x: z.w / 2 - (z.w / 2 - view.x) * 1.5, y: z.h / 2 - (z.h / 2 - view.y) * 1.5 }, 250); },
-      out: function (z) { var f = Math.max(fitS * .9, view.s / 1.5) / view.s; animateTo({ s: view.s * f, x: z.w / 2 - (z.w / 2 - view.x) * f, y: z.h / 2 - (z.h / 2 - view.y) * f }, 250); },
+      go3: function () { go3(); }, go2: function () { go2(); }, tour3: function () { runTour(); }, unlock3: function () { $(".lock3").hidden = true; },
+      turnl: function () { stopTour(); g3.turn(-.5); }, turnr: function () { stopTour(); g3.turn(.5); },
+      in: function (z) { if (is3) { g3.zoom(.68); return; } animateTo({ s: Math.min(fitS * 6, view.s * 1.5), x: z.w / 2 - (z.w / 2 - view.x) * 1.5, y: z.h / 2 - (z.h / 2 - view.y) * 1.5 }, 250); },
+      out: function (z) { if (is3) { g3.zoom(1.47); return; } var f = Math.max(fitS * .9, view.s / 1.5) / view.s; animateTo({ s: view.s * f, x: z.w / 2 - (z.w / 2 - view.x) * f, y: z.h / 2 - (z.h / 2 - view.y) * f }, 250); },
       fit: function () { select(null); setFilter("all"); animateTo(homeView(), 350); },
       full: function () { setFull(!full); },
       list: function () { openList(); },
@@ -802,6 +836,45 @@
       clearhave: function () { have = {}; wal = {}; saveHave(); if (pick.classList.contains("on")) renderPick(); updateMine(); }
     };
     root.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (a && ACTIONS[a.dataset.a]) ACTIONS[a.dataset.a](size()); });
+
+    /* ---------- 3D (Pro members) ---------- */
+    var touring = false;
+    function level3() { try { return D3.level() || "guest"; } catch (_) { return "guest"; } }
+    function load3(src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = (D3.base || "assets/") + src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
+    function go3() {
+      if (is3 || busy3) return;
+      if (level3() !== "pro") { $(".lock3").hidden = false; return; }
+      var b = $(".see3"); busy3 = true; b.disabled = true; b.textContent = "Building the airport...";
+      (window.THREE ? Promise.resolve() : load3("vendor/three-0.159.0.min.js")).then(function () { return window.HRT_LOUNGE_3D ? 0 : load3("lounge-3d.js"); })
+        .then(function () { return new Promise(function (ok) { setTimeout(ok, 40); }); }).then(function () {
+          if (!g3) { g3 = window.HRT_LOUNGE_3D.create({ map: map, osm: OSM, lounges: L, still: reduce, small: window.matchMedia && matchMedia("(pointer: coarse)").matches,
+              place: placePins, cover: function () { return card.classList.contains("on") ? card.offsetWidth + 12 : 0; }, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
+            $(".gate3").innerHTML = '<option value="">Find my gate</option>' + "ABCDEFG".split("").map(function (k) { return '<optgroup label="Gates ' + k + '">' + g3.gates.filter(function (g) { return g[0] === k; }).sort(function (a, c) { return a.slice(1) - c.slice(1); }).map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</optgroup>"; }).join("");
+            if (document.documentElement.getAttribute("data-theme") === "dark") time3("night"); }
+          cancelAnimationFrame(anim); g3.sel(selected);
+          is3 = true; g3.enter(view); host.classList.add("is3"); map.setAttribute("aria-label", "Airport in 3D. Drag to turn it, use plus and minus to zoom.");
+        }).catch(function (e) { if (window.console) console.error(e); is3 = false; g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D can't run in this browser. The flat map still works."); })
+        .then(function () { busy3 = false; b.disabled = false; label3(); });
+    }
+    function go2(now) {
+      if (!is3) return; stopTour(); $(".gate3").value = ""; $(".near3").hidden = true;
+      var t = clampView(homeView()), end = function () { is3 = false; host.classList.remove("is3"); map.setAttribute("aria-label", "Airport map. Drag to move, use plus and minus to zoom."); view = homeView(); apply(); };
+      if (selected) select(null); if (now) { g3.stop(); end(); } else g3.leave(t, end);
+    }
+    function label3() { var pro = level3() === "pro"; $(".see3").innerHTML = "See it in 3D" + (pro ? "" : " <i>Pro</i>"); }
+    function time3(k) { g3.time(k); root.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.t === k); }); }
+    function stopTour() { if (!tour) return; clearTimeout(tour); tour = 0; $(".tour3").textContent = "Lounge tour"; }
+    function runTour() {
+      if (tour) { stopTour(); return; }
+      var q = L.filter(function (l) { return l.r != null && l.cat !== "soon"; }).sort(function (a, b) { return b.r - a.r; }), i = 0; setFilter("all"); $(".tour3").textContent = "Stop tour";
+      (function next() { if (i >= q.length) { stopTour(); select(null); return; } tour = tour || 1; touring = true; select(q[i++], true); touring = false; tour = setTimeout(next, 6500); })();
+    }
+    if (D3) {
+      label3(); map.addEventListener("pointerenter", label3); setTimeout(label3, 3000); setTimeout(label3, 9000);
+      root.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { time3(b.dataset.t); }; });
+      $(".gate3").onchange = function () { stopTour(); if (selected) select(null); var a = g3.gate(this.value), n = $(".near3"); n.hidden = !a.length;
+        if (a.length) n.innerHTML = "<b>Closest lounges to Gate " + esc(this.value) + ":</b> " + a.slice(0, 3).map(function (q) { return esc(q.l.short || q.l.name) + " (" + q.ft.toLocaleString() + " ft)"; }).join(", ") + ". Straight line, so your walk will be longer."; };
+    }
 
     /* ---------- guide cards: Show on map ---------- */
     var guides = GUIDES.filter(function (g) { return g.ids.some(function (id) { return byId[id]; }); });

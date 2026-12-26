@@ -1722,6 +1722,8 @@ class Component extends DCLogic {
       ms.purchasePlansWithCheckout({ priceId: priceId, successUrl: here + '#' + back + '&welcome=1', cancelUrl: location.href }).catch(() => this.setState({ buyMsg: 'Checkout did not open. Please try again, or text Scottie.' })); };
     const vwNow = this.state.viewer || (this._preview ? 'free' : 'guest');
     const isProNow = vwNow === 'pro' || vwNow === 'procal' || vwNow === 'proplus';
+    /* Dec 25: tools inside frames (the 3D lounge map) read the member's level from here */
+    if (typeof document !== 'undefined') { try { const lv = isProNow ? 'pro' : vwNow === 'guest' ? 'guest' : 'free'; if (document.documentElement.getAttribute('data-hrt-level') !== lv) document.documentElement.setAttribute('data-hrt-level', lv); } catch (x) {} }
     v.msJoin = (e) => { stop(e); modal('SIGNUP', { signup: { plans: [MS.free] } }).then((r) => { if (r) reload(); }); };
     v.msLogin = (e) => { stop(e); modal('LOGIN', { signup: { plans: [MS.free] } }).then((r) => { if (r) reload(); }); };
     v.msLogout = (e) => { stop(e); if (this._preview && !this.state.realMember) { try { history.replaceState(null, '', location.pathname + '#go=home'); } catch (x) {} this.setState({ viewer: 'free', shown: null, pg: null, nav: null }); return; } const ms = msd(); if (!ms) return; ms.logout().then(() => { location.href = location.pathname + '#go=home'; reload(); }).catch(reload); };
