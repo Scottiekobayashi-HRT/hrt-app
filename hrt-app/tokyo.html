@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Scottie's Tokyo Picks | Hawaii Reward Travel</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="/assets/vendor/maplibre-gl-4.7.1.css">
@@ -11,32 +12,31 @@
 </head>
 <body>
 <div id="tk">
+  <main id="mapWrap"><div id="map"></div><div id="msg" role="status">Loading Tokyo...</div></main>
+  <nav id="rail" aria-label="Filter by type">
+    <div id="types" class="chips" role="group" aria-label="Type"></div>
+    <div id="kinds" class="chips small" role="group" aria-label="Narrow it down" hidden></div>
+  </nav>
   <aside id="side" aria-label="Places">
     <button id="grab" type="button" aria-label="Show or hide the list"><i></i></button>
     <div id="listView">
-      <div class="head">
-        <h1>Scottie's Tokyo Picks</h1>
-        <p class="note">Tap an area or a place to dive in.</p>
-        <div class="srch"><input id="q" type="search" placeholder="Type a place or area" aria-label="Search places"></div>
-        <select id="area" aria-label="Choose an area"></select>
-        <div id="types" role="group" aria-label="Filter by type"></div>
-        <div id="kinds" role="group" aria-label="Narrow it down" hidden></div>
-        <p id="count" aria-live="polite"></p>
-      </div>
+      <header class="hero">
+        <button type="button" id="bDash" hidden>&lsaquo; Dashboard</button>
+        <div class="ask"><img src="/assets/scottie.jpg" alt="Scottie" width="56" height="56"><h1>What does Scottie recommend in Tokyo?</h1></div>
+      </header>
+      <div class="srch"><input id="q" type="search" placeholder="Type a place, food, or area" aria-label="Search places"></div>
+      <div id="areas" class="strip" role="group" aria-label="Pick an area"></div>
+      <div class="bar"><b id="count" aria-live="polite"></b><button type="button" id="bClear" hidden>Show all of Tokyo</button></div>
       <ul id="list"></ul>
     </div>
     <div id="card" hidden></div>
   </aside>
-  <main id="mapWrap">
-    <div id="map"></div>
-    <div id="msg" role="status">Loading Tokyo...</div>
-    <div id="ctl">
-      <button type="button" id="bAll">All of Tokyo</button>
-      <button type="button" id="b3d" aria-pressed="true">3D</button>
-      <button type="button" id="bNight" aria-pressed="false">Night</button>
-      <button type="button" id="bFull" hidden>Full screen</button>
-    </div>
-  </main>
+  <div id="ctl">
+    <button type="button" id="bAll">All of Tokyo</button>
+    <button type="button" id="b3d" aria-pressed="true">3D</button>
+    <button type="button" id="bNight" aria-pressed="false">Night</button>
+    <button type="button" id="bFull" hidden>Full screen</button>
+  </div>
 </div>
 <script src="/assets/vendor/maplibre-gl-4.7.1.js"></script>
 <script src="/data/tokyo-places-sample.js"></script>
