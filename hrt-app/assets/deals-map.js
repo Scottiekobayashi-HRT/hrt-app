@@ -343,7 +343,7 @@
       card.style.setProperty("--c", KINDS[d.k].c);
       var near = !d.ll ? [] : onMap.filter(function (x) { return x !== d && Math.abs(x.ll[0] - d.ll[0]) < .008 && Math.abs(x.ll[1] - d.ll[1]) < .008; });
       card.innerHTML = '<span class="grab" aria-hidden="true"></span><button type="button" class="x" aria-label="Close">×</button>' +
-        '<span class="cat"><i></i>' + esc(KINDS[d.k].one) + (d.r === "Top pick" ? " · Top pick" : "") + (d.fr ? " · " + (d.fr === "new" ? "New this week" : "Updated this week") : "") + '</span><h3>' + esc(d.b) + '</h3><div class="meta">' + esc(d.place) + (d.m ? " · " + esc(d.m) : "") + '</div>' +
+        '<span class="cat"><i></i>' + esc(KINDS[d.k].one) + (d.fr ? " · " + (d.fr === "new" ? "New this week" : "Updated this week") : "") + '</span><h3>' + esc(d.b) + '</h3><div class="meta">' + esc(d.place) + (d.m ? " · " + esc(d.m) : "") + '</div>' +
         '<div class="big"><b>' + esc(d.head) + '</b><span class="' + (d.days <= 30 ? "soon" : "") + '">' + (d.ends ? "Ends " + d.ends + " · " + (d.days === 0 ? "last day" : d.days + (d.days === 1 ? " day" : " days") + " left") : "") + '</span></div>' +
         (d.kk.length ? '<div class="perks">' + d.kk.map(function (k) { return "<span>" + esc(k) + "</span>"; }).join("") + "</div>" : "") +
         (d.d ? "<p>" + esc(d.d) + "</p>" : "") + '<div class="id">Bring your Hawaii ID. Rates and dates are set by the business.</div>' +

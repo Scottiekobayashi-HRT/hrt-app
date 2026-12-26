@@ -189,7 +189,6 @@
 
  /* ---------- hotel quick filters ---------- */
  var QUICK = [
-  { k:"top",   name:"Top picks",      test:function(d){ return d.r === "Top pick"; } },
   { k:"park",  name:"Free parking",   test:function(d){ return d.k.indexOf("Free parking") > -1; } },
   { k:"fee",   name:"No resort fee",  test:function(d){ return d.k.indexOf("Resort fee waived") > -1; } },
   { k:"bfast", name:"Breakfast",      test:function(d){ return d.k.indexOf("Breakfast included") > -1; } },
@@ -284,9 +283,9 @@
   if(d.m) meta.push(esc(d.m));
   return '<button type="button" class="fcard" data-tier="'+t+'" data-idx="'+DEALS.indexOf(d)+'">'
    + '<div class="fthumb"'+thumbStyle(d)+'><span class="isl">'+svg("pin",12)+esc(where(d))+'</span>'+flag
-   + '<span class="band '+t+'">'+esc(d.r)+'</span><span class="cab">'+esc(CAT_NAME[d._c]||d.g)+'</span></div>'
+   + '<span class="cab">'+esc(CAT_NAME[d._c]||d.g)+'</span></div>'
    + '<div class="fbody">'
-   + '<div class="frow"><span class="fcity">'+esc(d.b)+'</span><span class="fscore">SCORE <b class="tnum">'+d.s+'</b></span></div>'
+   + '<div class="frow"><span class="fcity">'+esc(d.b)+'</span></div>'
    + '<div class="fdesc">'+esc(d.t)+'</div>'
    + '<div class="fprice tnum">'+esc(h.big)+(h.small ? ' <small>'+esc(h.small)+'</small>' : '')+'</div>'
    + (meta.length ? '<div class="fmeta">'+meta.join('<span aria-hidden="true">&middot;</span>')+'</div>' : '')
@@ -299,7 +298,7 @@
   var t = tierOf(d), h = headline(d);
   return '<button type="button" class="acard" data-idx="'+DEALS.indexOf(d)+'">'
    + '<span class="athumb"'+thumbStyle(d)+'></span>'
-   + '<span class="abody"><span class="atop"><span class="aname">'+esc(d.b)+'</span><span class="band '+t+'">'+d.s+'</span></span>'
+   + '<span class="abody"><span class="atop"><span class="aname">'+esc(d.b)+'</span></span>'
    + '<span class="aoffer">'+esc(d.t)+'</span>'
    + '<span class="ameta"><b>'+esc(h.big)+'</b><span>'+esc(where(d))+'</span><span class="'+(d.dl<=60?'soon':'')+'">'+esc(daysLabel(d))+'</span></span>'
    + '</span></button>';
@@ -313,12 +312,12 @@
    + '<span class="lname"><b>'+esc(d.b)+'</b><span>'+esc(d.t)+'</span></span>'
    + '<span class="lwhere">'+esc(where(d))+(d.h && d._isl !== "all" ? '<small>'+esc(d.h)+'</small>' : '')+'</span>'
    + '<span class="ldeal tnum">'+esc(h.big)+(h.small ? '<small>'+esc(h.small)+'</small>' : '')+'</span>'
-   + '<span class="lscore band '+t+'">'+d.s+'</span>'
+   + '<span></span>'
    + '<span class="lend'+(d.dl <= 60 ? ' soon' : '')+'">'+esc(daysLabel(d))+'</span>'
    + '<span class="lgo" aria-hidden="true">&rsaquo;</span>'
    + '</button>';
  }
- var LHEAD = '<div class="lhead"><span></span><span>Hotel and offer</span><span>Island</span><span>Deal</span><span>Score</span><span>Good through</span><span></span></div>';
+ var LHEAD = '<div class="lhead"><span></span><span>Hotel and offer</span><span>Island</span><span>Deal</span><span></span><span>Good through</span><span></span></div>';
  function isPhone(){ return window.matchMedia("(max-width:760px)").matches; }
  function block(list, seeAll){
   if(!list.length) return "";
@@ -369,8 +368,8 @@
   $("spotHead").textContent = h.big;
   $("spotSub").textContent = top.v && top.p ? "from $" + top.v + " a night" : "";
   $("spotType").textContent = "Hotel";
-  $("spotMeta").innerHTML = "Value score <b>" + top.s + "</b>" + (top.m ? " &middot; " + esc(top.m) : "")
-   + " &middot; " + esc(top.dl <= 60 ? daysLabel(top).toLowerCase() : "good t" + daysLabel(top).slice(1));
+  $("spotMeta").innerHTML = (top.m ? esc(top.m) + " &middot; " : "")
+   + esc(top.dl <= 60 ? daysLabel(top).toLowerCase() : "good t" + daysLabel(top).slice(1));
   $("spotChips").innerHTML = top.k.map(function(p){ return '<span class="chip">'+esc(p)+'</span>'; }).join("");
   $("spotBtn").onclick = function(){ openDialog(top); };
  }
@@ -574,10 +573,9 @@
   if(d.m) rows.push("<dt>Loyalty</dt><dd>" + esc(d.m) + ". Confirm points and elite night credit at booking, since some resident rates are excluded.</dd>");
   var exact = new Date(d.e + "T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
   rows.push("<dt>Good through</dt><dd>" + esc(exact) + (d.dl <= 60 ? ", " + esc(daysLabel(d).toLowerCase()) : "") + "</dd>");
-  rows.push("<dt>Value score</dt><dd>" + d.s + " out of 99</dd>");
   var dlg = $("dlg");
   dlg.innerHTML = '<div class="dh"><button class="x" type="button" data-close aria-label="Close">&times;</button>'
-   + '<span class="band '+t+'">'+esc(d.r)+'</span><h3>'+esc(d.b)+'</h3><p>'+esc(d.t)+'</p></div>'
+   + '<h3>'+esc(d.b)+'</h3><p>'+esc(d.t)+'</p></div>'
    + '<div class="db">'
    + (d.d ? '<p class="ex">'+esc(d.d)+'</p>' : '')
    + '<dl>'+rows.join("")+'</dl>'
@@ -771,7 +769,7 @@
  function showPopup(f){
   var d = DEALS[f.properties.idx]; if(!d) return;
   var h = headline(d), t = tierOf(d);
-  var html = '<div class="mpop"><span class="band '+t+'">'+esc(d.r)+' &middot; '+d.s+'</span>'
+  var html = '<div class="mpop">'
    + '<b>'+esc(d.b)+'</b><span class="mdeal">'+esc(h.big)+(h.small ? ' <small>'+esc(h.small)+'</small>' : '')+'</span>'
    + '<span class="mwhere">'+esc(where(d))+(d.h && d._isl !== "all" ? ', '+esc(d.h) : '')+' &middot; '+esc(daysLabel(d))+'</span>'
    + '<button type="button" class="btn coral" data-open="'+f.properties.idx+'">View offer &rarr;</button></div>';

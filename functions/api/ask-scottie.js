@@ -18,13 +18,12 @@
      DAILY_SEARCHES         variable optional, award searches per member per day (default 15)
      ALERT_EVERY_HOURS      variable optional, hours between seat alert checks (default 6)
 
-     FREE_QUESTIONS         variable optional, total questions a Free member gets (default 3)
 
    Who gets what (Dec 16 levels: Free and Pro, plus Pro-only add-ons):
      Pro (any Pro plan, founding $9.99 members, add-ons, Ohana coaching clients)
                                full coaching, My Wallet, live transfer bonuses, Text Scottie
      Pro + calendar            same, and Atmos questions point to their own calendar
-     Free (logged in)          FREE_QUESTIONS questions in total, then a nudge to Pro
+     Ohana Member (free)       the same questions and daily limit as Pro (Dec 25)
      Not logged in             nothing (the app asks them to join free)
 --------------------------------------------------------------------------- */
 
@@ -919,7 +918,7 @@ function describeBonuses(bonuses, held) {
 }
 
 function planLabel(m) {
-  if (m.free) return "Free member (a few questions only; see FREE MEMBER below)";
+  if (m.free) return "Ohana Member (free; see OHANA MEMBER below)";
   const parts = [m.pro ? "Pro member" : "Ohana coaching client"];
   if (m.calendar) parts.push("has Scottie's Atmos Points Calendar");
   return parts.join(", ");
@@ -988,7 +987,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
         " Then add " + ATMOS_PITCH + " on its own line; the app shows a button. Once per chat at most.",
     "",
     m.free
-      ? "FREE MEMBER: this member is on the Free level and gets only a few questions with me. Answer their question well but briefly. Don't hand off with " + HANDOFF + " ; if they need the real me about a card, say they can text me at 808-354-5216. Other coaching questions are part of Pro. Don't mention how many questions they have left; the app does that."
+      ? "OHANA MEMBER (free): answer any points, card, or award travel question the same way you would for a Pro member. If it's beyond what I know, say it's beyond my area of expertise and point them to who can help, like the bank's website or their mortgage broker. Never promise one-on-one time with me."
       : "",
     "",
     "THINGS I NEVER DO:",
@@ -1173,11 +1172,9 @@ export async function onRequestGet({ request, env }) {
     return json({ ok: true, client: true, max: MAX_ALERTS, alerts: list.map(publicAlert), unread: list.reduce((n, a) => n + (a.unread || 0), 0) });
   }
   const limit = parseInt(env.DAILY_MESSAGES || "40", 10);
-  const freeLimit = parseInt(env.FREE_QUESTIONS || "3", 10);
   return json({
     ok: true,
     level: m.free ? "free" : "pro",
-    freeLeft: m.free ? await freeLeft(env, m.id, freeLimit) : undefined,
     client: m.client,
     pro: m.pro,
     calendar: m.calendar,
@@ -1200,12 +1197,9 @@ export async function onRequestPost({ request, env }) {
 
   const m = await loadMember(env, bearer(request));
   if (m.error) return json({ error: m.error }, 401);
-  const freeLimit = parseInt(env.FREE_QUESTIONS || "3", 10);
+  /* Dec 25 (Scottie): Ohana and Pro members can ask the same questions. One daily limit for everyone. */
   let left;
-  if (m.free) {
-    left = await spendFree(env, m.id, freeLimit);
-    if (left < 0) return json({ error: "free_limit", freeLeft: 0 }, 403);
-  } else {
+  {
     const msgLimit = parseInt(env.DAILY_MESSAGES || "40", 10);
     left = await spend(env, "msg", m.id, msgLimit);
     if (left < 0) return json({ error: "daily_limit" }, 429);
@@ -1328,7 +1322,6 @@ export async function onRequestPost({ request, env }) {
     handoff,
     textNumber: handoff && m.client ? (env.SCOTTIE_TEXT_NUMBER || "") : "",
     level: m.free ? "free" : "pro",
-    freeLeft: m.free ? left : undefined,
     seats,
     trip,
     watch: offer ? watch : null,
