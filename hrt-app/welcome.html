@@ -102,7 +102,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   }
   function times() {
     return '<fieldset class="f"><legend>How would you like to talk?</legend>' + chips('how', ['Phone', 'Video'], D.how) + '</fieldset>' +
-      '<fieldset class="f"><legend>Pick a time</legend><p class="hint">It takes about 10 minutes. Hawaii time.</p>' + chips('slot', slots(), D.slot) + '</fieldset>';
+      '<fieldset class="f"><legend>Pick a time</legend><p class="hint">Hawaii time.</p>' + chips('slot', slots(), D.slot) + '</fieldset>';
   }
 
   var V = {
@@ -117,11 +117,11 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
     },
     2: function () {
       var y = new Date().getFullYear(), ys = '<option>Over 2 years ago</option>'; for (var i = 0; i < 20; i++) ys += '<option>' + (y - i) + '</option>';
-      return head('Which credit cards do you have?', 'Add every credit card, even ones you don\u2019t use or already closed. Also add cards where you\u2019re an authorized user on someone else\u2019s account. The month you opened it tells me when it\u2019s safe to get your next one.') +
+      return head('Which credit cards do you have?', 'Add every card you have open now, even ones you don\u2019t use, and any card where you\u2019re an authorized user. If you\u2019ve ever had a Chase, Capital One, or Amex card that you don\u2019t have anymore, add that too. It can change which card I suggest.') +
         (D.cards.length ? '<ul class="cards">' + D.cards.map(function (c, i) { return '<li><span>' + esc(c.name) + '<small>' + (c.m ? 'Opened ' + c.m + ' ' + c.y : /^\d/.test(c.y) ? 'Opened in ' + c.y : c.y ? 'Opened over 2 years ago' : 'Not sure when') + (c.t ? '. ' + esc(c.t) : '') + '</small></span><button class="link" type="button" data-a="del" data-i="' + i + '" aria-label="Remove ' + esc(c.name) + '">Remove</button></li>'; }).join('') + '</ul>' : '') +
         '<div class="box"><div class="f"><label for="cname">Card name</label><input id="cname" type="text" list="catalog" autocomplete="off" placeholder="Start typing a card name"><datalist id="catalog">' + ((window.HRT_WALLET_CATALOG || {}).cards || []).map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist><p class="hint">Not on the list? Just type it. No card numbers, please.</p></div>' +
         '<div class="row"><div class="f"><label for="cm">Month opened</label><select id="cm"><option value="">Not sure</option>' + MON.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div><div class="f"><label for="cy">Year</label><select id="cy"><option value="">Not sure</option>' + ys + '</select></div></div>' +
-        '<div class="f"><label for="ct">Is it yours, and is it open?</label><select id="ct"><option value="">Mine, and it\u2019s open</option><option value="Closed">Mine, but I closed it</option><option value="Authorized user">I\u2019m an authorized user</option></select></div>' +
+        '<div class="f"><label for="ct">Do you still have it?</label><select id="ct"><option value="">Yes, it\u2019s mine</option><option value="Closed">No, I used to have it, but I closed it</option><option value="Authorized user">It\u2019s someone else\u2019s, and I\u2019m an authorized user</option></select></div>' +
         '<div><button class="btn" type="button" data-a="add">Add this card</button></div></div>' +
         (D.cards.length ? '' : '<label class="check"><input type="checkbox" id="none"' + (D.none ? ' checked' : '') + '><span>I don\u2019t have any credit cards yet.</span></label>') + nav('Next: spending and trips');
     },
