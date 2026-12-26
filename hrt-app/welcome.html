@@ -97,12 +97,12 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   /* Sample times only. The real ones come from Scottie's booking calendar. */
   function slots() {
     var out = [], d = new Date(), n = 0;
-    while (n < 3) { d.setDate(d.getDate() + 1); if (d.getDay() > 0 && d.getDay() < 5) { n++; ['4:00 PM', '4:15 PM', '4:30 PM', '4:45 PM'].forEach(function (t) { out.push(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + t); }); } }
+    while (n < 3) { d.setDate(d.getDate() + 1); if (d.getDay() > 0 && d.getDay() < 5) { n++; ['4:00 PM', '4:30 PM', '5:00 PM'].forEach(function (t) { out.push(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + t); }); } }
     return out;
   }
   function times() {
     return '<fieldset class="f"><legend>How would you like to talk?</legend>' + chips('how', ['Phone', 'Video'], D.how) + '</fieldset>' +
-      '<fieldset class="f"><legend>Pick a time</legend><p class="hint">Calls start every 15 minutes. Hawaii time.</p>' + chips('slot', slots(), D.slot) + '</fieldset>';
+      '<fieldset class="f"><legend>Pick a time</legend><p class="hint">It takes about 10 minutes. Hawaii time.</p>' + chips('slot', slots(), D.slot) + '</fieldset>';
   }
 
   var V = {

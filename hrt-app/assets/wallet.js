@@ -1215,9 +1215,9 @@
      every box reads its own sheet field. Otherwise the boxes work it out from the wallet. */
   /* Only wording Scottie has approved can show under the bold line (Nov 13: "no rogue
      sentence"). Anything else is hidden. Filled in once he approves the list. */
-  var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13 */
+  var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13; bonus-post line removed Dec 26 */
     "Apply with the link Scottie sent you", "Tell Scottie when the bank decides", "Finish your minimum spend",
-    "Tell Scottie when your bonus points post", "Apply for your next card", "Decide to keep, downgrade or cancel a card",
+    "Apply for your next card", "Decide to keep, downgrade or cancel a card",
     "Text Scottie about your next step", "Reply to Scottie's last text", "Scottie will text you when it's time"];
   function approvedText(t) { return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
   /* Households (Scottie's ruling, Nov 17): one login per household; a switcher shows each linked
