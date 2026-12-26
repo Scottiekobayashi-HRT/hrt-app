@@ -14,9 +14,22 @@ h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
 .note{margin:4px 0 12px;color:#5a6472;font-size:14px}
 .srch{display:flex;gap:8px;align-items:center}
 .srch input{flex:1;min-width:0;height:44px;border:1px solid #cfc9c0;border-radius:10px;padding:0 14px;background:#fff}
-#types{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-#types button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #f0c7ae;background:#fdf0e7;color:#a4481c;font-weight:700;font-size:14px}
-#types button[aria-pressed=true]{background:#1b2430;border-color:#1b2430;color:#fff}
+#types,#kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#kinds{border-top:1px solid #eeeae4;padding-top:10px}
+#listView .head [role=group] button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #f0c7ae;background:#fdf0e7;color:#a4481c;font-weight:700;font-size:14px}
+#listView .head [role=group] button[aria-pressed=true]{background:#1b2430;border-color:#1b2430;color:#fff}
+#listView .head [role=group] button{display:inline-flex;align-items:center;gap:6px}
+#listView .head [role=group] button:has(.dot){padding-left:5px}
+.dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.dot svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#area{width:100%;height:44px;margin-top:10px;border:1px solid #cfc9c0;border-radius:10px;padding:0 10px;background:#fff}
+#count{margin:10px 0 0;font-size:14px;color:#5a6472}
+.star{color:#d97040;font-style:normal}.pk{color:#a4481c;font-weight:700}
+.bub{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;transition:opacity .3s;z-index:1}
+.bub b{width:52px;height:52px;border-radius:50%;background:#1b2430;border:3px solid #fff;color:#fff;display:grid;place-items:center;font-size:17px;box-shadow:0 3px 10px rgba(27,36,48,.35)}
+.bub:hover b{background:#d97040}
+.bub span{background:#fff;color:#1b2430;font-weight:700;font-size:13px;line-height:1.2;padding:3px 8px;border-radius:9px;box-shadow:0 1px 5px rgba(27,36,48,.25);white-space:nowrap}
+.bub.off{opacity:0;pointer-events:none;visibility:hidden}
 #list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;overscroll-behavior:contain}
 #list button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid #eeeae4;padding:12px 20px;min-height:64px}
 #list button:hover{background:#fdf8f3}
@@ -58,13 +71,15 @@ h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
   #grab{display:grid;place-items:center;width:100%;height:28px;flex:none;background:none;border:0}
   #grab i{width:44px;height:5px;border-radius:3px;background:#c9c3ba}
   .head{padding:0 16px 12px}.note{margin:2px 0 8px}h1{font-size:19px}
-  #types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#types button{flex:none;min-height:40px}
+  #types,#kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#listView .head [role=group] button{flex:none;min-height:40px}
   #card{padding:0 16px 24px}.pic{height:120px}
   #ctl{top:10px;left:10px}#ctl button{padding:0 13px;font-size:14px}
   .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:172px}
   #tk.mid .maplibregl-ctrl-bottom-right{bottom:52%}
   #tk.mid .maplibregl-ctrl-group{display:none}
   .srch input{font-size:16px}
+  .bub b{width:36px;height:36px;font-size:14px;border-width:2px}.bub span{font-size:11px;padding:2px 6px}
+  #area{margin-top:8px}
 }
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
 /* Dark mode follows the dashboard */
