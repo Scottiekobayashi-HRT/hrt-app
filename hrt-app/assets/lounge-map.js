@@ -400,6 +400,12 @@
     '.g h3{font-family:var(--d);font-weight:800;font-size:16px;margin:2px 0 0;line-height:1.2;color:var(--text);letter-spacing:normal;text-transform:none}',
     '.g p{margin:0;color:var(--muted);font-size:13.5px}',
     '.g .go{margin-top:auto;font-weight:800;font-size:13px;color:var(--coral-ink);display:inline-flex;gap:6px;align-items:center}:host(.dark) .g .go{color:var(--coral)}.g .go svg{width:14px;height:14px;fill:currentColor}',
+    /* Dec 25 (Scottie): the list sits under the map, so the map gets the full width */
+    ':host(.wide) .lay,:host(.mid) .lay,:host(.wide.nolist) .lay{grid-template-columns:minmax(0,1fr)}:host(.wide:not(.full)) .side,:host(.mid:not(.full)) .side{display:flex;height:auto;min-height:0}',
+    ':host(.wide) .sscroll,:host(.mid) .sscroll{overflow:visible}:host(.wide) .slist,:host(.mid) .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 10px;padding:0 12px 14px}.slist .grp{grid-column:1/-1}.slist .row.off{display:none}.row .rt.top{display:block;padding:0;border:0}',
+    '.sbar .icb,:host .mapside{display:none!important}:host(.mid) .foot [data-a=list]{display:none}:host(.full) .foot [data-a=list]{display:flex!important}',
+    ':host(.wide:not(.full)) .quick [data-q=mine],:host(.wide:not(.full)) .quick [data-q=pp]{display:flex!important}:host(.wide:not(.full)) .minebar:not([hidden]){display:flex!important}',
+    ':host(.is3) .layer{visibility:hidden}:host(.is3) .map{cursor:grab;user-select:none;-webkit-user-select:none}:host(.is3) .map.drag,:host(.is3) .map.drag *{cursor:grabbing!important}.pin,.pin *{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}:host(.is3) .minebar{top:auto;bottom:66px}',
     /* 3D view */
     '.gl3,.ov3{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .35s}.ov3{pointer-events:none}.gl3{outline:none;touch-action:pan-y}:host(.full) .gl3{touch-action:none}',
     ':host(.is3) .gl3,:host(.is3) .ov3{opacity:1;visibility:visible}:host(.is3) .quick{display:none!important}:host(.is3) .lab{box-shadow:0 2px 8px rgba(10,20,34,.3)}',
@@ -410,7 +416,7 @@
     '.bar3 select,.tour3{font:inherit;font-size:13.5px;font-weight:700;min-height:44px;border-radius:12px;padding:0 12px;box-shadow:0 4px 14px rgba(10,20,34,.3)}.bar3 select{border:0;background:var(--surface);color:var(--text)}.tour3{border:0;background:#fde7da;color:#9c3f12;font-weight:800}',
     '.near3{flex-basis:100%;margin:0;justify-self:start;background:var(--surface);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 4px 14px rgba(10,20,34,.25);max-width:430px}',
     '.turn{display:none}:host(.is3) .turn{display:grid}' +
-    ':host(.ph.is3) .card{max-height:54%}',
+    ':host(.ph.is3) .card{max-height:54%}:host(.mid.is3) .card{max-height:62%}',
     ':host(.ph) .seg3 button{font-size:12.5px;padding:0 8px}:host(.ph) .bar3{gap:6px;max-width:calc(100% - 72px)}:host(.ph) .bar3 select,:host(.ph) .tour3{font-size:12.5px;padding:0 9px}:host(.ph) .near3{font-size:12.5px}',
     '.lock3{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 28px));height:max-content;z-index:7;background:#1b2430;color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 18px 50px rgba(10,20,34,.5)}.lock3 h3{font-family:var(--d);font-weight:800;font-size:21px;line-height:1.2;margin:0 40px 8px 0}.lock3 p{margin:0 0 16px;font-size:15px;line-height:1.5}.lock3 a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:#fde7da;color:#9c3f12;font-weight:800}.lock3 .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1}',
     '@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}'
@@ -474,6 +480,7 @@
       '</div>';
 
     var $ = function (s) { return root.querySelector(s); };
+    $(".lay").appendChild($(".side"));
     var map = $(".map"), layer = $(".layer"), pinsEl = $(".pins"), card = $(".card"), list = $(".list"), pick = $(".pick"), hint = $(".hint"), quick = $(".quick"), side = $(".slist"), bar = $(".minebar");
     layer.style.width = W + "px"; layer.style.height = H + "px";
     var view = { s: 1, x: 0, y: 0 }, fitS = 1, filter = "all", selected = null, hovered = null, anim = null, full = false;
@@ -557,10 +564,12 @@
     function uiRects() { var mr = map.getBoundingClientRect(), out = [];
       [quick, $(".ctl"), bar, $(".legend"), $(".mapside")].concat(D3 ? [$(".see3"), $(".bar3")] : []).forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.width) return; out.push({ x0: r.left - mr.left - 4, y0: r.top - mr.top - 4, x1: r.right - mr.left + 4, y1: r.bottom - mr.top + 4 }); });
       return out; }
+    var uiC = null, uiT = 0;
     function pos(l) { return is3 ? g3.pos(l) : [view.x + l.px * view.s, view.y + l.py * view.s]; }
     function placePins() {
       if (!L.length) return;
-      var placed = uiRects(), zw = size().w, z = is3 ? 3 : view.s / fitS, hd = dotHalf(), mine = haveCount() ? openSet() : null;
+      var tnow = performance.now(); if (!is3 || !uiC || tnow - uiT > 250) { uiC = uiRects(); uiT = tnow; }
+      var placed = uiC.slice(), zw = size().w, z = is3 ? 3 : view.s / fitS, hd = dotHalf(), mine = haveCount() ? openSet() : null;
       L.forEach(function (q) { var qp = pos(q), qx = qp[0], qy = qp[1]; placed.push({ x0: qx - hd, y0: qy - hd, x1: qx + hd, y1: qy + hd, own: q }); });
       L.slice().sort(function (a, b) { return (b === selected) - (a === selected) || (b === hovered) - (a === hovered) || (mine ? (!!mine[b.id]) - (!!mine[a.id]) : 0) || a.p - b.p; }).forEach(function (l) {
         var sp = pos(l), sx = sp[0], sy = sp[1], el = l.el, ok = !!(mine && mine[l.id]);
@@ -588,7 +597,7 @@
     var PIN_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
     var INFO_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>';
     var dpanel = $(".detail"), sscroll = $(".sscroll");
-    function useSide() { return host.classList.contains("wide") && !host.classList.contains("nolist") && !full; }
+    function useSide() { return false; } /* details open on the map now that the list is under it */
     /* Every way in for one lounge, grouped by how it works, from the same rules as "How do you get in?" */
     function waysFor(l) {
       var by = {}, order = [], p = picked();
@@ -723,7 +732,7 @@
         r.classList.toggle("no", !!m && !m[l.id]); r.classList.toggle("sel", l === selected); r.classList.toggle("hov", l === hovered); });
       $(".scnt").textContent = n + (n === 1 ? " lounge" : " lounges") + (filter === "all" ? "" : " · " + CATS[filter].label);
     }
-    side.addEventListener("click", function (e) { var r = e.target.closest(".row"); if (!r) return; var l = byId[r.dataset.id]; select(l, true); });
+    side.addEventListener("click", function (e) { var r = e.target.closest(".row"); if (!r) return; var l = byId[r.dataset.id]; $(".w").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); select(l, true); });
     side.addEventListener("mouseover", function (e) { var r = e.target.closest(".row"), l = r ? byId[r.dataset.id] : null; if (l !== hovered) { hovered = l; syncRows(); placePins(); } });
     side.addEventListener("mouseleave", function () { hovered = null; syncRows(); placePins(); });
     function renderList() {
@@ -781,6 +790,7 @@
     });
     map.addEventListener("pointermove", function (e) {
       if (!pts.has(e.pointerId)) return;
+      if (e.pointerType === "mouse" && !e.buttons) { dropDrag(); return; } /* let go where we could not see it */
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       var r = map.getBoundingClientRect();
       if (pinch && pts.size >= 2) { var a = Array.from(pts.values()), d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
@@ -798,6 +808,8 @@
       if (drag && drag.touchOnly && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 10 && !e.target.closest(UI)) { if (isPhone()) setFull(true); else select(null); }
       drag = null;
     }
+    function dropDrag() { pts.clear(); pinch = null; drag = null; map.classList.remove("drag"); }
+    window.addEventListener("blur", dropDrag); map.addEventListener("dragstart", function (e) { e.preventDefault(); });
     map.addEventListener("pointerup", up); map.addEventListener("pointercancel", up);
     map.addEventListener("wheel", function (e) {
       if (e.target.closest(".card,.list,.pick")) return;
@@ -838,7 +850,7 @@
     root.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (a && ACTIONS[a.dataset.a]) ACTIONS[a.dataset.a](size()); });
 
     /* ---------- 3D (Pro members) ---------- */
-    var touring = false;
+    var touring = false, hinted = false;
     function level3() { try { return D3.level() || "guest"; } catch (_) { return "guest"; } }
     function load3(src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = (D3.base || "assets/") + src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
     function go3() {
@@ -848,11 +860,11 @@
       (window.THREE ? Promise.resolve() : load3("vendor/three-0.159.0.min.js")).then(function () { return window.HRT_LOUNGE_3D ? 0 : load3("lounge-3d.js"); })
         .then(function () { return new Promise(function (ok) { setTimeout(ok, 40); }); }).then(function () {
           if (!g3) { g3 = window.HRT_LOUNGE_3D.create({ map: map, osm: OSM, lounges: L, still: reduce, small: window.matchMedia && matchMedia("(pointer: coarse)").matches,
-              place: placePins, cover: function () { return card.classList.contains("on") ? card.offsetWidth + 12 : 0; }, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
+              skip: function (e) { return !!(e.target.closest && e.target.closest(".ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.see3,.bar3,.lock3")); }, place: placePins, cover: function () { return card.classList.contains("on") ? card.offsetWidth + 12 : 0; }, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
             $(".gate3").innerHTML = '<option value="">Find my gate</option>' + "ABCDEFG".split("").map(function (k) { return '<optgroup label="Gates ' + k + '">' + g3.gates.filter(function (g) { return g[0] === k; }).sort(function (a, c) { return a.slice(1) - c.slice(1); }).map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</optgroup>"; }).join("");
             if (document.documentElement.getAttribute("data-theme") === "dark") time3("night"); }
           cancelAnimationFrame(anim); g3.sel(selected);
-          is3 = true; g3.enter(view); host.classList.add("is3"); map.setAttribute("aria-label", "Airport in 3D. Drag to turn it, use plus and minus to zoom.");
+          is3 = true; g3.enter(view); host.classList.add("is3"); if (!hinted) { hinted = true; setTimeout(function () { if (is3) showHint("Drag to turn the airport. Hold Shift and drag to move it."); }, 2300); } map.setAttribute("aria-label", "Airport in 3D. Drag to turn it, use plus and minus to zoom.");
         }).catch(function (e) { if (window.console) console.error(e); is3 = false; g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D can't run in this browser. The flat map still works."); })
         .then(function () { busy3 = false; b.disabled = false; label3(); });
     }
@@ -888,15 +900,17 @@
     /* ---------- size classes (the dashboard sidebar takes room, so go by the widget's own width) ---------- */
     var lastW = 0;
     function resetMeasures() { dh = 0; L.forEach(function (l) { l.lw = 0; }); }
-    function sizeClasses() { if (full) return; var w = host.clientWidth; if (!w) return;
-      host.classList.toggle("wide", w >= 900); host.classList.toggle("mid", w < 900 && w >= 640); host.classList.toggle("ph", w < 640); }
+    function sizeClasses() { if (full) { if (host.classList.contains("ph") && deskFrame()) setFull(false); else return; } var w = host.clientWidth; if (!w) return;
+      var ph = w < 640 && !deskFrame(); host.classList.toggle("wide", w >= 900); host.classList.toggle("mid", w < 900 && !ph); host.classList.toggle("ph", ph); }
+    /* a computer window can leave this frame narrow: that is still a computer, not a phone */
+    function deskFrame() { try { return window.parent !== window && window.parent.innerWidth > 860; } catch (_) { return false; } }
     function init() { sizeClasses(); fitView(); view = homeView(); apply(); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { resetMeasures(); apply(); });
     if (window.ResizeObserver) {
       new ResizeObserver(function () { sizeClasses(); }).observe(host);
       new ResizeObserver(function () { var z = size(); if (!z.w) return; resetMeasures(); if (Math.abs(z.w - lastW) > 40 && !selected) { lastW = z.w; view = homeView(); } else fitView(); apply(); }).observe(map);
     } else window.addEventListener("resize", init);
-    try { if (localStorage.getItem("hrtLoungeListHidden")) host.classList.add("nolist"); } catch (_) {}
+    try { localStorage.removeItem("hrtLoungeListHidden"); } catch (_) {}
     setHow(howOpen); updateMine(); init();
 
     return {

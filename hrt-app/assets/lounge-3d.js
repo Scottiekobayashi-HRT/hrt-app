@@ -243,7 +243,9 @@
     }
 
     /* ---------- loop ---------- */
-    function size() { W = map.clientWidth || 1; H = map.clientHeight || 1; asp = W / H; var d = Math.min(o.small ? 1.75 : 2, window.devicePixelRatio || 1); R.setPixelRatio(d); R.setSize(W, H, false); ov.width = W * d; ov.height = H * d; }
+    var qual = 1, slow = 0, seen = 0, lastT = 0;
+    function pace(ms) { var d = ms - lastT; lastT = ms; if (d > 250 || tw) return; seen++; if (d > 27) slow++; if (seen >= 70) { if (slow > 35 && qual > .5) { qual -= .2; size(); } seen = slow = 0; } }
+    function size() { W = map.clientWidth || 1; H = map.clientHeight || 1; asp = W / H; var d = Math.max(1, Math.min(o.small ? 1.75 : 2, window.devicePixelRatio || 1) * qual); R.setPixelRatio(d); R.setSize(W, H, false); ov.width = W * d; ov.height = H * d; }
     function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function pop(t) { t = Math.max(0, Math.min(1, (t - .1) / .9)); return 1 + 2 * Math.pow(t - 1, 3) + Math.pow(t - 1, 2); }
     var last = 0, op = 1, fades = [side, roof, slabM, unitM, fanM], seaT = 0;
@@ -259,29 +261,43 @@
       place(); if (settle > 0) { settle--; R.shadowMap.needsUpdate = true; } R.render(sc, cam); spread(); overlay(o.place() || []);
     }
     var vis = true; if (window.IntersectionObserver) new IntersectionObserver(function (e) { vis = e[e.length - 1].isIntersecting; }).observe(map);
-    function loop(ms) { if (!running) return; raf = requestAnimationFrame(loop); if (!vis || document.hidden) return; try { frame(ms); } catch (e) { if (!bad++ && window.console) console.error(e); } }
+    function loop(ms) { if (!running) return; raf = requestAnimationFrame(loop); if (!vis || document.hidden) return; try { pace(ms); frame(ms); } catch (e) { if (!bad++ && window.console) console.error(e); } }
     if (window.ResizeObserver) new ResizeObserver(function () { if (running && map.clientWidth) { size(); settle = 2; } }).observe(map);
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (o.lost) o.lost(); });
 
     /* ---------- drag to turn, two fingers or Shift to move ---------- */
-    var pt = new Map(), moved = 0, pinch = null;
     function pan(dx, dy) { var s = v.h / H, ca = Math.cos(v.a), sa = Math.sin(v.a), k = s / Math.max(.45, Math.cos(v.p)); v.x = Math.max(-800, Math.min(800, v.x - (dx * ca * s + dy * sa * k))); v.z = Math.max(-560, Math.min(560, v.z + (dx * sa * s - dy * ca * k))); }
-    cv.addEventListener("pointerdown", function (e) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 1) moved = 0; pinch = null; });
-    cv.addEventListener("pointermove", function (e) { var q = pt.get(e.pointerId); if (!q) return; var dx = e.clientX - q[0], dy = e.clientY - q[1]; pt.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (moved < 6 || v.g < .9) return; tw = null; if (o.touched) o.touched();
-      if (pt.size === 1) { if (e.buttons !== 2 && !e.shiftKey) { v.a -= dx * .006; v.p = Math.max(.12, Math.min(1.4, v.p - dy * .005)); } else pan(dx, dy); }
-      else if (pt.size === 2) { var a = Array.from(pt.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; if (pinch) { v.h = clampH(v.h * pinch.d / d); pan(m[0] - pinch.m[0], m[1] - pinch.m[1]); } pinch = { d: d, m: m }; } });
-    function up(e) { pt.delete(e.pointerId); pinch = null; } cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    /* A drag can start anywhere on the map, on a pin too: it only becomes a drag after 5px, so a plain click still opens the lounge.
+       It ends on release, and also if the browser never reports the release (mouse let go outside the window, Mac Control-click,
+       switching apps): a mouse that moves with no button down is not dragging. */
+    var pt = new Map(), moved = 0, pinch = null, drag = false;
+    function endDrag() { pt.clear(); pinch = null; drag = false; map.classList.remove("drag"); }
+    map.addEventListener("pointerdown", function (e) {
+      if (!running || (o.skip && o.skip(e))) return; if (e.pointerType === "mouse") { endDrag(); if (e.button === 1) return; }
+      if (!pt.size) { moved = 0; drag = false; } pt.set(e.pointerId, [e.clientX, e.clientY]); pinch = null; });
+    window.addEventListener("pointermove", function (e) {
+      var q = pt.get(e.pointerId); if (!q) return; if (!running || (e.pointerType === "mouse" && !e.buttons)) { endDrag(); return; }
+      var dx = e.clientX - q[0], dy = e.clientY - q[1]; moved += Math.abs(dx) + Math.abs(dy);
+      if (!drag) { if (moved < 5) return; if (v.g < .9) { pt.set(e.pointerId, [e.clientX, e.clientY]); return; } drag = true; map.classList.add("drag"); try { cv.setPointerCapture(e.pointerId); } catch (_) {} tw = null; if (o.touched) o.touched(); }
+      pt.set(e.pointerId, [e.clientX, e.clientY]); tw = null;
+      if (pt.size === 1) { if (e.buttons !== 2 && !e.shiftKey) { v.a -= dx * .005; v.p = Math.max(.12, Math.min(1.4, v.p - dy * .004)); } else pan(dx, dy); }
+      else if (pt.size === 2) { var a = Array.from(pt.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1, m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; if (pinch) { v.h = clampH(v.h * pinch.d / d); pan(m[0] - pinch.m[0], m[1] - pinch.m[1]); } pinch = { d: d, m: m }; } });
+    function up(e) { if (!pt.has(e.pointerId)) return; pt.delete(e.pointerId); pinch = null; if (!pt.size) endDrag(); }
+    ["pointerup", "pointercancel"].forEach(function (n) { window.addEventListener(n, up, true); }); cv.addEventListener("lostpointercapture", up);
+    window.addEventListener("blur", endDrag); document.addEventListener("visibilitychange", endDrag);
+    map.addEventListener("dragstart", function (e) { if (running) e.preventDefault(); }); cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
     return {
       enter: function (t2) { size(); Object.assign(v, from2d(t2)); tw = null; running = true; settle = 3; op = sel ? .2 : 1; if (R.compile) R.compile(sc, cam); frame(performance.now(), true); raf = requestAnimationFrame(loop); if (sel) look(sel); else home(); },
-      leave: function (t2, done) { sel = null; to(from2d(t2), 1100, function () { running = false; cancelAnimationFrame(raf); cx.clearRect(0, 0, ov.width, ov.height); done(); }); },
-      stop: function () { running = false; cancelAnimationFrame(raf); tw = null; },
+      leave: function (t2, done) { endDrag(); sel = null; to(from2d(t2), 1100, function () { running = false; cancelAnimationFrame(raf); cx.clearRect(0, 0, ov.width, ov.height); done(); }); },
+      stop: function () { endDrag(); running = false; cancelAnimationFrame(raf); tw = null; },
       sel: function (l) { var had = sel; sel = l; if (l) { var y = ((l.fl || 2) - 1) * FLH + .4; room.position.set(l.gx, y, l.gz); rug.color.set(CAT[l.cat]); glowM.color.set(CAT[l.cat]); } else if (had && running) home(1300); },
       look: look, focus: focus, home: home,
       gate: function (id) { gate = GATES.filter(function (g) { return g.id === id; })[0] || null; gring.visible = !!gate; if (!gate) { home(1200); return []; } gring.position.set(gate.x, 1.5, gate.z); to(Object.assign({ x: gate.x, z: gate.z, h: 300, p: .92, a: gate.x > 380 ? .55 : gate.x < -300 ? -.7 : -.3, o: 0, k: 0 }, D3), 1500);
         return L.filter(function (l) { return l.cat !== "soon"; }).map(function (l) { return { l: l, ft: Math.round(Math.hypot(l.gx - gate.x, l.gz - gate.z) * 3.31 / 50) * 50 }; }).sort(function (a, b) { return a.ft - b.ft; }); },
       zoom: function (f, ms) { to({ h: clampH(v.h * f) }, ms == null ? 300 : ms); }, turn: function (r) { to({ a: v.a + r }, 450); },
       time: function (k) { want = mk(k); env(want); settle = 3; },
+      _view: function () { return [v.a, v.p, v.x, v.z, v.h].join(); },
       pos: function (l) { return scr[l.id]; }, gates: GATES.map(function (g) { return g.id; }),
       _skip: function () { if (tw) tw.t0 = -1e9; frame(performance.now(), true); settle = 2; frame(performance.now(), true); return R.info.render; }, _hold: function () { cancelAnimationFrame(raf); running = true; }
     };
