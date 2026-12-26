@@ -172,6 +172,7 @@
   }
   function drawStrip() {
     $("areas").innerHTML = areas.map(function (a) { var n = places.filter(function (p) { return p.area === a && match(p, true); }).length; return '<button type="button" data-a="' + esc(a) + '" aria-pressed="' + (a === area) + '" style="background-image:' + css(small(COVER[a].u)).replace(/"/g, "") + '"><span>' + esc(SHORT[a]) + "<small>" + n + " places</small></span></button>"; }).join("");
+    var on = $("areas").querySelector("[aria-pressed=true]"); $("areas").scrollLeft = on ? on.offsetLeft - 16 : 0;
   }
   function chip(attr, val, on, label, svg, color) { return '<button type="button" data-' + attr + '="' + esc(val) + '" aria-pressed="' + on + '">' + (svg ? '<span class="dot" style="background:' + color + '">' + icon(svg) + "</span>" : "") + esc(label) + "</button>"; }
   function drawTypes() {
