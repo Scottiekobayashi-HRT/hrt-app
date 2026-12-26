@@ -5,3 +5,8 @@
   X-Robots-Tag: noindex, nofollow
 /classic
   X-Robots-Tag: noindex, nofollow
+
+/welcome.html
+  X-Robots-Tag: noindex, nofollow
+/welcome
+  X-Robots-Tag: noindex, nofollow
