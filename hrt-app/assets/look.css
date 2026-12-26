@@ -27,3 +27,13 @@
   }
 }
 @media (min-width:861px) and (prefers-reduced-motion:reduce){.hb-grid>div>button,#app nav[aria-label="Main"] .n2-subs button{transition:none !important}.hb-grid>div>button:hover{transform:none}}
+/* Title bars in the Home drop-downs (Dec 25, 2026; "Bars 1: Slim slate"). All screen sizes. Each bar takes its own button's color,
+   a little deeper at the light end so the small label on the right stays readable. */
+.hb-grid:not(.hb-row2)>.hb-wide{--tb:linear-gradient(135deg,#2e3742,#4b5866)}
+.hb-grid:not(.hb-row2)>.hb-wide2{--tb:linear-gradient(135deg,#2f4a35,#4b6b4f)}
+.hb-grid:not(.hb-row2)>.hb-wide3{--tb:linear-gradient(135deg,#2c4f52,#426a6b)}
+.hb-grid:not(.hb-row2)>.hb-wide4{--tb:linear-gradient(135deg,#24456e,#3b6799)}
+#app .hb-grid:not(.hb-row2) #hrtW2 section{overflow:hidden}
+#app .hb-grid:not(.hb-row2) #hrtW2 section>div:first-child{margin:-14px -12px 2px;padding:10px 18px !important;align-items:center !important;background:var(--tb)}
+#app .hb-grid:not(.hb-row2) #hrtW2 section>div:first-child>h2{color:#fff !important;font-size:18px !important}
+#app .hb-grid:not(.hb-row2) #hrtW2 section>div:first-child>span{color:#ffe0c8 !important}
