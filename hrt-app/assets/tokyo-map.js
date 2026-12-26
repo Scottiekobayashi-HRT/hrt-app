@@ -61,7 +61,7 @@
   var places = (list || []).filter(function (p) { return p.name && p.ll; });
   places.forEach(function (p, i) { p.id = i; if (!KINDS[p.kind]) p.kind = "landmarks"; p.group = KINDS[p.kind][2]; });
   var areas = Object.keys(SHORT).filter(function (a) { return places.some(function (p) { return p.area === a; }); });
-  var small = function (u) { return u.replace("/960px-", "/330px-"); };
+  var small = function (u) { return u.replace("/960px-", "/330px-").replace(/(staticflickr\.com\/.*)_b\.jpg$/, "$1_n.jpg"); };
   var pic = function (p) { return p.photo && /^https:\/\/[^"'()\s]+$/.test(p.photo.u.replace(/[()']/g, "")) ? p.photo : null; };
   var css = function (u) { return "url('" + u.replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29") + "')"; };
   var via = function (u) { return "/api/tokyo-photo?u=" + encodeURIComponent(u); };
@@ -279,7 +279,7 @@
     el.innerHTML = '<div class="pic" id="pic" style="background-color:' + c + '">' + (im ? '<img class="big" alt="' + esc(p.name) + '" src="' + esc(im.u) + '">' : icon(p.kind)) + '<button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>' + esc(p.name) + "</h2><p>" + esc(KINDS[p.kind][0]) + (p.near ? " &middot; " + esc(p.near) : "") + '</p></div></div><div class="body">' +
       '<div class="two"><button type="button" class="btn main" id="bGo">Take me there</button><a class="btn" target="_blank" rel="noopener" href="' + esc(look) + '">See current photos</a></div>' +
       (p.pick || p.by ? '<h3 class="pk">' + (p.pick ? "&#9733; Scottie's pick" : "Shared by " + esc(p.by)) + "</h3>" : "") +
-      (p.why ? "<h3>" + (p.by ? "Why " + esc(p.by) + " loves it" : "Why Scottie loves it") + "</h3><p>" + esc(p.why) + "</p>" : "") + (p.order ? "<h3>What to order or do</h3><p>" + esc(p.order) + "</p>" : "") + (facts ? "<p>" + facts + "</p>" : "") +
+      (p.why ? "<h3>" + (p.by ? "Why " + esc(p.by) + " loves it" : "Why it's on Scottie's list") + "</h3><p>" + esc(p.why) + "</p>" : "") + (p.order ? "<h3>What to order or do</h3><p>" + esc(p.order) + "</p>" : "") + (facts ? "<p>" + facts + "</p>" : "") +
       '<div class="go"><h3><label for="from">Get there from</label></h3><select id="from">' + opts + '</select><div id="trip" aria-live="polite">' + trip(p) + '</div><div class="modes"><a class="btn" target="_blank" rel="noopener" data-mode="transit">Train</a><a class="btn" target="_blank" rel="noopener" data-mode="walking">Walk</a><a class="btn" target="_blank" rel="noopener" data-mode="driving">Taxi</a></div><small>Opens Google Maps with the route ready.</small></div>' + (im ? '<p class="src">Photo: ' + credit(im) + "</p>" : "") + "</div>";
     $("bBack").onclick = function () { select(null); };
     links();
@@ -306,11 +306,11 @@
     var cam = map.cameraForBounds([[Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])]], { padding: fresh(phone() ? { top: 130, bottom: Math.round(innerHeight * 0.6) + 30, left: 50, right: 50 } : { top: 130, bottom: 100, left: 500, right: 90 }), maxZoom: 16.5, bearing: 0 });
     if (cam) fly({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
   }
-  function credit(im) { return !im.f ? esc(im.by || "Scottie") : '<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(im.f.replace(/ /g, "_")) + '">' + esc(im.by) + "</a>, " + esc(im.l) + ", " + im.y + ", via Wikimedia Commons"; }
+  function credit(im) { if (im.link) return '<a target="_blank" rel="noopener" href="' + esc(im.link) + '">' + esc(im.by) + "</a>, " + esc(im.l) + ", via Flickr"; return !im.f ? esc(im.by || "Scottie") : '<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(im.f.replace(/ /g, "_")) + '">' + esc(im.by) + "</a>, " + esc(im.l) + ", " + im.y + ", via Wikimedia Commons"; }
   function credits() {
-    var seen = {}, all = Object.keys(COVER).map(function (a) { return COVER[a]; }).concat(places.map(pic).filter(Boolean)).filter(function (x) { return x.f && !seen[x.f] && (seen[x.f] = 1); });
+    var seen = {}, all = Object.keys(COVER).map(function (a) { return COVER[a]; }).concat(places.map(pic).filter(Boolean)).filter(function (x) { var k = x.f || x.link; return k && !seen[k] && (seen[k] = 1); });
     keepList(); $("listView").hidden = true; $("card").hidden = false; snap("full"); $("card").scrollTop = 0;
-    $("card").innerHTML = '<div class="body"><button type="button" class="btn" id="bBack" style="padding:0 20px">&lsaquo; Back</button><h3>Photo credits</h3><p>Photos are cropped to fit. Map data is from OpenStreetMap.</p><ul>' + all.map(function (x) { return "<li>" + esc(x.f.replace(/\.\w+$/, "")) + ". " + credit(x) + "</li>"; }).join("") + "</ul></div>";
+    $("card").innerHTML = '<div class="body"><button type="button" class="btn" id="bBack" style="padding:0 20px">&lsaquo; Back</button><h3>Photo credits</h3><p>Photos are cropped to fit. Map data is from OpenStreetMap.</p><ul>' + all.map(function (x) { return "<li>" + esc(x.t || x.f.replace(/\.\w+$/, "")) + ". " + credit(x) + "</li>"; }).join("") + "</ul></div>";
     $("bBack").onclick = function () { select(null); };
   }
   function pad() { return phone() ? { top: 60, bottom: Math.round(innerHeight * 0.6), left: 0, right: 0 } : { top: 60, bottom: 0, left: 420, right: 0 }; }
