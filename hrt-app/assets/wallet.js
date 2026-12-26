@@ -1218,8 +1218,10 @@
   var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13; bonus-post line removed Dec 26 */
     "Apply with the link Scottie sent you", "Tell Scottie when the bank decides", "Finish your minimum spend",
     "Apply for your next card", "Decide to keep, downgrade or cancel a card",
-    "Text Scottie about your next step", "Reply to Scottie's last text", "Scottie will text you when it's time"];
-  function approvedText(t) { return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
+    "Text Scottie the reason the bank gave you. A screenshot or a photo of the letter works.", "Reply to Scottie's last text", "Scottie will text you when it's time"];
+  /* the sheet may still send the old wording for a denial (Scottie, Dec 26) */
+  var OLD_ACTION_TEXT = { "Text Scottie about your next step": "Text Scottie the reason the bank gave you. A screenshot or a photo of the letter works." };
+  function approvedText(t) { t = OLD_ACTION_TEXT[String(t || "").trim()] || t; return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
   /* Households (Scottie's ruling, Nov 17): one login per household; a switcher shows each linked
      member's own Wall. window.HRT_HOUSEHOLD = { members: [{ firstName, level, ops }], active: 0 }
      comes from the member feed. Nothing is merged: the Wall shows only the active member's data. */
