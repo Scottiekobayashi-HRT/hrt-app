@@ -178,6 +178,7 @@
  }
  function phoneFor(d){ var m = [d.t,d.d,d.f].join(" ").match(/\(?808\)?[\s.-]?\d{3}[\s.-]\d{4}/); return m ? m[0] : ""; }
  DEALS.forEach(function(d){
+  if(d.v && d.v < 60) d.v = null; /* the feed sometimes reads a parking or resort fee as the room rate */
   if(KAMAAINA_LINKS[d.b]) d.u = KAMAAINA_LINKS[d.b];
   d._kl = !!(d.u && KLINK.test(d.u));
   d._codes = codesFor(d);
