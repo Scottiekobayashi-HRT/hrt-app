@@ -44,8 +44,10 @@ h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
 #map{position:absolute;inset:0}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1b2430;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:80%;text-align:center}
 #ctl{position:absolute;top:14px;left:14px;display:flex;gap:8px}
-#ctl button{min-height:42px;padding:0 16px;border-radius:21px;border:1px solid #e4e0da;background:#fff;font-weight:700;box-shadow:0 2px 8px rgba(27,36,48,.18)}
-#ctl button[aria-pressed=true]{background:#1b2430;color:#fff;border-color:#1b2430}
+#ctl button{min-height:42px;padding:0 16px;border-radius:21px;border:1px solid #e4e0da;background:#fff;color:#1b2430;font-weight:700;box-shadow:0 2px 8px rgba(27,36,48,.18)}
+#ctl button[aria-pressed=true]{background:#1b2430;color:#fff;border-color:#fff}
+.inside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:fullscreen h1{position:static;width:auto;height:auto;clip-path:none}
 .maplibregl-ctrl-group button{width:40px!important;height:40px!important}
 @media (max-width:760px){
   #tk{display:block}

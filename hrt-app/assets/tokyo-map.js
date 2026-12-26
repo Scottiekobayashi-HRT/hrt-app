@@ -41,10 +41,14 @@
     return { type: "FeatureCollection", features: f };
   }
 
+  /* The chosen pin grows. Towers drawn in 3D lose their pin while chosen, so it doesn't cover them. */
+  function tower(p) { return !!p && /^Tokyo (Tower|Skytree)$/.test(p.name); }
+  function pinSize() { return ["case", ["==", ["get", "id"], sel ? sel.id : -1], tower(sel) && threeD ? 0 : 1.35, 1]; }
+
   /* ---------- the look of the map ---------- */
   function style() {
     var C = night ? { land: "#17212e", water: "#0c1722", park: "#1d3a30", wood: "#1b3a2d", school: "#1f2938", road: "#3a4658", main: "#58667c", hwy: "#a8683f", rail: "#5e6b7d", path: "#33485a", b1: "#263447", b2: "#33445b", b3: "#4a5d78", text: "#e8edf3", halo: "#121b27", street: "#b9c4d1", stn: "#f2a57d", sky: "#0c1420", hor: "#253449" }
-      : { land: "#f7f2ea", water: "#8fc7dc", park: "#bfe0a8", wood: "#a9d394", school: "#efe5d3", road: "#ffffff", main: "#ffe3a8", hwy: "#f5b56b", rail: "#a59c92", path: "#e3d8c5", b1: "#efdfca", b2: "#e6cdb2", b3: "#cfb8a6", text: "#1b2430", halo: "#ffffff", street: "#55493c", stn: "#a4481c", sky: "#a9d6ea", hor: "#f6ebdd" };
+      : { land: "#f7f2ea", water: "#8fc7dc", park: "#bfe0a8", wood: "#a9d394", school: "#efe5d3", road: "#ffffff", main: "#ffe3a8", hwy: "#f5b56b", rail: "#a59c92", path: "#e3d8c5", b1: "#f6ead9", b2: "#eebf98", b3: "#a9bcc6", text: "#1b2430", halo: "#ffffff", street: "#55493c", stn: "#a4481c", sky: "#a9d6ea", hor: "#f6ebdd" };
     var en = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
     var both = ["case", ["all", ["has", "name:en"], ["has", "name"], ["!=", ["get", "name:en"], ["get", "name"]]], ["format", ["get", "name:en"], {}, "\n", {}, ["get", "name"], { "font-scale": 0.82 }], ["format", en, {}]];
     var cls = function () { return ["in", ["get", "class"], ["literal", [].slice.call(arguments)]]; };
@@ -76,17 +80,17 @@
         L("hwy", "line", "transportation", { filter: cls("motorway"), layout: line, paint: { "line-color": C.hwy, "line-width": wide(1.3, 4, 20) } }),
         L("rail", "line", "transportation", { minzoom: 11, filter: ["all", cls("rail"), ["!=", ["get", "brunnel"], "tunnel"]], paint: { "line-color": C.rail, "line-width": wide(0.6, 1.5, 4) } }),
         L("bld", "fill-extrusion", "building", { minzoom: 13, filter: ["!=", ["get", "hide_3d"], true], paint: {
-          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 0, C.b1, 50, C.b2, 180, C.b3],
+          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 4, C.b1, 32, C.b2, 85, C.b3],
           "fill-extrusion-height": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_height"], 6]] : 0,
           "fill-extrusion-base": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_min_height"], 0]] : 0, "fill-extrusion-opacity": 0.92 } }),
         { id: "lm", type: "fill-extrusion", source: "lm", layout: { visibility: threeD ? "visible" : "none" }, paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"] } },
         L("street", "symbol", "transportation_name", { minzoom: 13.5, layout: { "symbol-placement": "line", "text-field": en, "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 11, 18, 15], "symbol-spacing": 320 }, paint: label(C.street) }),
         L("stn", "symbol", "poi", { minzoom: 12.5, filter: ["all", ["==", ["get", "class"], "railway"], ["in", ["get", "subclass"], ["literal", ["station", "subway", "halt"]]]], layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 17, 15], "text-max-width": 9, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.stn) }),
-        L("area", "symbol", "place", { minzoom: 11, maxzoom: 16, filter: cls("suburb", "quarter", "neighbourhood", "town"), layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 16], "text-max-width": 8, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.text) }),
+        L("area", "symbol", "place", { minzoom: 11, maxzoom: 16, filter: ["all", cls("suburb", "quarter", "neighbourhood", "town"), ["!", ["in", "丁目", ["coalesce", ["get", "name"], ""]]]], layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 16], "text-max-width": 8, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.text) }),
         L("city", "symbol", "place", { maxzoom: 12.5, filter: cls("city"), layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": 17 }, paint: label(C.text, 2) }),
         { id: "me", type: "circle", source: "me", paint: { "circle-radius": 9, "circle-color": "#1b2430", "circle-stroke-color": "#fff", "circle-stroke-width": 3 } },
         { id: "clus", type: "symbol", source: "places", filter: ["has", "point_count"], layout: { "icon-image": "clus", "icon-allow-overlap": true, "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 16, "text-allow-overlap": true }, paint: { "text-color": "#fff" } },
-        { id: "pin", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "pin-", ["get", "type"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["case", ["==", ["get", "id"], sel ? sel.id : -1], 1.35, 1], "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 14, "text-anchor": "top", "text-offset": [0, 0.2], "text-optional": true, "text-max-width": 9, "symbol-sort-key": ["get", "id"] }, paint: label(C.text, 2) }
+        { id: "pin", type: "symbol", source: "places", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "pin-", ["get", "type"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": pinSize(), "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 14, "text-anchor": "top", "text-offset": [0, 0.2], "text-optional": true, "text-max-width": 9, "symbol-sort-key": ["get", "id"] }, paint: label(C.text, 2) }
       ]
     };
   }
@@ -157,8 +161,8 @@
   function fly(o) { if (!map) return; if (calm) map.jumpTo(o); else map.flyTo(Object.assign({ speed: 1.1, curve: 1.5, maxDuration: 5000 }, o)); }
   function select(p) {
     sel = p; $("listView").hidden = !!p; $("card").hidden = !p; $("tk").classList.toggle("mid", !!p); $("tk").classList.remove("up");
-    if (p) { drawCard(); $("card").scrollTop = 0; var tall = /Tower|Skytree/.test(p.name); fly({ center: p.ll, zoom: tall ? 15 : 16.6, pitch: threeD ? (tall ? 62 : 58) : 0, bearing: threeD ? 25 : 0, padding: pad() }); }
-    if (map && map.getLayer("pin")) map.setLayoutProperty("pin", "icon-size", ["case", ["==", ["get", "id"], p ? p.id : -1], 1.35, 1]);
+    if (p) { drawCard(); $("card").scrollTop = 0; var tall = tower(p); fly({ center: p.ll, zoom: tall ? (/Skytree/.test(p.name) ? 15.2 : 15.9) : 16.6, pitch: threeD ? (tall ? 62 : 58) : 0, bearing: threeD ? 25 : 0, padding: pad() }); }
+    if (map && map.getLayer("pin")) map.setLayoutProperty("pin", "icon-size", pinSize());
   }
 
   /* ---------- buttons ---------- */
@@ -171,6 +175,12 @@
   $("b3d").onclick = function () { threeD = !threeD; this.setAttribute("aria-pressed", threeD); if (map) { map.setStyle(style(), { diff: true }); map.easeTo({ pitch: threeD ? 55 : 0, bearing: threeD ? 20 : 0, duration: calm ? 0 : 800 }); } };
   $("bNight").onclick = function () { night = !night; this.setAttribute("aria-pressed", night); if (map) map.setStyle(style(), { diff: true }); };
   $("bNight").setAttribute("aria-pressed", night);
+  if (window.top !== window) document.documentElement.classList.add("inside");
+  if (document.fullscreenEnabled) {
+    $("bFull").hidden = false;
+    $("bFull").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); };
+    document.addEventListener("fullscreenchange", function () { $("bFull").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+  }
   addEventListener("keydown", function (e) { if (e.key === "Escape" && sel) select(null); });
   drawTypes(); drawList();
 
