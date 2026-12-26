@@ -1,0 +1,71 @@
+/* Scottie's Tokyo Map. HRT navy #1b2430 and orange #d97040. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font:400 16px/1.45 Inter,system-ui,sans-serif;color:#1b2430;background:#fff}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #d97040;outline-offset:2px}
+#tk{position:absolute;inset:0;display:grid;grid-template-columns:370px 1fr}
+#side{background:#fff;border-right:1px solid #e4e0da;display:flex;flex-direction:column;min-height:0;z-index:2}
+#grab{display:none}
+#listView{display:flex;flex-direction:column;min-height:0;flex:1}
+.head{padding:20px 20px 12px;border-bottom:1px solid #e4e0da}
+h1{font:800 23px/1.2 Montserrat,sans-serif;margin:0}
+.note{margin:4px 0 12px;color:#5a6472;font-size:14px}
+.srch{display:flex;gap:8px;align-items:center}
+.srch input{flex:1;min-width:0;height:44px;border:1px solid #cfc9c0;border-radius:10px;padding:0 14px;background:#fff}
+#types{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#types button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #f0c7ae;background:#fdf0e7;color:#a4481c;font-weight:700;font-size:14px}
+#types button[aria-pressed=true]{background:#1b2430;border-color:#1b2430;color:#fff}
+#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;overscroll-behavior:contain}
+#list button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid #eeeae4;padding:12px 20px;min-height:64px}
+#list button:hover{background:#fdf8f3}
+#list b{display:block;font-weight:700}
+#list small{color:#5a6472;font-size:14px}
+.ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.ic svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.none{padding:24px 20px;color:#5a6472}
+#card{overflow:auto;flex:1;padding:16px 20px 24px}
+.back{background:none;border:0;padding:8px 0;font-weight:600;text-decoration:underline;color:#4a5563}
+.pic{height:170px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:600;font-size:14px;margin:8px 0 16px;background-size:cover;background-position:center}
+.pic svg{width:48px;height:48px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#card h2{font:800 24px/1.2 Montserrat,sans-serif;margin:0 0 4px}
+#card .sub{color:#5a6472;margin:0 0 16px}
+#card h3{font:700 16px/1.3 Montserrat,sans-serif;margin:18px 0 6px}
+#card p{margin:0 0 8px}
+.go{border:1px solid #d97040;border-radius:14px;padding:4px 16px 16px;margin-top:18px}
+.go select{width:100%;height:44px;border:1px solid #cfc9c0;border-radius:10px;padding:0 10px;background:#fff}
+.go .t{display:flex;gap:24px;margin:14px 0 4px}
+.go .t b{display:block;font:800 21px/1.2 Montserrat,sans-serif}
+.go .t span,.go small{color:#5a6472;font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;background:#fdf0e7;border:1px solid #f0c7ae;color:#a4481c;font-weight:700;text-decoration:none;margin-top:12px;width:100%}
+.btn:hover{background:#fbe2d2;color:#a4481c}
+#mapWrap{position:relative;min-width:0;background:#dfeaf0}
+#map{position:absolute;inset:0}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1b2430;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:80%;text-align:center}
+#ctl{position:absolute;top:14px;left:14px;display:flex;gap:8px}
+#ctl button{min-height:42px;padding:0 16px;border-radius:21px;border:1px solid #e4e0da;background:#fff;font-weight:700;box-shadow:0 2px 8px rgba(27,36,48,.18)}
+#ctl button[aria-pressed=true]{background:#1b2430;color:#fff;border-color:#1b2430}
+.maplibregl-ctrl-group button{width:40px!important;height:40px!important}
+@media (max-width:760px){
+  #tk{display:block}
+  #mapWrap{position:absolute;inset:0}
+  #side{position:absolute;left:0;right:0;bottom:0;height:78%;border:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(27,36,48,.25);transform:translateY(calc(100% - 172px));transition:transform .28s ease}
+  #tk.up #side{transform:none}
+  #tk.mid #side{height:52%;transform:none}
+  #grab{display:grid;place-items:center;width:100%;height:28px;flex:none;background:none;border:0}
+  #grab i{width:44px;height:5px;border-radius:3px;background:#c9c3ba}
+  .head{padding:0 16px 12px}.note{margin:2px 0 8px}h1{font-size:19px}
+  #types{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#types button{flex:none;min-height:40px}
+  #card{padding:0 16px 24px}.pic{height:120px}
+  #ctl{top:10px;left:10px}#ctl button{padding:0 13px;font-size:14px}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:172px}
+  .srch input{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){#side{transition:none}}
+/* Dark mode follows the dashboard */
+html[data-theme=dark] body,html[data-theme=dark] #side{background:#121c28;color:#e8edf3}
+html[data-theme=dark] #side,html[data-theme=dark] .head,html[data-theme=dark] #list button{border-color:#2c3a4c}
+html[data-theme=dark] #list button:hover{background:#1a2634}
+html[data-theme=dark] .note,html[data-theme=dark] #list small,html[data-theme=dark] .sub,html[data-theme=dark] .go small,html[data-theme=dark] .go .t span,html[data-theme=dark] .back,html[data-theme=dark] .none{color:#b3becb!important}
+html[data-theme=dark] input,html[data-theme=dark] select{background:#1a2634;border-color:#3a4a5e}
