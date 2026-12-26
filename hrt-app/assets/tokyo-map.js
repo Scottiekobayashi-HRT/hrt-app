@@ -121,7 +121,7 @@
           "fill-extrusion-base": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_min_height"], 0]] : 0, "fill-extrusion-opacity": 0.92 } }),
         { id: "lm", type: "fill-extrusion", source: "lm", layout: { visibility: threeD ? "visible" : "none" }, paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"] } },
         L("street", "symbol", "transportation_name", { minzoom: 13.5, layout: { "symbol-placement": "line", "text-field": en, "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 11, 18, 15], "symbol-spacing": 320 }, paint: label(C.street) }),
-        L("stn", "symbol", "poi", { minzoom: 12.5, filter: ["all", ["==", ["get", "class"], "railway"], ["in", ["get", "subclass"], ["literal", ["station", "subway", "halt"]]]], layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 17, 15], "text-max-width": 9, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.stn) }),
+        L("stn", "symbol", "poi", { minzoom: 13.2, filter: ["all", ["==", ["get", "class"], "railway"], ["in", ["get", "subclass"], ["literal", ["station", "subway", "halt"]]]], layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 11, 17, 15], "text-max-width": 9, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.stn) }),
         L("area", "symbol", "place", { minzoom: 11, maxzoom: 16, filter: ["all", cls("suburb", "quarter", "neighbourhood", "town"), ["!", ["in", "丁目", ["coalesce", ["get", "name"], ""]]]], layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 16], "text-max-width": 8, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] }, paint: label(C.text) }),
         L("city", "symbol", "place", { maxzoom: 12.5, filter: cls("city"), layout: { "text-field": both, "text-font": ["Noto Sans Bold"], "text-size": 17 }, paint: label(C.text, 2) }),
         { id: "me", type: "circle", source: "me", paint: { "circle-radius": 9, "circle-color": "#1b2430", "circle-stroke-color": "#fff", "circle-stroke-width": 3 } },
@@ -247,7 +247,7 @@
   function fresh(p) { var o = map.getPadding(), x = {}; ["top", "bottom", "left", "right"].forEach(function (k) { x[k] = (typeof p === "number" ? p : p[k] || 0) - (o[k] || 0); }); return x; }
   function home() {
     area = ""; $("area").value = ""; select(null); drawList(); if (!map) return;
-    var cam = map.cameraForBounds(HOME.bounds, { padding: fresh(phone() ? { top: 60, bottom: 200, left: 10, right: 10 } : HOME.padding), bearing: 0 });
+    var cam = map.cameraForBounds(HOME.bounds, { padding: fresh(phone() ? { top: 60, bottom: 200, left: 10, right: 10 } : HOME.padding), bearing: 0, maxZoom: 12 });
     fly({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
   }
   $("bAll").onclick = home;
@@ -267,7 +267,7 @@
   function fail(t) { $("msg").hidden = false; $("msg").textContent = t; }
   if (!window.maplibregl) return fail("The map could not load. The list still works.");
   try {
-    map = new maplibregl.Map({ container: "map", style: style(), bounds: HOME.bounds, fitBoundsOptions: { padding: phone() ? { top: 60, bottom: 200, left: 10, right: 10 } : HOME.padding }, pitch: 0, bearing: 0, minZoom: 9, maxZoom: 19, maxPitch: 72,
+    map = new maplibregl.Map({ container: "map", style: style(), bounds: HOME.bounds, fitBoundsOptions: { padding: phone() ? { top: 60, bottom: 200, left: 10, right: 10 } : HOME.padding, maxZoom: 12 }, pitch: 0, bearing: 0, minZoom: 9, maxZoom: 19, maxPitch: 72,
       maxBounds: [[138.9, 35.2], [140.6, 36.2]], attributionControl: false, localIdeographFontFamily: "'Hiragino Sans','Yu Gothic','Noto Sans JP',sans-serif" });
   } catch (e) { map = null; return fail("This browser can't show the 3D map. The list still works."); }
   window.__tokyo = map;
