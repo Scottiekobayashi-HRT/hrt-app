@@ -155,3 +155,5 @@ html[data-theme=dark] #ctl button[aria-pressed=true],html.night #ctl button[aria
 .ghost{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
 .ghost i{width:62px;height:62px;border-radius:16px;background:linear-gradient(145deg,#c2512b,#f0c7ae);filter:blur(5px)}.ghost i:nth-child(2){background:linear-gradient(145deg,#6f4a33,#d9c3b3)}.ghost i:nth-child(3){background:linear-gradient(145deg,#2f7a48,#bfe0a8)}
 #card .body ul{font-size:16px}#card .body ul b{font-weight:700}.cost h3{margin-top:14px}
+.from{margin:5px 0 0;font-size:14px;line-height:1.35;color:#e6ecf2;text-wrap:balance}
+@media (max-width:760px){.from{font-size:13px;margin-top:3px}}
