@@ -1,4 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Points and miles help built for Hawaii: card coaching with Scottie, Scottie’s Atmos Points Calendar, Wayfinder, and free tools for island travelers."><meta property="og:type" content="website"><meta property="og:site_name" content="Hawaii Reward Travel"><meta property="og:title" content="Points and miles help, built for Hawaii | Hawaii Reward Travel"><meta property="og:description" content="Free tools and card coaching for every island traveler, plus Pro: the full Atmos Points Calendar."><meta property="og:url" content="https://tools.hawaiirewardtravel.com/"><meta property="og:image" content="https://tools.hawaiirewardtravel.com/assets/social.png"><meta name="twitter:card" content="summary_large_image"><script src="/assets/old-links.js"></script><script>try{var _nh=HRT_NEW_HASH(location.hash);if(_nh&&_nh!==location.hash)history.replaceState(null,"",location.pathname+location.search+_nh);}catch(e){}</script><title>Hawaii Reward Travel | Points and miles help, built for Hawaii</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Points and miles help built for Hawaii: card coaching with Scottie, Scottie’s Atmos Points Calendar, Wayfinder, and free tools for island travelers."><meta property="og:type" content="website"><meta property="og:site_name" content="Hawaii Reward Travel"><meta property="og:title" content="Points and miles help, built for Hawaii | Hawaii Reward Travel"><meta property="og:description" content="Free tools and card coaching for every island traveler, plus Pro: the full Atmos Points Calendar."><meta property="og:url" content="https://tools.hawaiirewardtravel.com/"><meta property="og:image" content="https://tools.hawaiirewardtravel.com/assets/social.png"><meta name="twitter:card" content="summary_large_image"><script>/* Dec 26 (Scottie): sign-ups are closed until launch. This is the one switch: set to true to open sign-ups.
+   While closed, every sign-up button and the login window's "Don't have an account?" link go to the coming-soon page. */
+window.HRT_SIGNUPS_OPEN = false;
+(function () { var CS = 'https://www.hawaiirewardtravel.com/coming-soon';
+  document.addEventListener('click', function (e) { if (window.HRT_SIGNUPS_OPEN) return;
+    var t = e.target && e.target.closest && e.target.closest('button, a'); if (!t || !t.closest('[role="dialog"]')) return;
+    var x = (t.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (/^(don.t have an account|sign ?up|create (an |your )?account)/.test(x)) { e.preventDefault(); e.stopImmediatePropagation(); try { (window.top || window).location.href = CS; } catch (z) { location.href = CS; } }
+  }, true); })();</script>
+<script src="/assets/old-links.js"></script><script>try{var _nh=HRT_NEW_HASH(location.hash);if(_nh&&_nh!==location.hash)history.replaceState(null,"",location.pathname+location.search+_nh);}catch(e){}</script><title>Hawaii Reward Travel | Points and miles help, built for Hawaii</title>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
 <style>
@@ -925,9 +934,8 @@ html.hrt-wait #app{visibility:hidden}
  <div class="lp-banner-in">
   <p class="lp-start">Start here</p>
   <h1 id="lpTitle">Fly more on points, <span>without the guesswork</span></h1>
-  <p class="lp-banner-lead">Tools, deals from Honolulu, and a coach who knows your cards. Built for kamaʻaina travelers.</p>
-  <button type="button" class="lp-banner-btn" onclick="window.HRT_ACT&amp;&amp;HRT_ACT.join(event)">Join our Ohana, free <span aria-hidden="true">&rarr;</span></button>
-  <p class="lp-banner-note">Free. No credit card.</p>
+  <p class="lp-banner-lead">Personalized coaching from Scottie, tools, and deals from Honolulu. Built for kamaʻaina travelers.</p>
+  <button type="button" class="lp-banner-btn" onclick="window.HRT_ACT&amp;&amp;HRT_ACT.join(event)">Join our Ohana <span aria-hidden="true">&rarr;</span></button>
   <p class="lp-banner-alt">Already a member? <button type="button" onclick="window.HRT_ACT&amp;&amp;HRT_ACT.login(event)">Log in</button></p>
  </div>
 </section>
@@ -936,14 +944,14 @@ html.hrt-wait #app{visibility:hidden}
 
  <section class="lp-sec">
   <h2 class="lp-h2">Ohana Member or Pro Member</h2>
-  <p class="lp-sub">Everyone starts as an Ohana Member, and it&rsquo;s free. No credit card. No time limit.</p>
+  <p class="lp-sub">Everyone starts as an Ohana Member.</p>
   <div class="lp-levels">
 
    <article class="lp-card">
-    <div class="lp-card-h"><b>Ohana Member</b><span class="lp-price">Free</span></div>
+    <div class="lp-card-h"><b>Ohana Member</b></div>
     <p class="lp-what">Your cards, your points, your redemptions, and a coach.</p>
     <ul class="lp-list">
-     <li><b>Free coaching:</b> which cards to get next, when to apply, and what to do when annual fees come up</li>
+     <li><b>Personalized coaching:</b> which cards to get next, when to apply, and what to do when annual fees come up</li>
      <li><b>Your Wallet:</b> track every card, points balances, statement credits and perks, and renewal dates</li>
      <li><b>Redemption guide by route:</b> which of your points can get you where you want to go</li>
      <li><b>Transfer bonuses,</b> live</li>
@@ -951,7 +959,7 @@ html.hrt-wait #app{visibility:hidden}
      <li><b>Scottie&rsquo;s Atmos Points Calendar:</b> the next 30 days (economy award fares)</li>
      <li><b>Tools:</b> Staycation Deals Finder, HNL Lounge Map, Resy Hawaii Map, travel news, and more</li>
     </ul>
-    <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana, free</button>
+    <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana</button>
    </article>
 
    <article class="lp-card lp-card-pro">
@@ -963,7 +971,7 @@ html.hrt-wait #app{visibility:hidden}
      <li><b>Every Atmos deal from Hawaii</b> on Hawaiian and Alaska</li>
     </ul>
     <button type="button" class="lp-btn lp-btn-soft" onclick="window.HRT_ACT&&HRT_ACT.pro(event)">Go Pro</button>
-    <p class="lp-note">You&rsquo;ll join our Ohana first (it&rsquo;s free), then choose your Pro plan. Cancel anytime.</p>
+    <p class="lp-note">You&rsquo;ll join our Ohana first, then choose your Pro plan. Cancel anytime.</p>
    </article>
 
   </div>
@@ -1005,7 +1013,7 @@ html.hrt-wait #app{visibility:hidden}
   <div class="lp-tablewrap"><table class="lp-table">
    <thead><tr><th></th><th>Ohana</th><th>Pro</th></tr></thead>
    <tbody>
-    <tr><td>Coaching on your cards</td><td>&#10003;</td><td>&#10003;</td></tr>
+    <tr><td>Personalized coaching on your cards</td><td>&#10003;</td><td>&#10003;</td></tr>
     <tr><td>Answers to your points and card questions</td><td>&#10003;</td><td>&#10003;</td></tr>
     <tr><td>Your Wallet: cards, points balances, credits, perks, and renewal dates</td><td>&#10003;</td><td>&#10003;</td></tr>
     <tr><td>Redemption guide by route</td><td>&#10003;</td><td>&#10003;</td></tr>
@@ -1021,12 +1029,12 @@ html.hrt-wait #app{visibility:hidden}
  <section class="lp-sec lp-sec-alt">
   <h2 class="lp-h2">How it works</h2>
   <ol class="lp-steps">
-   <li><b>Join our Ohana.</b> It&rsquo;s free. No credit card needed.</li>
+   <li><b>Join our Ohana.</b> Tell Scottie about your cards and where you want to go.</li>
    <li><b>Add your cards and points.</b> See your renewal dates and where your points can take you.</li>
    <li><b>Go Pro when you&rsquo;re ready.</b> Get the full Atmos Points Calendar: 330 days, economy and business.</li>
   </ol>
   <div class="lp-cta lp-cta-end">
-   <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana, free</button>
+   <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana</button>
    <button type="button" class="lp-btn lp-btn-ghost lp-ghost-dark" onclick="window.HRT_ACT&&HRT_ACT.login(event)">Log in</button>
   </div>
  </section>
@@ -1895,7 +1903,11 @@ class Component extends DCLogic {
     const canSellAddOns = !isLiveHost || ADDONS_LIVE;
     const reload = () => { try { location.reload(); } catch (e) {} };
     const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
-    const modal = (type, opts) => { const ms = msd(); if (!ms) return Promise.resolve(null);
+    /* Dec 26 (Scottie): not ready for sign-ups yet. Every sign-up button goes to the website's coming-soon page;
+       Log in still works for current members. Set SIGNUPS_OPEN = true to open sign-ups. */
+    const SIGNUPS_OPEN = typeof window !== 'undefined' && !!window.HRT_SIGNUPS_OPEN, COMING_SOON = 'https://www.hawaiirewardtravel.com/coming-soon'; /* switch: window.HRT_SIGNUPS_OPEN in the head */
+    const modal = (type, opts) => { if (type === 'SIGNUP' && !SIGNUPS_OPEN) { try { (window.top || window).location.href = COMING_SOON; } catch (x) { location.href = COMING_SOON; } return Promise.resolve(null); }
+      const ms = msd(); if (!ms) return Promise.resolve(null);
       return ms.openModal(type, opts || {}).then((r) => { if (r && (r.type === 'LOGIN' || r.type === 'SIGNUP')) { try { ms.hideModal(); } catch (x) {} return r; } return null; }).catch(() => null); };
     const checkout = (priceId, back) => { const ms = msd(); if (!ms) return;
       const here = location.origin + location.pathname;
