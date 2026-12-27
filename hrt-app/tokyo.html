@@ -25,7 +25,7 @@
         <div class="ask"><img src="/assets/scottie.jpg" alt="Scottie" width="56" height="56"><div><h1>What does Scottie recommend in Tokyo?</h1><p class="from">Places I've visited, or that other Japan travelers recommended to me.</p></div></div>
         <button type="button" id="bUp" hidden></button>
       </header>
-      <div class="srch"><input id="q" type="search" placeholder="Type a place, food, or area" aria-label="Search places"></div>
+      <div class="srch"><input id="q" type="search" placeholder="Type a place" aria-label="Search places"><button type="button" id="bTrip">My trip</button></div>
       <div id="areas" class="strip" role="group" aria-label="Pick an area"></div>
       <div class="bar"><b id="count" aria-live="polite"></b><button type="button" id="bClear" hidden>Show all of Tokyo</button></div>
       <ul id="list"></ul>
@@ -43,6 +43,7 @@
 </div>
 <script src="/assets/vendor/maplibre-gl-4.7.1.js"></script>
 <script src="/data/tokyo-places-sample.js"></script>
+<script src="/assets/tokyo-trip.js"></script>
 <script src="/assets/tokyo-map.js"></script>
 <script src="/assets/dictate.js" defer></script>
 </body>

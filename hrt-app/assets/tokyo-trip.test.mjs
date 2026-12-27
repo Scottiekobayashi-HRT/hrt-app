@@ -1,0 +1,31 @@
+/* node assets/tokyo-trip.test.mjs  (run from hrt-app/hrt-app) */
+import fs from 'fs';
+global.window = {}; eval(fs.readFileSync('./assets/tokyo-trip.js', 'utf8')); eval(fs.readFileSync('./assets/wallet-store.js', 'utf8'));
+const K = window.HRT_TOKYO_TRIP, S = window.HRT_WALLET_STORE; let bad = 0;
+const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '  PASS  ' : '  FAIL  ') + n + (c ? '' : ' ' + x)); };
+const P = (n, lng, lat, kind = 'shops', o = {}) => ({ pid: 'TKY-' + n, ll: [lng, lat], kind, ...o });
+ok('junk becomes an empty trip', JSON.stringify(K.clean({ days: 'x', later: [1, '<b>', 'TKY-1', 'TKY-1'], t0: 'x', from: { n: 1 } })) === JSON.stringify({ ...K.empty(), days: [[]], later: ['TKY-1'] }));
+let t = K.clean(null); ['TKY-1', 'TKY-2', 'TKY-3'].forEach(i => K.add(t, i)); K.add(t, 'TKY-1');
+ok('no doubles', t.later.length === 3);
+K.setDays(t, 2); K.move(t, 'TKY-1', 1); K.move(t, 'TKY-2', 1); K.nudge(t, 'TKY-2', -1); ok('move and nudge', t.days[1].join() === 'TKY-2,TKY-1');
+K.setDays(t, 1); ok('dropping a day keeps its places', K.all(t).length === 3 && t.later.length === 3);
+const A = [P(1, 139.70, 35.66), P(2, 139.796, 35.714, 'shrines'), P(3, 139.701, 35.661, 'bars'), P(4, 139.795, 35.713, 'sweets'), P(5, 139.702, 35.659, 'coffee'), P(6, 139.797, 35.711)];
+let r = K.plan(A, 2, [139.7, 35.69]); const g = r.days.map(d => d.slice().sort().join()).sort();
+ok('neighbors share a day', g[0] === 'TKY-1,TKY-3,TKY-5' && g[1] === 'TKY-2,TKY-4,TKY-6', JSON.stringify(r));
+ok('the bar comes last', r.days.find(d => d.includes('TKY-3')).at(-1) === 'TKY-3');
+const many = Array.from({ length: 40 }, (_, i) => P(100 + i, 139.65 + (i % 8) * .02, 35.63 + Math.floor(i / 8) * .02, 'museums'));
+r = K.plan(many, 3, null); const ids = [...r.days.flat(), ...r.left];
+ok('nothing is lost or doubled', ids.length === 40 && new Set(ids).size === 40); ok('overfull trip says so', r.left.length > 0 && r.days.every(d => d.length <= 6), r.days.map(d => d.length));
+let s = Date.now(); K.plan(Array.from({ length: 80 }, (_, i) => P(i, 139.6 + Math.random() * .2, 35.6 + Math.random() * .1)), 14, null); ok('80 places sort fast', Date.now() - s < 800, Date.now() - s);
+const c = K.clock([A[4], A[0], A[2]], [139.7, 35.69], 570); ok('bar waits for 5 PM', c.stops[2].at === 1020 && c.stops[0].at > 570); ok('clock text', K.hm(570) === '9:30 AM' && K.hm(720) === '12:00 PM' && K.hm(1500) === '1:00 AM');
+ok('car only place goes by car', K.leg([139.7, 35.69], [139.68, 35.46], true).how === 'driving');
+// saving to the account
+const card = { id: 'a', cardId: 'amex-gold', opened: '' }; let st = { wallet: { v: 1, cards: [card], points: [] }, prefs: { x: 1 } }, failR = 0;
+window.$memberstackDom = { getMemberJSON: async () => { await 0; if (failR) throw Error('net'); return { data: JSON.parse(JSON.stringify(st)) }; }, updateMemberJSON: async ({ json }) => { await new Promise(r => setTimeout(r, 5)); st = JSON.parse(JSON.stringify(json)); } };
+const step = i => S.updateKey('tokyo', x => K.add(K.clean(x), i));
+await Promise.all([step('TKY-1'), S.update(w => { w.cards.push({ ...card, id: 'b' }); }), step('TKY-2')]);
+ok('trip and wallet saves at the same time all land', st.tokyo.later.join() === 'TKY-1,TKY-2' && st.wallet.cards.length === 2 && st.prefs.x === 1, JSON.stringify(st));
+ok('trip loads back', (await S.loadKey('tokyo')).later.length === 2);
+failR = 1; const before = JSON.stringify(st); ok('failed read writes nothing', await step('TKY-9').then(() => 'ok', e => e.code) === 'READ_FAILED' && JSON.stringify(st) === before); failR = 0;
+ok('only listed keys', await S.updateKey('wallet', () => ({})).then(() => 'ok', e => e.code) === 'BAD_KEY');
+console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);
