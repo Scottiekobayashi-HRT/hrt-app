@@ -8,7 +8,7 @@
   w.HRT_NEW_HASH = function (hash) {
     var h = String(hash || '').replace(/^#/, '');
     if (!h) return '';
-    if (/^(go|page)=/.test(h)) return '#' + h;          /* already a new-dashboard address */
+    if (/^[a-z]+=/i.test(h)) return '#' + h;          /* already a new-dashboard address (go=, page=, preview=, as=...); old links are single words */
     var r = h.split(/[?&\/]/)[0];
     return '#' + (MAP[r] || 'go=home');
   };
