@@ -32,6 +32,10 @@ async function unlock(bytes, key) {
 
 export async function onRequestGet({ request, env }) {
   if (!env.MEMBERSTACK_SECRET_KEY || !env.TOKYO_MAP_KEY) return json({ error: "not_configured" }, 503);
+  /* ?check=1 answers only "does the key open the list?" It never sends a place. */
+  if (new URL(request.url).searchParams.get("check") === "1") {
+    try { const c = await env.ASSETS.fetch(new URL("/data/tokyo-places.enc", request.url)); await unlock(await c.arrayBuffer(), env.TOKYO_MAP_KEY); return json({ ready: true }); } catch (e) { return json({ ready: false }); }
+  }
   const token = ((request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i) || [])[1];
   if (!token) return json({ error: "signed_out" }, 401);
   try {
