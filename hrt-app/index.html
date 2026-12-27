@@ -1,4 +1,13 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Points and miles help built for Hawaii: card coaching with Scottie, Scottie’s Atmos Points Calendar, Wayfinder, and free tools for island travelers."><meta property="og:type" content="website"><meta property="og:site_name" content="Hawaii Reward Travel"><meta property="og:title" content="Points and miles help, built for Hawaii | Hawaii Reward Travel"><meta property="og:description" content="Free tools and card coaching for every island traveler, plus Pro: the full Atmos Points Calendar."><meta property="og:url" content="https://tools.hawaiirewardtravel.com/"><meta property="og:image" content="https://tools.hawaiirewardtravel.com/assets/social.png"><meta name="twitter:card" content="summary_large_image"><script src="/assets/old-links.js"></script><script>try{var _nh=HRT_NEW_HASH(location.hash);if(_nh&&_nh!==location.hash)history.replaceState(null,"",location.pathname+location.search+_nh);}catch(e){}</script><title>Hawaii Reward Travel | Points and miles help, built for Hawaii</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Points and miles help built for Hawaii: card coaching with Scottie, Scottie’s Atmos Points Calendar, Wayfinder, and free tools for island travelers."><meta property="og:type" content="website"><meta property="og:site_name" content="Hawaii Reward Travel"><meta property="og:title" content="Points and miles help, built for Hawaii | Hawaii Reward Travel"><meta property="og:description" content="Free tools and card coaching for every island traveler, plus Pro: the full Atmos Points Calendar."><meta property="og:url" content="https://tools.hawaiirewardtravel.com/"><meta property="og:image" content="https://tools.hawaiirewardtravel.com/assets/social.png"><meta name="twitter:card" content="summary_large_image"><script>/* Dec 26 (Scottie): sign-ups are closed until launch. This is the one switch: set to true to open sign-ups.
+   While closed, every sign-up button and the login window's "Don't have an account?" link go to the coming-soon page. */
+window.HRT_SIGNUPS_OPEN = false;
+(function () { var CS = 'https://www.hawaiirewardtravel.com/coming-soon';
+  document.addEventListener('click', function (e) { if (window.HRT_SIGNUPS_OPEN) return;
+    var t = e.target && e.target.closest && e.target.closest('button, a'); if (!t || !t.closest('[role="dialog"]')) return;
+    var x = (t.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (/^(don.t have an account|sign ?up|create (an |your )?account)/.test(x)) { e.preventDefault(); e.stopImmediatePropagation(); try { (window.top || window).location.href = CS; } catch (z) { location.href = CS; } }
+  }, true); })();</script>
+<script src="/assets/old-links.js"></script><script>try{var _nh=HRT_NEW_HASH(location.hash);if(_nh&&_nh!==location.hash)history.replaceState(null,"",location.pathname+location.search+_nh);}catch(e){}</script><title>Hawaii Reward Travel | Points and miles help, built for Hawaii</title>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
 <style>
@@ -1896,7 +1905,7 @@ class Component extends DCLogic {
     const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
     /* Dec 26 (Scottie): not ready for sign-ups yet. Every sign-up button goes to the website's coming-soon page;
        Log in still works for current members. Set SIGNUPS_OPEN = true to open sign-ups. */
-    const SIGNUPS_OPEN = false, COMING_SOON = 'https://www.hawaiirewardtravel.com/coming-soon';
+    const SIGNUPS_OPEN = typeof window !== 'undefined' && !!window.HRT_SIGNUPS_OPEN, COMING_SOON = 'https://www.hawaiirewardtravel.com/coming-soon'; /* switch: window.HRT_SIGNUPS_OPEN in the head */
     const modal = (type, opts) => { if (type === 'SIGNUP' && !SIGNUPS_OPEN) { try { (window.top || window).location.href = COMING_SOON; } catch (x) { location.href = COMING_SOON; } return Promise.resolve(null); }
       const ms = msd(); if (!ms) return Promise.resolve(null);
       return ms.openModal(type, opts || {}).then((r) => { if (r && (r.type === 'LOGIN' || r.type === 'SIGNUP')) { try { ms.hideModal(); } catch (x) {} return r; } return null; }).catch(() => null); };
