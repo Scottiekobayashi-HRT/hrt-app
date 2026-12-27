@@ -104,9 +104,45 @@
   function pinSize() { return ["case", ["==", ["get", "id"], sel ? sel.id : -1], tower(sel) && threeD ? 0 : 1.35, 1]; }
 
   /* ---------- the look of the map ---------- */
+  /* Color and texture (Scottie, Dec 26: only if it doesn't slow anyone down). Nothing extra is downloaded: the waves, grass,
+     and trees are tiny pictures drawn once here and repeated by the graphics chip. Slow phones and data-saver get the plain
+     map, and if moving the map turns out choppy the texture switches itself off (watchSpeed). /tokyo?plain=1 shows it plain. */
+  var rich = (function () { try { return !/[?&]plain=1/.test(location.search) && !((navigator.connection || {}).saveData) && (navigator.deviceMemory || 8) >= 3 && localStorage.getItem("hrtTokyoPlain") !== "1"; } catch (e) { return true; } })();
+  function watchSpeed() {
+    if (!rich) return; var on = false, last = 0, slow = 0, seen = 0;
+    var tick = function (t) { if (!on) return; if (last && !document.hidden) gaps.push(t - last); last = t; requestAnimationFrame(tick); }, gaps = [];
+    map.on("movestart", function () { if (on || !rich) return; on = true; last = 0; gaps = []; requestAnimationFrame(tick); });
+    map.on("moveend", function () {
+      on = false; if (!rich || gaps.length < 15 || seen > 11) return;
+      seen++; gaps.sort(function (a, b) { return a - b; }); if (gaps[gaps.length >> 1] > 40) slow++;
+      if (slow > 2) { rich = false; try { localStorage.setItem("hrtTokyoPlain", "1"); } catch (e) {} map.setStyle(style(), { diff: true }); }
+    });
+  }
+  function drawTexture(id) {
+    var dark = /-n$/.test(id), sea = id.indexOf("water") > 0, wood = id.indexOf("wood") > 0, n = 64, s = 2, c = document.createElement("canvas"), x = c.getContext("2d"), i, k;
+    c.width = c.height = n * s; x.scale(s, s); x.lineCap = "round";
+    x.fillStyle = sea ? (dark ? "#0d2030" : "#6fbfd8") : wood ? (dark ? "#1b3a2d" : "#9ccf86") : (dark ? "#1f3f33" : "#b9e09c"); x.fillRect(0, 0, n, n);
+    /* Drawn again on every side, so the edges meet with no seam. */
+    var all = function (fn) { for (i = -1; i < 2; i++) for (k = -1; k < 2; k++) { x.save(); x.translate(i * n, k * n); fn(); x.restore(); } };
+    if (sea) [[8, 12, 0], [38, 26, 1], [14, 42, 1], [46, 56, 0]].forEach(function (w) { all(function () { x.strokeStyle = w[2] ? (dark ? "rgba(120,170,205,.16)" : "rgba(255,255,255,.5)") : (dark ? "rgba(0,0,0,.25)" : "rgba(38,128,164,.28)"); x.lineWidth = 1.6; x.beginPath(); x.moveTo(w[0], w[1]); x.quadraticCurveTo(w[0] + 5, w[1] - 4, w[0] + 10, w[1]); x.quadraticCurveTo(w[0] + 15, w[1] + 4, w[0] + 20, w[1]); x.stroke(); }); });
+    else (wood ? [[10, 12, 7], [32, 8, 6], [52, 18, 8], [20, 32, 8], [42, 38, 7], [8, 50, 6], [30, 54, 8], [56, 54, 6]] : [[14, 16, 4.5], [46, 40, 5.5], [24, 52, 3.8]]).forEach(function (t) { all(function () {
+      x.fillStyle = dark ? "rgba(0,0,0,.25)" : "rgba(52,96,48,.22)"; x.beginPath(); x.arc(t[0] + 1.6, t[1] + 2, t[2], 0, 7); x.fill();
+      x.fillStyle = dark ? "#2a5a45" : wood ? "#79b566" : "#86c26f"; x.beginPath(); x.arc(t[0], t[1], t[2], 0, 7); x.fill();
+      x.fillStyle = dark ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.28)"; x.beginPath(); x.arc(t[0] - t[2] * 0.3, t[1] - t[2] * 0.35, t[2] * 0.45, 0, 7); x.fill();
+    }); });
+    map.addImage(id, x.getImageData(0, 0, c.width, c.height), { pixelRatio: s });
+  }
   function style() {
     var C = night ? { land: "#17212e", water: "#0c1722", park: "#1d3a30", wood: "#1b3a2d", school: "#1f2938", road: "#3a4658", main: "#58667c", hwy: "#a8683f", rail: "#5e6b7d", path: "#33485a", b1: "#263447", b2: "#33445b", b3: "#4a5d78", text: "#e8edf3", halo: "#121b27", street: "#b9c4d1", stn: "#f2a57d", sky: "#0c1420", hor: "#253449" }
       : { land: "#f7f2ea", water: "#8fc7dc", park: "#bfe0a8", wood: "#a9d394", school: "#efe5d3", road: "#ffffff", main: "#ffe3a8", hwy: "#f5b56b", rail: "#a59c92", path: "#e3d8c5", b1: "#f6ead9", b2: "#eebf98", b3: "#a9bcc6", text: "#1b2430", halo: "#ffffff", street: "#55493c", stn: "#a4481c", sky: "#a9d6ea", hor: "#f6ebdd" };
+    var tx = function (n) { return "tx-" + n + (night ? "-n" : ""); }, b1 = C.b1, b3 = C.b3;
+    if (rich) {
+      if (!night) { C.water = "#6fbfd8"; C.land = "#f8f0e2"; C.main = "#ffd98a"; C.hwy = "#f2a04e"; C.sky = "#86c9ea"; C.hor = "#fbe3c8"; }
+      /* Six wall and roof colors, picked by each building's own number, so a block isn't all one color. */
+      var mix = function (a) { return ["match", ["%", ["to-number", ["id"], 0], 6], 0, a[0], 1, a[1], 2, a[2], 3, a[3], 4, a[4], a[5]]; };
+      b1 = mix(night ? ["#263447", "#2b3a4f", "#2f3a48", "#243a49", "#35384a", "#2a3646"] : ["#fbeed9", "#f6dcc0", "#f3c9a6", "#e9e4d6", "#f0d5cc", "#dfe6e2"]);
+      b3 = mix(night ? ["#4a5d78", "#51688a", "#4b6480", "#5a6480", "#456a80", "#54607a"] : ["#8fb4c8", "#a7c3cf", "#7fa9bd", "#b9c6cb", "#97bfc4", "#a3b2c6"]);
+    }
     var en = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
     var both = ["case", ["all", ["has", "name:en"], ["has", "name"], ["!=", ["get", "name:en"], ["get", "name"]]], ["format", ["get", "name:en"], {}, "\n", {}, ["get", "name"], { "font-scale": 0.82 }], ["format", en, {}]];
     var cls = function () { return ["in", ["get", "class"], ["literal", [].slice.call(arguments)]]; };
@@ -127,19 +163,21 @@
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": C.land } },
-        L("green", "fill", "landcover", { filter: cls("grass", "wood", "farmland"), paint: { "fill-color": ["match", ["get", "class"], "wood", C.wood, C.park], "fill-opacity": 0.8 } }),
-        L("use", "fill", "landuse", { filter: cls("school", "university", "hospital", "stadium", "cemetery"), paint: { "fill-color": C.school } }),
-        L("park", "fill", "park", { paint: { "fill-color": C.park, "fill-opacity": 0.75 } }),
-        L("water", "fill", "water", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "fill-color": C.water } }),
+        L("green", "fill", "landcover", { filter: cls("grass", "wood", "farmland"), paint: rich ? { "fill-pattern": ["match", ["get", "class"], "wood", tx("wood"), tx("grass")] } : { "fill-color": ["match", ["get", "class"], "wood", C.wood, C.park], "fill-opacity": 0.8 } }),
+        L("use", "fill", "landuse", { filter: rich ? cls("school", "university", "hospital", "stadium", "cemetery", "commercial", "retail", "industrial") : cls("school", "university", "hospital", "stadium", "cemetery"), paint: { "fill-color": rich ? ["match", ["get", "class"], ["commercial", "retail"], night ? "#22293b" : "#fbe2cf", "industrial", night ? "#1c2836" : "#e6e3e6", "cemetery", night ? "#1d3a30" : "#cfe0b8", night ? C.school : "#f3e3b8"] : C.school } }),
+        L("park", "fill", "park", { paint: rich ? { "fill-pattern": tx("grass") } : { "fill-color": C.park, "fill-opacity": 0.75 } }),
+        L("water", "fill", "water", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: rich ? { "fill-pattern": tx("water") } : { "fill-color": C.water } }),
+        ...(rich ? [L("shore", "line", "water", { minzoom: 10, filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": night ? "#35566b" : "#e9dcb4", "line-width": wide(0.8, 2.4, 6) } })] : []),
         L("river", "line", "waterway", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": C.water, "line-width": wide(0.5, 2, 8) } }),
         L("path", "line", "transportation", { minzoom: 14, filter: cls("path", "track"), layout: line, paint: { "line-color": C.path, "line-width": wide(0.4, 1, 5) } }),
         L("minor", "line", "transportation", { minzoom: 12, filter: cls("minor", "service"), layout: line, paint: { "line-color": C.road, "line-width": wide(0.3, 1.8, 14) } }),
         L("mid", "line", "transportation", { filter: cls("tertiary", "secondary"), layout: line, paint: { "line-color": C.road, "line-width": wide(0.8, 3.2, 20) } }),
+        ...(rich ? [L("edge", "line", "transportation", { minzoom: 11, filter: cls("motorway", "primary", "trunk"), layout: line, paint: { "line-color": night ? "#0f1722" : "#d9974f", "line-width": wide(1.9, 5.8, 27) } })] : []),
         L("main", "line", "transportation", { filter: cls("primary", "trunk"), layout: line, paint: { "line-color": C.main, "line-width": wide(1.1, 4.2, 24) } }),
         L("hwy", "line", "transportation", { filter: cls("motorway"), layout: line, paint: { "line-color": C.hwy, "line-width": wide(1.3, 4, 20) } }),
         L("rail", "line", "transportation", { minzoom: 11, filter: ["all", cls("rail"), ["!=", ["get", "brunnel"], "tunnel"]], paint: { "line-color": C.rail, "line-width": wide(0.6, 1.5, 4) } }),
         L("bld", "fill-extrusion", "building", { minzoom: 13, filter: ["!=", ["get", "hide_3d"], true], paint: {
-          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 4, C.b1, 32, C.b2, 85, C.b3],
+          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 4, b1, 32, C.b2, 85, b3],
           "fill-extrusion-height": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_height"], 6]] : 0,
           "fill-extrusion-base": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_min_height"], 0]] : 0, "fill-extrusion-opacity": 0.92 } }),
         { id: "lm", type: "fill-extrusion", source: "lm", layout: { visibility: threeD ? "visible" : "none" }, paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"] } },
@@ -573,9 +611,9 @@
   window.__tokyo = map;
   map.addControl(new maplibregl.AttributionControl({ compact: false }), "bottom-right");
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-  map.on("styleimagemissing", function (e) { if (!map.hasImage(e.id)) drawIcon(e.id); });
+  map.on("styleimagemissing", function (e) { if (map.hasImage(e.id)) return; if (e.id.indexOf("tx-") === 0) drawTexture(e.id); else drawIcon(e.id); });
   drawAreas(); map.on("zoom", showAreas);
-  map.once("load", function () { $("msg").hidden = true; });
+  map.once("load", function () { $("msg").hidden = true; watchSpeed(); });
   setTimeout(function () { if (!$("msg").hidden) fail("The map is slow to load. The list still works."); }, 12000);
   map.on("click", function (e) {
     if (picking) return dropHotel([e.lngLat.lng, e.lngLat.lat]);
