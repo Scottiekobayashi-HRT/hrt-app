@@ -157,3 +157,7 @@ html[data-theme=dark] #ctl button[aria-pressed=true],html.night #ctl button[aria
 #card .body ul{font-size:16px}#card .body ul b{font-weight:700}.cost h3{margin-top:14px}
 .from{margin:5px 0 0;font-size:14px;line-height:1.35;color:#e6ecf2;text-wrap:balance}
 @media (max-width:760px){.from{font-size:13px;margin-top:3px}}
+
+/* Scottie's own photos on a card: the whole picture, swipe sideways */
+.strip.mine{display:flex;gap:10px;overflow-x:auto;margin:10px -20px 0;padding:0 20px 6px;scroll-snap-type:x proximity}
+.strip.mine img{position:static;height:260px;width:auto;max-width:86%;object-fit:cover;border-radius:16px;flex:none;scroll-snap-align:center}

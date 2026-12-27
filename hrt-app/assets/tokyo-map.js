@@ -20,7 +20,7 @@
     "Sweets and bakeries": ["#b03a68", ["sweets", "bakery"]],
     "Bars": ["#5b3a7a", ["bars", "music"]],
     "Shops": ["#9a6200", ["shops"]],
-    "Things to do": ["#1f7a74", ["classes", "baths", "beauty", "fun"]],
+    "Things to do": ["#1f7a74", ["classes", "baths", "beauty", "fun", "hotels"]],
     "Sights": ["#8f2a20", ["landmarks", "shrines", "museums"]],
     "Parks": ["#2f7a48", ["parks"]],
     "Streets and areas": ["#4a5563", ["streets", "areas"]]
@@ -42,6 +42,7 @@
     shops: ["Shops", "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"],
     classes: ["Hands-on classes", "M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"],
     baths: ["Baths and onsen", "M4 14c0 8 16 8 16 0M8 11c-2-3 2-4 0-7M12 11c-2-3 2-4 0-7M16 11c-2-3 2-4 0-7"],
+    hotels: ["Hotels", "M3 20V6M3 12h18v8M3 17h18M7 12V9h8a4 4 0 0 1 4 3"],
     beauty: ["Beauty and spa", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 17v4M17 19h4"],
     fun: ["Fun", "M12 3l2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.7z"],
     landmarks: ["Landmarks", "M12 2v5M9 21l3-14 3 14M7 21h10M9.500 14h5M10.500 10h3"],
@@ -68,9 +69,12 @@
   /* In the teaser, how many places the full map has (all areas or one, for the type picked). */
   var full = function (a, g) { var n = 0; Object.keys(T.counts).forEach(function (x) { if (!a || a === x) Object.keys(T.counts[x]).forEach(function (y) { if (!g || g === "All" || g === y) n += T.counts[x][y]; }); }); return n; };
   /* No photo of the place yet: borrow the closest one we have, under its color and icon, and say so on the card. */
-  var stand = function (p) { if (p.st === undefined) { var b = null, m = 6; places.forEach(function (x) { if (x.photo) { var d = km(p.ll, x.ll); if (d < m) { m = d; b = x; } } }); p.st = b || null; } return p.st; };
+  var stand = function (p) { if (p.st === undefined) { var b = null, m = 6; places.forEach(function (x) { if (x.photo && !x.photo.mine) { var d = km(p.ll, x.ll); if (d < m) { m = d; b = x; } } }); p.st = b || null; } return p.st; };
   var small = function (u) { return u.replace("/960px-", "/330px-").replace(/(staticflickr\.com\/.*)_b\.jpg$/, "$1_n.jpg"); };
-  var pic = function (p) { return p.photo && /^https:\/\/[^"'()\s]+$/.test(p.photo.u.replace(/[()']/g, "")) ? p.photo : null; };
+  /* Scottie's own photos travel inside the locked list (data:), never as files in the public code. */
+  var own = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+  var thumb = function (im) { return im.s && own.test(im.s) ? im.s : small(im.u); };
+  var pic = function (p) { if (p.photo && own.test(p.photo.u)) return p.photo; return p.photo && /^https:\/\/[^"'()\s]+$/.test(p.photo.u.replace(/[()']/g, "")) ? p.photo : null; };
   var css = function (u) { return "url('" + u.replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29") + "')"; };
   var via = function (u) { return "/api/tokyo-photo?u=" + encodeURIComponent(u); };
   document.addEventListener("error", function (e) { var i = e.target; if (!i || i.tagName !== "IMG" || !/^https:\/\/upload\.wikimedia\.org\//.test(i.src)) return; i.src = via(i.src); }, true);
@@ -189,7 +193,7 @@
     $("bClear").hidden = !(nearFirst || area || type !== "All" || picks || $("q").value);
     $("list").innerHTML = (a.length ? a.map(function (p) {
       var im = pic(p), c = KINDS[p.kind][3], st = im ? null : stand(p);
-      return '<li><button type="button" data-id="' + p.id + '"><span class="th" style="background:linear-gradient(145deg,' + c + "," + c + 'bb)">' + (im ? '<img loading="lazy" alt="" src="' + esc(small(im.u)) + '">' : (st ? '<img class="st" loading="lazy" alt="" src="' + esc(small(st.photo.u)) + '"><i class="tint" style="background:' + c + '"></i>' : "") + icon(p.kind)) + "</span><span><strong>" + esc(p.name) + (p.pick ? ' <i class="star" title="Scottie\'s pick">&#9733;</i>' : "") + "</strong><small>" + esc(KINDS[p.kind][0]) + "</small>" + (nearFirst && inTokyo() ? "<small><b>" + away(p) + "</b></small>" : p.near ? "<small>" + esc(p.near) + "</small>" : "") + "</span></button></li>";
+      return '<li><button type="button" data-id="' + p.id + '"><span class="th" style="background:linear-gradient(145deg,' + c + "," + c + 'bb)">' + (im ? '<img loading="lazy" alt="" src="' + esc(thumb(im)) + '">' : (st ? '<img class="st" loading="lazy" alt="" src="' + esc(thumb(st.photo)) + '"><i class="tint" style="background:' + c + '"></i>' : "") + icon(p.kind)) + "</span><span><strong>" + esc(p.name) + (p.pick ? ' <i class="star" title="Scottie\'s pick">&#9733;</i>' : "") + "</strong><small>" + esc(KINDS[p.kind][0]) + "</small>" + (nearFirst && inTokyo() ? "<small><b>" + away(p) + "</b></small>" : p.near ? "<small>" + esc(p.near) + "</small>" : "") + "</span></button></li>";
     }).join("") : T ? "" : '<li class="none">Nothing matches yet. Try another word, or tap Show all of Tokyo.</li>') + (T ? lockRow(a.length) : "") + '<li><button type="button" class="cred" id="bCred" style="display:block;width:auto">Photo credits</button></li>';
     put("places", placeData()); drawAreas(); drawStrip();
   }
@@ -255,6 +259,7 @@
     if (!start) return "";
     var d = km([start[1], start[2]], p.ll);
     if (d > 80) return "<p style='margin-top:12px'>You're not in Tokyo yet, so pick a station above to plan ahead. Once you land, this starts from where you're standing.</p>";
+    if (p.mode) return "<p style='margin-top:12px'>Trains don't stop here. Go by car or taxi, and tap below for the live drive time.</p>";
     var r5 = function (n) { return Math.max(5, Math.round(n / 5) * 5); }, walk = r5(d * 1.3 / 4.6 * 60), train = r5(12 + d * 1.3 / 30 * 60);
     var w = walk > 90 ? "" : "<div><b>" + walk + " min</b><span>walking</span></div>", t = d > 1 ? "<div><b>" + train + " min</b><span>by train</span></div>" : "";
     return '<div class="tm">' + w + t + "</div><small>Rough estimates. Google Maps has the live train times.</small>";
@@ -301,11 +306,12 @@
     var look = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.name + (p.near ? ", " + p.near : "") + ", Tokyo");
     var im = pic(p), c = KINDS[p.kind][3], st = im ? null : stand(p);
     var facts = [p.price, p.kids === "Yes" ? "Good for kids" : "", p.station ? "Near " + p.station + " Station" : ""].filter(Boolean).map(esc).join(" &middot; ");
-    el.innerHTML = '<div class="pic" id="pic" style="background-color:' + c + '">' + (im ? '<img class="big" alt="' + esc(p.name) + '" src="' + esc(im.u) + '">' : (st ? '<img class="big st" alt="" src="' + esc(st.photo.u) + '"><i class="tint" style="background:' + c + '"></i><span class="tag">Nearby: ' + esc(st.name) + "</span>" : "") + icon(p.kind)) + '<button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>' + esc(p.name) + "</h2><p>" + esc(KINDS[p.kind][0]) + (p.near ? " &middot; " + esc(p.near) : "") + '</p></div></div><div class="body">' +
+    el.innerHTML = '<div class="pic" id="pic" style="background-color:' + c + '">' + (im ? '<img class="big"' + (/^\d+% \d+%$/.test(im.pos || "") ? ' style="object-position:' + im.pos + '"' : "") + ' alt="' + esc(p.name) + '" src="' + esc(im.u) + '">' : (st ? '<img class="big st" alt="" src="' + esc(st.photo.u) + '"><i class="tint" style="background:' + c + '"></i><span class="tag">Nearby: ' + esc(st.name) + "</span>" : "") + icon(p.kind)) + '<button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>' + esc(p.name) + "</h2><p>" + esc(KINDS[p.kind][0]) + (p.near ? " &middot; " + esc(p.near) : "") + '</p></div></div><div class="body">' +
       '<div class="two"><button type="button" class="btn main" id="bGo">Take me there</button><a class="btn" target="_blank" rel="noopener" href="' + esc(look) + '">See current photos</a></div>' +
       (p.pick || p.by ? '<h3 class="pk">' + (p.pick ? "&#9733; Scottie's pick" : "Shared by " + esc(p.by)) + "</h3>" : "") +
       (p.why ? "<h3>" + (p.by ? "Why " + esc(p.by) + " loves it" : "Why it's on Scottie's list") + "</h3><p>" + esc(p.why) + "</p>" : "") + (p.order ? "<h3>What to order or do</h3><p>" + esc(p.order) + "</p>" : "") + (facts ? "<p>" + facts + "</p>" : "") +
-      '<div class="go"><h3><label for="from">Get there from</label></h3><select id="from">' + opts + '</select><div id="trip" aria-live="polite">' + trip(p) + '</div><div class="modes"><a class="btn" target="_blank" rel="noopener" data-mode="transit">Train</a><a class="btn" target="_blank" rel="noopener" data-mode="walking">Walk</a><a class="btn" target="_blank" rel="noopener" data-mode="driving">Taxi</a></div><small>Opens Google Maps with the route ready.</small></div>' + (im ? '<p class="src">Photo: ' + credit(im) + "</p>" : st ? '<p class="src">The photo shows ' + esc(st.name) + ", close by. Tap See current photos for this place. Photo: " + credit(st.photo) + "</p>" : "") + "</div>";
+      (im && im.mine ? '<h3>Scottie was here</h3><div class="strip mine">' + [im.u].concat(im.more || []).filter(function (u) { return own.test(u); }).map(function (u) { return '<img alt="Scottie\'s photo of ' + esc(p.name) + '" src="' + u + '">'; }).join("") + "</div>" : "") +
+      '<div class="go"><h3><label for="from">Get there from</label></h3><select id="from">' + opts + '</select><div id="trip" aria-live="polite">' + trip(p) + '</div><div class="modes">' + (p.mode ? "" : '<a class="btn" target="_blank" rel="noopener" data-mode="transit">Train</a><a class="btn" target="_blank" rel="noopener" data-mode="walking">Walk</a>') + '<a class="btn" target="_blank" rel="noopener" data-mode="driving">Taxi</a></div><small>Opens Google Maps with the route ready.</small></div>' + (im ? '<p class="src">Photo: ' + credit(im) + "</p>" : st ? '<p class="src">The photo shows ' + esc(st.name) + ", close by. Tap See current photos for this place. Photo: " + credit(st.photo) + "</p>" : "") + "</div>";
     $("bBack").onclick = function () { select(null); };
     links();
     $("from").onchange = function () {
@@ -313,9 +319,9 @@
       if (v === "me") useMe(); else { start = v === "" ? null : STARTS[+v]; $("trip").innerHTML = trip(p); links(); put("me", meData()); showWay(); }
     };
     $("bGo").onclick = function () {
-      if (phone()) { start = null; window.open(gmaps(p, "transit"), "_blank", "noopener"); drawCard(); return; }
+      if (phone()) { start = null; window.open(gmaps(p, p.mode || "transit"), "_blank", "noopener"); drawCard(); return; }
       /* Laptops: open the tab right away (or the browser blocks it), then point it at the route once we know where you are. */
-      var w = window.open("", "_blank"), go = function () { var u = gmaps(p, "transit"); if (w) { w.opener = null; w.location.href = u; } else location.href = u; };
+      var w = window.open("", "_blank"), go = function () { var u = gmaps(p, p.mode || "transit"); if (w) { w.opener = null; w.location.href = u; } else location.href = u; };
       if (gps) { start = ["me", gps[0], gps[1]]; go(); drawCard(); return; }
       locate(function () { start = ["me", gps[0], gps[1]]; go(); if (sel === p) drawCard(); }, function () { go(); });
     };

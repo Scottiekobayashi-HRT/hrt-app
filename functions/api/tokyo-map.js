@@ -27,7 +27,7 @@ async function unlock(bytes, key) {
   const raw = Uint8Array.from(atob(key.trim().replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const zip = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(bytes, 0, 12) }, k, new Uint8Array(bytes, 12));
-  return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  return new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 }
 
 export async function onRequestGet({ request, env }) {
@@ -49,6 +49,7 @@ export async function onRequestGet({ request, env }) {
     if (!isPro(member)) return json({ error: "not_pro" }, 403);
     const f = await env.ASSETS.fetch(new URL("/data/tokyo-places.enc", request.url));
     if (!f.ok) return json({ error: "list_missing" }, 502);
-    return json({ places: await unlock(await f.arrayBuffer(), env.TOKYO_MAP_KEY) });
+    /* Already JSON, so hand it over as is (photos make it big, and re-reading it costs time). */
+    return new Response('{"places":' + (await unlock(await f.arrayBuffer(), env.TOKYO_MAP_KEY)) + "}", { headers: json({}).headers });
   } catch (e) { return json({ error: "unavailable" }, 502); }
 }
