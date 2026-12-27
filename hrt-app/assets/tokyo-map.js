@@ -135,14 +135,9 @@
   function style() {
     var C = night ? { land: "#17212e", water: "#0c1722", park: "#1d3a30", wood: "#1b3a2d", school: "#1f2938", road: "#3a4658", main: "#58667c", hwy: "#a8683f", rail: "#5e6b7d", path: "#33485a", b1: "#263447", b2: "#33445b", b3: "#4a5d78", text: "#e8edf3", halo: "#121b27", street: "#b9c4d1", stn: "#f2a57d", sky: "#0c1420", hor: "#253449" }
       : { land: "#f7f2ea", water: "#8fc7dc", park: "#bfe0a8", wood: "#a9d394", school: "#efe5d3", road: "#ffffff", main: "#ffe3a8", hwy: "#f5b56b", rail: "#a59c92", path: "#e3d8c5", b1: "#f6ead9", b2: "#eebf98", b3: "#a9bcc6", text: "#1b2430", halo: "#ffffff", street: "#55493c", stn: "#a4481c", sky: "#a9d6ea", hor: "#f6ebdd" };
-    var tx = function (n) { return "tx-" + n + (night ? "-n" : ""); }, b1 = C.b1, b3 = C.b3;
-    var TT = (/[?&]t=(\w+)/.exec(location.search) || [0, "bseup"])[1], tt = function (k) { return rich && TT.indexOf(k) > -1; };
+    var tx = function (n) { return "tx-" + n + (night ? "-n" : ""); };
     if (rich) {
       if (!night) { C.water = "#6fbfd8"; C.land = "#f8f0e2"; C.main = "#ffd98a"; C.hwy = "#f2a04e"; C.sky = "#86c9ea"; C.hor = "#fbe3c8"; }
-      /* Six wall and roof colors, picked by each building's own number, so a block isn't all one color. */
-      var mix = function (a) { return ["match", ["%", ["to-number", ["id"], 0], 6], 0, a[0], 1, a[1], 2, a[2], 3, a[3], 4, a[4], a[5]]; };
-      if (tt("b")) b1 = mix(night ? ["#263447", "#2b3a4f", "#2f3a48", "#243a49", "#35384a", "#2a3646"] : ["#fbeed9", "#f6dcc0", "#f3c9a6", "#e9e4d6", "#f0d5cc", "#dfe6e2"]);
-      if (tt("b")) b3 = mix(night ? ["#4a5d78", "#51688a", "#4b6480", "#5a6480", "#456a80", "#54607a"] : ["#8fb4c8", "#a7c3cf", "#7fa9bd", "#b9c6cb", "#97bfc4", "#a3b2c6"]);
     }
     var en = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
     var both = ["case", ["all", ["has", "name:en"], ["has", "name"], ["!=", ["get", "name:en"], ["get", "name"]]], ["format", ["get", "name:en"], {}, "\n", {}, ["get", "name"], { "font-scale": 0.82 }], ["format", en, {}]];
@@ -164,22 +159,23 @@
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": C.land } },
-        ...(tt("p") ? [L("wood", "fill", "landcover", { filter: cls("wood"), paint: { "fill-pattern": tx("wood") } })] : []),
-        L("green", "fill", "landcover", { filter: tt("p") ? cls("grass", "farmland") : cls("grass", "wood", "farmland"), paint: tt("p") ? { "fill-pattern": tx("grass") } : { "fill-color": ["match", ["get", "class"], "wood", C.wood, C.park], "fill-opacity": 0.8 } }),
-        L("use", "fill", "landuse", { filter: tt("u") ? cls("school", "university", "hospital", "stadium", "cemetery", "commercial", "retail", "industrial") : cls("school", "university", "hospital", "stadium", "cemetery"), paint: { "fill-color": tt("u") ? ["match", ["get", "class"], ["commercial", "retail"], night ? "#22293b" : "#fbe2cf", "industrial", night ? "#1c2836" : "#e6e3e6", "cemetery", night ? "#1d3a30" : "#cfe0b8", night ? C.school : "#f3e3b8"] : C.school } }),
-        L("park", "fill", "park", { paint: tt("p") ? { "fill-pattern": tx("grass") } : { "fill-color": C.park, "fill-opacity": 0.75 } }),
-        L("water", "fill", "water", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: tt("p") ? { "fill-pattern": tx("water") } : { "fill-color": C.water } }),
-        ...(tt("s") ? [L("shore", "line", "water", { minzoom: 10, filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": night ? "#35566b" : "#e9dcb4", "line-width": wide(0.8, 2.4, 6) } })] : []),
+        /* Two layers, not one that picks its picture per shape: that version stuttered. */
+        ...(rich ? [L("wood", "fill", "landcover", { filter: cls("wood"), paint: { "fill-pattern": tx("wood") } })] : []),
+        L("green", "fill", "landcover", { filter: rich ? cls("grass", "farmland") : cls("grass", "wood", "farmland"), paint: rich ? { "fill-pattern": tx("grass") } : { "fill-color": ["match", ["get", "class"], "wood", C.wood, C.park], "fill-opacity": 0.8 } }),
+        L("use", "fill", "landuse", { filter: rich ? cls("school", "university", "hospital", "stadium", "cemetery", "commercial", "retail", "industrial") : cls("school", "university", "hospital", "stadium", "cemetery"), paint: { "fill-color": rich ? ["match", ["get", "class"], ["commercial", "retail"], night ? "#22293b" : "#fbe2cf", "industrial", night ? "#1c2836" : "#e6e3e6", "cemetery", night ? "#1d3a30" : "#cfe0b8", night ? C.school : "#f3e3b8"] : C.school } }),
+        L("park", "fill", "park", { paint: rich ? { "fill-pattern": tx("grass") } : { "fill-color": C.park, "fill-opacity": 0.75 } }),
+        L("water", "fill", "water", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: rich ? { "fill-pattern": tx("water") } : { "fill-color": C.water } }),
+        ...(rich ? [L("shore", "line", "water", { minzoom: 10, filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": night ? "#35566b" : "#e9dcb4", "line-width": wide(0.8, 2.4, 6) } })] : []),
         L("river", "line", "waterway", { filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": C.water, "line-width": wide(0.5, 2, 8) } }),
         L("path", "line", "transportation", { minzoom: 14, filter: cls("path", "track"), layout: line, paint: { "line-color": C.path, "line-width": wide(0.4, 1, 5) } }),
         L("minor", "line", "transportation", { minzoom: 12, filter: cls("minor", "service"), layout: line, paint: { "line-color": C.road, "line-width": wide(0.3, 1.8, 14) } }),
         L("mid", "line", "transportation", { filter: cls("tertiary", "secondary"), layout: line, paint: { "line-color": C.road, "line-width": wide(0.8, 3.2, 20) } }),
-        ...(tt("e") ? [L("edge", "line", "transportation", { minzoom: 11, filter: cls("motorway", "primary", "trunk"), layout: line, paint: { "line-color": night ? "#0f1722" : "#d9974f", "line-width": wide(1.9, 5.8, 27) } })] : []),
+        ...(rich ? [L("edge", "line", "transportation", { minzoom: 11, filter: cls("motorway", "primary", "trunk"), layout: line, paint: { "line-color": night ? "#0f1722" : "#d9974f", "line-width": wide(1.9, 5.8, 27) } })] : []),
         L("main", "line", "transportation", { filter: cls("primary", "trunk"), layout: line, paint: { "line-color": C.main, "line-width": wide(1.1, 4.2, 24) } }),
         L("hwy", "line", "transportation", { filter: cls("motorway"), layout: line, paint: { "line-color": C.hwy, "line-width": wide(1.3, 4, 20) } }),
         L("rail", "line", "transportation", { minzoom: 11, filter: ["all", cls("rail"), ["!=", ["get", "brunnel"], "tunnel"]], paint: { "line-color": C.rail, "line-width": wide(0.6, 1.5, 4) } }),
         L("bld", "fill-extrusion", "building", { minzoom: 13, filter: ["!=", ["get", "hide_3d"], true], paint: {
-          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 4, b1, 32, C.b2, 85, b3],
+          "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6]].concat(!rich ? [4, C.b1, 32, C.b2, 85, C.b3] : night ? [4, "#28374a", 14, "#33415a", 32, "#3d4d6a", 70, "#4c6484", 150, "#5f86a8"] : [4, "#fdf1de", 10, "#f9dfc1", 20, "#f0bf98", 36, "#dfa58f", 62, "#b9c3c4", 110, "#86afc6"]),
           "fill-extrusion-height": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_height"], 6]] : 0,
           "fill-extrusion-base": threeD ? ["interpolate", ["linear"], ["zoom"], 13, 0, 14.2, ["coalesce", ["get", "render_min_height"], 0]] : 0, "fill-extrusion-opacity": 0.92 } }),
         { id: "lm", type: "fill-extrusion", source: "lm", layout: { visibility: threeD ? "visible" : "none" }, paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"] } },
