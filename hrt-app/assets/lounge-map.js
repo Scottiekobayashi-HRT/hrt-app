@@ -826,6 +826,17 @@
       if (drag && drag.touchOnly && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 10 && !e.target.closest(UI)) { if (isPhone()) setFull(true); else select(null); }
       drag = null;
     }
+    /* double-click or double-tap an open spot to zoom in there, flat or 3D */
+    var tapT = 0, tapX = 0, tapY = 0, dnX = 0, dnY = 0;
+    map.addEventListener("pointerdown", function (e) { dnX = e.clientX; dnY = e.clientY; }, true);
+    map.addEventListener("click", function (e) {
+      if (busy3 || e.target.closest(UI) || Math.hypot(e.clientX - dnX, e.clientY - dnY) > 8) { tapT = 0; return; }
+      var t = e.timeStamp; if (t - tapT > 400 || Math.hypot(e.clientX - tapX, e.clientY - tapY) > 30) { tapT = t; tapX = e.clientX; tapY = e.clientY; return; }
+      tapT = 0; stopTour(); var ok;
+      if (is3) ok = g3.zoomTo(e.clientX, e.clientY, .5);
+      else { var r = map.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, max = fitS * 6, s = Math.min(max, view.s * 2), k = s / view.s; ok = k > 1.03; if (ok) animateTo({ s: s, x: x - (x - view.x) * k, y: y - (y - view.y) * k }, 300); }
+      if (!ok) showHint("That's as close as it goes"); });
+    map.addEventListener("dblclick", function (e) { if (!e.target.closest(UI)) e.preventDefault(); });
     function dropDrag() { pts.clear(); pinch = null; drag = null; map.classList.remove("drag"); }
     window.addEventListener("blur", dropDrag); map.addEventListener("dragstart", function (e) { e.preventDefault(); });
     map.addEventListener("pointerup", up); map.addEventListener("pointercancel", up);
@@ -882,7 +893,7 @@
             $(".gate3").innerHTML = '<option value="">Find my gate</option>' + "ABCDEFG".split("").map(function (k) { return '<optgroup label="Gates ' + k + '">' + g3.gates.filter(function (g) { return g[0] === k; }).sort(function (a, c) { return a.slice(1) - c.slice(1); }).map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</optgroup>"; }).join("");
             if (document.documentElement.getAttribute("data-theme") === "dark") time3("night"); }
           cancelAnimationFrame(anim); g3.sel(selected);
-          is3 = true; g3.enter(view); host.classList.add("is3"); if (!hinted) { hinted = true; setTimeout(function () { if (is3) showHint("Drag to turn the airport. Hold Shift and drag to move it."); }, 2300); } map.setAttribute("aria-label", "Airport in 3D. Drag to turn it, use plus and minus to zoom.");
+          is3 = true; g3.enter(view); host.classList.add("is3"); if (!hinted) { hinted = true; setTimeout(function () { if (is3) showHint("Drag to turn the airport. Double-click to zoom in."); }, 2300); } map.setAttribute("aria-label", "Airport in 3D. Drag to turn it, use plus and minus to zoom.");
         }).catch(function (e) { if (window.console) console.error(e); is3 = false; g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D can't run in this browser. The flat map still works."); })
         .then(function () { busy3 = false; b.disabled = false; label3(); });
     }

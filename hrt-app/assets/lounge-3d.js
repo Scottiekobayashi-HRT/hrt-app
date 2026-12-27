@@ -37,7 +37,7 @@
 
     /* ---------- textures, all drawn here ---------- */
     function tex(w, h, draw, data) { var c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
-      var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (!data) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; return t; }
+      var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (!data) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; t.userData = { draw: draw, w: w, h: h }; return t; }
     function speck(g, w, h, n, a, dark, light, big) { for (var i = 0; i < n; i++) { g.fillStyle = (rnd() < .5 ? dark : light) + (a * rnd()).toFixed(3) + ")"; var r = big ? 10 + rnd() * big : 1 + rnd() * 2, x = rnd() * w, y = rnd() * h;
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) { if (x + dx * w < -r || x + dx * w > w + r || y + dy * h < -r || y + dy * h > h + r) continue; g.beginPath(); g.arc(x + dx * w, y + dy * h, r, 0, 7); g.fill(); } } }
     var DK = "rgba(40,48,56,", LT = "rgba(255,255,255,";
@@ -212,7 +212,7 @@
     var GATES = OSM.gate.map(function (g) { var p = P(g[1], g[2]); return { id: g[0], x: p[0], z: p[1] }; });
     L.forEach(function (l) { l.gx = l.px - OX; l.gz = l.py - OZ; l.fl = FLOOR[l.id] || 0; });
     function fit() { return Math.max(960, 1390 / asp); }
-    function clampH(h) { return Math.max(95, Math.min(fit() * 1.1, h)); }
+    function clampH(h) { return Math.max(62, Math.min(fit() * 1.1, h)); }
     function to(t, ms, done) { var k = t.a == null ? v.a : t.a; t = Object.assign({}, v, t, { a: v.a + Math.atan2(Math.sin(k - v.a), Math.cos(k - v.a)) }); if (STILL) ms = 0; if (!ms) { Object.assign(v, t); tw = null; if (done) done(); } else tw = { f: Object.assign({}, v), t: t, t0: performance.now(), ms: ms, done: done }; }
     function phone() { return W < 640; }
     function home(ms) { to(Object.assign(asp < .85 ? { x: 110, z: -110, h: Math.max(900, 640 / asp), a: -1.05, p: .9, o: 0, k: 0 } : { x: 85, z: -40, h: Math.max(620, 1200 / asp), a: -.34, p: 1.06, o: 0, k: 0 }, D3), ms == null ? 1900 : ms); }
@@ -243,9 +243,30 @@
     }
 
     /* ---------- loop ---------- */
-    var qual = 1, slow = 0, seen = 0, lastT = 0;
-    function pace(ms) { var d = ms - lastT; lastT = ms; if (d > 250 || tw) return; seen++; if (d > 27) slow++; if (seen >= 70) { if (slow > 35 && qual > .5) { qual -= .2; size(); } seen = slow = 0; } }
-    function size() { W = map.clientWidth || 1; H = map.clientHeight || 1; asp = W / H; var d = Math.max(1, Math.min(o.small ? 1.75 : 2, window.devicePixelRatio || 1) * qual); R.setPixelRatio(d); R.setSize(W, H, false); ov.width = W * d; ov.height = H * d; }
+    var orange = std(0xf0672a), qual = 1, slow = 0, seen = 0, lastT = 0;
+    function pace(ms) { var d = ms - lastT; lastT = ms; if (d > 250 || tw) return; seen++; if (d > 27) slow++; if (seen >= 70) { if (slow > 35 && qual > .5) { if (boost > 1) boost = 1; else qual -= .2; size(); refined = true; steps.length = 0; } else if (slow < 4 && !refined && v.g > .95) { refined = true; steps = extrasList(); } seen = slow = 0; }
+      /* one small step at a time, and only while nobody is dragging and no camera move is running */
+      if (steps.length && !pt.size && ms - stepT > 260) { stepT = ms; var st = steps.shift(); try { st(); } catch (e) { steps.length = 0; } seen = slow = 0; } }
+    /* ---------- extra detail, after the map is already open ----------
+       Nothing here is downloaded and nothing waits for it. It is skipped on any device that is not keeping up. */
+    var boost = 1, refined = false, steps = [], stepT = 0;
+    function crisp(t) { return function () { var u = t.userData, k = 2, c = document.createElement("canvas"); c.width = u.w * k; c.height = u.h * k; var g = c.getContext("2d"); g.scale(k, k); u.draw(g, u.w, u.h); t.dispose(); t.image = c; t.needsUpdate = true; }; }
+    function extrasList() {
+      var a = [crew, guests];
+      if (!o.small) { [side.map, skin, concrete, roofT, gside.map, side.emissiveMap].forEach(function (t) { a.push(crisp(t)); }); if ((window.devicePixelRatio || 1) < 1.5) a.push(function () { boost = 1.5; size(); }); }
+      return a; }
+    /* ramp crew in safety vests, and cones around each plane */
+    function crew() {
+      var vest = [], legs2 = [], skinT = [], cones = [], base = [], TONE = ["#8d5b3c", "#c68d64", "#e0ac84", "#6f4630"];
+      planes.forEach(function (q, n) { var k = q[4][0] * 100, c = Math.cos(q[3]), s0 = Math.sin(q[3]); function at(lx, lz) { return [q[0] + (lx * c + lz * s0) * k, q[2] + (-lx * s0 + lz * c) * k]; }
+        [[.5, .17], [-.5, .17], [.05, -.56], [-.05, -.56], [.2, -.16], [-.2, -.16], [0, .56]].forEach(function (z) { var p = at(z[0], z[1]); cones.push([p[0], .5, p[1]]); base.push([p[0], -.2, p[1], q[3], [1.2, .2, 1.2]]); });
+        for (var m = 0; m < 3 + n % 3; m++) { var p2 = at((m % 2 ? .3 : -.27) + rnd() * .1, -.3 + rnd() * .6), rt = rnd() * 6; legs2.push([p2[0], .1, p2[1], rt, [.62, 1.2, .45], "#28323d"]); vest.push([p2[0], 1.15, p2[1], rt, [.85, 1, .55], m % 3 ? "#c9e03a" : "#f07a2a"]); skinT.push([p2[0], 1.95, p2[1], rt, null, TONE[(n + m) % 4]]); } });
+      inst(new T.ConeGeometry(.38, 1.5, 10), orange, cones); inst(BOX, dark, base); inst(BOX, tint, vest.concat(legs2)); inst(new T.SphereGeometry(.32, 10, 8), tint, skinT); settle = 3; }
+    /* a few guests in the lounge you picked */
+    function guests() { var sh = ["#d97040", "#f3ece0", "#1f7a55", "#8c2f45", "#5b86a8"]; [[0, 5, 0], [12, 5, Math.PI], [-13, 7, 0], [12, -9, Math.PI], [5, -9, 0]].forEach(function (c, n) { var g = new T.Group(), m1 = std(sh[n]), hd = std(["#c68d64", "#8d5b3c", "#e0ac84"][n % 3]), hr = std(["#241a14", "#4a3524", "#8f8a84"][n % 3]);
+        function q(geo, m, x, y, z, sx, sy, sz) { var e = new T.Mesh(geo, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); g.add(e); } var ball = new T.SphereGeometry(1, 14, 10); q(ball, m1, -.4, 2.3, 0, .62, 1.05, .8); q(BOX, dark, .5, 1.5, 0, 1.7, .5, 1); q(BOX, dark, 1.2, .8, 0, .45, 1.4, 1); q(ball, hd, -.35, 3.75, 0, .48, .55, .48); q(ball, hr, -.45, 3.95, 0, .5, .46, .52); g.position.set(c[0], .6, c[1]); g.rotation.y = c[2]; room.add(g); });
+      [[6, 4], [-10, 7], [8.5, -9]].forEach(function (c) { var a = new T.Mesh(new T.SphereGeometry(.7, 14, 10), new T.MeshBasicMaterial({ color: 0xffd99a })); a.position.set(c[0], 7.4, c[1]); room.add(a); }); }
+    function size() { W = map.clientWidth || 1; H = map.clientHeight || 1; asp = W / H; var d = Math.max(1, Math.min(o.small ? 1.75 : 2, (window.devicePixelRatio || 1) * boost) * qual); R.setPixelRatio(d); R.setSize(W, H, false); ov.width = W * d; ov.height = H * d; }
     function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function pop(t) { t = Math.max(0, Math.min(1, (t - .1) / .9)); return 1 + 2 * Math.pow(t - 1, 3) + Math.pow(t - 1, 2); }
     var last = 0, op = 1, fades = [side, roof, slabM, unitM, fanM], seaT = 0;
@@ -295,8 +316,14 @@
       look: look, focus: focus, home: home,
       gate: function (id) { gate = GATES.filter(function (g) { return g.id === id; })[0] || null; gring.visible = !!gate; if (!gate) { home(1200); return []; } gring.position.set(gate.x, 1.5, gate.z); to(Object.assign({ x: gate.x, z: gate.z, h: 300, p: .92, a: gate.x > 380 ? .55 : gate.x < -300 ? -.7 : -.3, o: 0, k: 0 }, D3), 1500);
         return L.filter(function (l) { return l.cat !== "soon"; }).map(function (l) { return { l: l, ft: Math.round(Math.hypot(l.gx - gate.x, l.gz - gate.z) * 3.31 / 50) * 50 }; }).sort(function (a, b) { return a.ft - b.ft; }); },
-      zoom: function (f, ms) { to({ h: clampH(v.h * f) }, ms == null ? 300 : ms); }, turn: function (r) { to({ a: v.a + r }, 450); },
+      zoom: function (f, ms) { to({ h: clampH(v.h * f) }, ms == null ? 300 : ms); }, zoomTo: function (cx0, cy0, f) { /* keep the spot that was double-clicked under the pointer */
+        var h = clampH(v.h * f), k = h / v.h; if (k > .97 && f < 1) return false; var b = map.getBoundingClientRect(), d = V.set((cx0 - b.left) / W * 2 - 1, 1 - (cy0 - b.top) / H * 2, .5).unproject(cam).sub(cam.position), t = (6 - cam.position.y) / d.y, x = v.x, z = v.z;
+        if (d.y < 0 && t > 0) { var gx = cam.position.x + d.x * t, gz = cam.position.z + d.z * t; if (Math.hypot(gx - v.x, gz - v.z) < v.h * 1.6) { x = v.x + (gx - v.x) * (1 - k); z = v.z + (gz - v.z) * (1 - k); } }
+        to({ h: h, x: Math.max(-800, Math.min(800, x)), z: Math.max(-560, Math.min(560, z)) }, 420); return true; },
+      turn: function (r) { to({ a: v.a + r }, 450); },
       time: function (k) { want = mk(k); env(want); settle = 3; },
+      _detail: function () { return [refined, steps.length, qual, boost].join(); },
+      _refine: function () { refined = true; steps.length = 0; extrasList().forEach(function (f) { f(); }); },
       _view: function () { return [v.a, v.p, v.x, v.z, v.h].join(); },
       pos: function (l) { return scr[l.id]; }, gates: GATES.map(function (g) { return g.id; }),
       _skip: function () { if (tw) tw.t0 = -1e9; frame(performance.now(), true); settle = 2; frame(performance.now(), true); return R.info.render; }, _hold: function () { cancelAnimationFrame(raf); running = true; }
