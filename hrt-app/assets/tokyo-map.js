@@ -68,7 +68,7 @@
   /* In the teaser, how many places the full map has (all areas or one, for the type picked). */
   var full = function (a, g) { var n = 0; Object.keys(T.counts).forEach(function (x) { if (!a || a === x) Object.keys(T.counts[x]).forEach(function (y) { if (!g || g === "All" || g === y) n += T.counts[x][y]; }); }); return n; };
   /* No photo of the place yet: borrow the closest one we have, under its color and icon, and say so on the card. */
-  var stand = function (p) { if (p.st === undefined) { var b = null, m = 1.5; places.forEach(function (x) { if (x.photo) { var d = km(p.ll, x.ll); if (d < m) { m = d; b = x; } } }); p.st = b || null; } return p.st; };
+  var stand = function (p) { if (p.st === undefined) { var b = null, m = 6; places.forEach(function (x) { if (x.photo) { var d = km(p.ll, x.ll); if (d < m) { m = d; b = x; } } }); p.st = b || null; } return p.st; };
   var small = function (u) { return u.replace("/960px-", "/330px-").replace(/(staticflickr\.com\/.*)_b\.jpg$/, "$1_n.jpg"); };
   var pic = function (p) { return p.photo && /^https:\/\/[^"'()\s]+$/.test(p.photo.u.replace(/[()']/g, "")) ? p.photo : null; };
   var css = function (u) { return "url('" + u.replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29") + "')"; };
