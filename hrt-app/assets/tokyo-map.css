@@ -140,3 +140,18 @@ html[data-theme=dark] #ctl button[aria-pressed=true],html.night #ctl button[aria
 .bub i img{border-radius:50%}
 .bub b{z-index:1}
 @media (max-width:760px){.hero #bDash{position:absolute;z-index:3}}
+
+/* borrowed neighborhood photo, under the place's color */
+.th .st,.pic .st{filter:saturate(.7)}
+.tint{position:absolute;inset:0;opacity:.62}
+.th svg,.pic>svg{position:relative}
+.tag{position:absolute;z-index:1;right:12px;top:16px;background:rgba(16,24,34,.72);color:#fff;font-size:12px;font-weight:600;padding:5px 11px;border-radius:13px;max-width:62%}
+
+/* the teaser */
+#bUp{position:relative;z-index:2;align-self:flex-start;min-height:42px;padding:0 16px;border-radius:21px;border:0;background:#fdeee4;color:#a4481c;font-weight:700;font-size:15px}
+#list .lock{content-visibility:visible;margin:10px 8px 6px;padding:18px;border:1px solid #d97040;border-radius:20px;background:var(--solid);text-align:center}
+.lock b{display:block;font:800 19px/1.25 Montserrat,sans-serif}.lock p{margin:4px 0 14px;color:var(--soft)}
+#list .lock>button{justify-content:center;text-align:center;min-height:50px;border-radius:15px;background:#d97040;border:1px solid #d97040;padding:0 10px}
+.ghost{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.ghost i{width:62px;height:62px;border-radius:16px;background:linear-gradient(145deg,#c2512b,#f0c7ae);filter:blur(5px)}.ghost i:nth-child(2){background:linear-gradient(145deg,#6f4a33,#d9c3b3)}.ghost i:nth-child(3){background:linear-gradient(145deg,#2f7a48,#bfe0a8)}
+#card .body ul{font-size:16px}#card .body ul b{font-weight:700}.cost h3{margin-top:14px}

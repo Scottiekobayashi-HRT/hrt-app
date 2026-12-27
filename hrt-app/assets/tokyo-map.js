@@ -1,13 +1,17 @@
 /* Scottie's Tokyo Map.
    Map: MapLibre (free) + OpenFreeMap tiles (free, no key, OpenStreetMap data), in our own colors.
-   Places: window.HRT_TOKYO_PLACES are public placeholders. Scottie's own list is data/tokyo-places.enc,
-   locked with AES-256. The key is never in this repo; it arrives in the private link (#k=...) and is
-   kept in that browser. This is for previews. Before launch the list should come from the server, by login.
+   Who sees what: Pro Members get the full list from /api/tokyo-map, which checks their login on the server.
+   Everyone else gets the teaser (data/tokyo-places-sample.js): one place per area, plus the counts.
+   The list itself is data/tokyo-places.enc, locked with AES-256. The key is never in this repo. Scottie's private
+   link (#k=...) opens it on test addresses only, never on the live site. /tokyo#teaser always shows the teaser.
    Photos: Wikimedia Commons, free licenses, credited on each card and under "Photo credits".
    Everything people click lives in a side panel on computers and a slide-up sheet on phones. */
 (function () {
   "use strict";
-  function run(list) {
+  function run(list, opt) {
+  var T = (opt && opt.teaser) || null, trouble = !!(opt && opt.trouble);
+  /* Pricing: keep the same as PRICE_ALL in index.html. */
+  var PRICE_ALL = "$15 per month, $60 for 6 months, or $99 for 12 months";
   var $ = function (id) { return document.getElementById(id); };
   /* Nine groups (the color) and the icon kinds inside each one. */
   var GROUPS = {
@@ -60,7 +64,11 @@
   var phone = function () { return matchMedia("(max-width:760px)").matches; };
   var places = (list || []).filter(function (p) { return p.name && p.ll; });
   places.forEach(function (p, i) { p.id = i; if (!KINDS[p.kind]) p.kind = "landmarks"; p.group = KINDS[p.kind][2]; });
-  var areas = Object.keys(SHORT).filter(function (a) { return places.some(function (p) { return p.area === a; }); });
+  var areas = Object.keys(SHORT).filter(function (a) { return T || places.some(function (p) { return p.area === a; }); });
+  /* In the teaser, how many places the full map has (all areas or one, for the type picked). */
+  var full = function (a, g) { var n = 0; Object.keys(T.counts).forEach(function (x) { if (!a || a === x) Object.keys(T.counts[x]).forEach(function (y) { if (!g || g === "All" || g === y) n += T.counts[x][y]; }); }); return n; };
+  /* No photo of the place yet: borrow the closest one we have, under its color and icon, and say so on the card. */
+  var stand = function (p) { if (p.st === undefined) { var b = null, m = 1.5; places.forEach(function (x) { if (x.photo) { var d = km(p.ll, x.ll); if (d < m) { m = d; b = x; } } }); p.st = b || null; } return p.st; };
   var small = function (u) { return u.replace("/960px-", "/330px-").replace(/(staticflickr\.com\/.*)_b\.jpg$/, "$1_n.jpg"); };
   var pic = function (p) { return p.photo && /^https:\/\/[^"'()\s]+$/.test(p.photo.u.replace(/[()']/g, "")) ? p.photo : null; };
   var css = function (u) { return "url('" + u.replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29") + "')"; };
@@ -176,25 +184,41 @@
   }
   function put(id, d) { var s = map && map.getSource(id); if (s) s.setData(d); }
   function drawList() {
-    var a = shown();
-    $("count").textContent = (area ? SHORT[area] + ": " : nearFirst && inTokyo() ? "Closest to you: " : "") + a.length + (a.length === 1 ? " place" : " places");
+    var a = shown(), n = T && !$("q").value ? full(area, type) : a.length;
+    $("count").textContent = (area ? SHORT[area] + ": " : nearFirst && inTokyo() ? "Closest to you: " : "") + n + (n === 1 ? " place" : " places");
     $("bClear").hidden = !(nearFirst || area || type !== "All" || picks || $("q").value);
     $("list").innerHTML = (a.length ? a.map(function (p) {
-      var im = pic(p), c = KINDS[p.kind][3];
-      return '<li><button type="button" data-id="' + p.id + '"><span class="th" style="background:linear-gradient(145deg,' + c + "," + c + 'bb)">' + (im ? '<img loading="lazy" alt="" src="' + esc(small(im.u)) + '">' : icon(p.kind)) + "</span><span><strong>" + esc(p.name) + (p.pick ? ' <i class="star" title="Scottie\'s pick">&#9733;</i>' : "") + "</strong><small>" + esc(KINDS[p.kind][0]) + "</small>" + (nearFirst && inTokyo() ? "<small><b>" + away(p) + "</b></small>" : p.near ? "<small>" + esc(p.near) + "</small>" : "") + "</span></button></li>";
-    }).join("") : '<li class="none">Nothing matches yet. Try another word, or tap Show all of Tokyo.</li>') + '<li><button type="button" class="cred" id="bCred" style="display:block;width:auto">Photo credits</button></li>';
+      var im = pic(p), c = KINDS[p.kind][3], st = im ? null : stand(p);
+      return '<li><button type="button" data-id="' + p.id + '"><span class="th" style="background:linear-gradient(145deg,' + c + "," + c + 'bb)">' + (im ? '<img loading="lazy" alt="" src="' + esc(small(im.u)) + '">' : (st ? '<img class="st" loading="lazy" alt="" src="' + esc(small(st.photo.u)) + '"><i class="tint" style="background:' + c + '"></i>' : "") + icon(p.kind)) + "</span><span><strong>" + esc(p.name) + (p.pick ? ' <i class="star" title="Scottie\'s pick">&#9733;</i>' : "") + "</strong><small>" + esc(KINDS[p.kind][0]) + "</small>" + (nearFirst && inTokyo() ? "<small><b>" + away(p) + "</b></small>" : p.near ? "<small>" + esc(p.near) + "</small>" : "") + "</span></button></li>";
+    }).join("") : T ? "" : '<li class="none">Nothing matches yet. Try another word, or tap Show all of Tokyo.</li>') + (T ? lockRow(a.length) : "") + '<li><button type="button" class="cred" id="bCred" style="display:block;width:auto">Photo credits</button></li>';
     put("places", placeData()); drawAreas(); drawStrip();
   }
+  /* ---------- the teaser: what an Ohana Member sees ---------- */
+  function lockRow(open) {
+    if (trouble) return '<li class="lock"><b>The full map isn\'t loading right now</b><p>Please try again in a few minutes.</p><button type="button" class="btn main" id="bRetry">Try again</button></li>';
+    var n = $("q").value ? 0 : full(area, type) - open, where = area ? " in " + SHORT[area] : "";
+    return '<li class="lock"><span class="ghost" aria-hidden="true"><i></i><i></i><i></i></span><b>' + (n > 0 ? n + " more " + (n === 1 ? "place" : "places") + where : "Search all " + T.total + " places") + '</b><p>The full map comes with Pro.</p><button type="button" class="btn main" id="bPro">See what you get</button></li>';
+  }
+  function pitch() {
+    keepList(); $("listView").hidden = true; $("card").hidden = false; snap("full"); $("card").scrollTop = 0; var im = COVER["Shinjuku & Ikebukuro"];
+    $("card").innerHTML = '<div class="pic"><img class="big" alt="" src="' + esc(im.u) + '"><button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>Tokyo, without the 40 open tabs</h2><p>' + T.total + ' places to eat, drink, shop, and explore</p></div></div><div class="body">' +
+      "<h3>Sound familiar?</h3><p>It's 7 PM in Shibuya. The kids are hungry, your feet hurt, and everyone is on their phone reading reviews.</p>" +
+      "<h3>What the full map does for you</h3><ul><li><b>See what's close.</b> Tap Near me and the list starts with the place closest to where you're standing.</li><li><b>Get there.</b> Tap Take me there and Google Maps gives you directions.</li><li><b>Know why it's worth it.</b> Every place has a short note.</li><li><b>Plan by neighborhood.</b> Fly over " + areas.length + " areas in 3D and see what's around each one.</li></ul>" +
+      '<div class="go cost"><h3>What does it cost?</h3><p>The full map comes with Pro.</p><p><b>' + PRICE_ALL + '</b></p><p>Pro also includes Scottie\'s full Atmos Points Calendar.</p><a class="btn main" id="bBuy" href="/#page=pro">See what Pro includes</a></div><p class="src">Photo: ' + credit(im) + "</p></div>";
+    $("bBack").onclick = function () { select(null); };
+    $("bBuy").onclick = function (e) { if (window.top !== window) { e.preventDefault(); try { parent.location.hash = "#page=pro"; } catch (x) {} } };
+  }
   function drawStrip() {
-    $("areas").innerHTML = areas.map(function (a) { var n = places.filter(function (p) { return p.area === a && match(p, true); }).length; return '<button type="button" data-a="' + esc(a) + '" aria-pressed="' + (a === area) + '"><img alt="" src="' + esc(small(COVER[a].u)) + '"><span>' + esc(SHORT[a]) + "<small>" + n + " places</small></span></button>"; }).join("");
+    $("areas").innerHTML = areas.map(function (a) { var n = T ? full(a, type) : places.filter(function (p) { return p.area === a && match(p, true); }).length; return '<button type="button" data-a="' + esc(a) + '" aria-pressed="' + (a === area) + '"><img alt="" src="' + esc(small(COVER[a].u)) + '"><span>' + esc(SHORT[a]) + "<small>" + n + " places</small></span></button>"; }).join("");
     var on = $("areas").querySelector("[aria-pressed=true]"); $("areas").scrollLeft = on ? on.offsetLeft - 16 : 0;
   }
   function chip(attr, val, on, label, svg, color) { return '<button type="button" data-' + attr + '="' + esc(val) + '" aria-pressed="' + on + '">' + (svg ? '<span class="dot" style="background:' + color + '">' + icon(svg) + "</span>" : "") + esc(label) + "</button>"; }
   function drawTypes() {
     var has = function (f) { return places.some(f); };
+    if (T) has = function (f) { return Object.keys(GROUPS).some(function (g) { return f({ group: g }) && full("", g) > 0; }); };
     $("types").innerHTML = (hasPicks ? '<button type="button" data-p="1" aria-pressed="' + picks + '">&#9733; Scottie\'s picks</button>' : "") + chip("t", "All", type === "All", "All") +
       Object.keys(GROUPS).filter(function (g) { return has(function (p) { return p.group === g; }); }).map(function (g) { return chip("t", g, g === type, g, GROUPS[g][1][0], GROUPS[g][0]); }).join("");
-    var ks = type === "All" ? [] : GROUPS[type][1].filter(function (k) { return has(function (p) { return p.kind === k; }); });
+    var ks = type === "All" || T ? [] : GROUPS[type][1].filter(function (k) { return has(function (p) { return p.kind === k; }); });
     $("kinds").hidden = ks.length < 2;
     $("kinds").innerHTML = ks.length < 2 ? "" : ks.map(function (k) { return chip("k", k, k === kind, KINDS[k][0], k, KINDS[k][3]); }).join("");
   }
@@ -204,12 +228,12 @@
   function drawAreas() {
     if (!map) return;
     areas.forEach(function (a) {
-      var all = places.filter(function (p) { return p.area === a; }), n = all.filter(function (p) { return match(p, true); }).length, b = bubbles[a];
+      var all = places.filter(function (p) { return p.area === a; }), n = T ? full(a, type) : all.filter(function (p) { return match(p, true); }).length, b = bubbles[a];
       if (!b) {
         var mid = function (i) { var v = all.map(function (p) { return p.ll[i]; }).sort(function (x, y) { return x - y; }); return v[Math.floor(v.length / 2)]; };
         var el = document.createElement("button"); el.type = "button"; el.className = "bub"; el.innerHTML = "<i><img alt='' src=\"" + esc(small(COVER[a].u)) + "\"><b></b></i><span>" + esc(SHORT[a]) + "</span>";
         el.addEventListener("click", function (e) { e.stopPropagation(); goArea(a); });
-        b = bubbles[a] = { el: el, n: el.querySelector("b"), mk: new maplibregl.Marker({ element: el }).setLngLat([mid(0), mid(1)]).addTo(map) };
+        b = bubbles[a] = { el: el, n: el.querySelector("b"), mk: new maplibregl.Marker({ element: el }).setLngLat(T ? T.centers[a] : [mid(0), mid(1)]).addTo(map) };
       }
       b.n.textContent = n; b.el.setAttribute("aria-label", SHORT[a] + ", " + n + " places. Zoom in"); b.off = !n || (area && a !== area);
     });
@@ -218,6 +242,7 @@
   function showAreas() { var far = map && map.getZoom() < Z_PINS; Object.keys(bubbles).forEach(function (a) { bubbles[a].el.classList.toggle("off", !far || !!bubbles[a].off); }); }
   function goArea(a) {
     area = a; select(null); snap("peek"); drawList(); if (!map) return;
+    if (T) { snap(phone() ? "mid" : "peek"); fly({ center: T.centers[a], zoom: 14.2, pitch: threeD ? 50 : 0, bearing: threeD ? 15 : 0, padding: pad() }); return; }
     var ps = shown(); if (!ps.length) ps = places.filter(function (p) { return p.area === a; });
     var q = function (i, f) { var v = ps.map(function (p) { return p.ll[i]; }).sort(function (x, y) { return x - y; }); return v[Math.round((v.length - 1) * f)]; };
     var cam = map.cameraForBounds([[q(0, 0.08), q(1, 0.08)], [q(0, 0.92), q(1, 0.92)]], { padding: fresh(phone() ? { top: 120, bottom: 250, left: 40, right: 40 } : { top: 150, bottom: 90, left: 480, right: 80 }), maxZoom: 15.5 });
@@ -274,13 +299,13 @@
     var p = sel, el = $("card"); if (!p) return;
     var opts = '<option value="">Choose a starting point</option><option value="me"' + (start && start[0] === "me" ? " selected" : "") + ">My location now (GPS)</option>" + STARTS.map(function (s, i) { return '<option value="' + i + '"' + (start === s ? " selected" : "") + ">" + s[0] + "</option>"; }).join("");
     var look = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.name + (p.near ? ", " + p.near : "") + ", Tokyo");
-    var im = pic(p), c = KINDS[p.kind][3];
+    var im = pic(p), c = KINDS[p.kind][3], st = im ? null : stand(p);
     var facts = [p.price, p.kids === "Yes" ? "Good for kids" : "", p.station ? "Near " + p.station + " Station" : ""].filter(Boolean).map(esc).join(" &middot; ");
-    el.innerHTML = '<div class="pic" id="pic" style="background-color:' + c + '">' + (im ? '<img class="big" alt="' + esc(p.name) + '" src="' + esc(im.u) + '">' : icon(p.kind)) + '<button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>' + esc(p.name) + "</h2><p>" + esc(KINDS[p.kind][0]) + (p.near ? " &middot; " + esc(p.near) : "") + '</p></div></div><div class="body">' +
+    el.innerHTML = '<div class="pic" id="pic" style="background-color:' + c + '">' + (im ? '<img class="big" alt="' + esc(p.name) + '" src="' + esc(im.u) + '">' : (st ? '<img class="big st" alt="" src="' + esc(st.photo.u) + '"><i class="tint" style="background:' + c + '"></i><span class="tag">Nearby: ' + esc(st.name) + "</span>" : "") + icon(p.kind)) + '<button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>' + esc(p.name) + "</h2><p>" + esc(KINDS[p.kind][0]) + (p.near ? " &middot; " + esc(p.near) : "") + '</p></div></div><div class="body">' +
       '<div class="two"><button type="button" class="btn main" id="bGo">Take me there</button><a class="btn" target="_blank" rel="noopener" href="' + esc(look) + '">See current photos</a></div>' +
       (p.pick || p.by ? '<h3 class="pk">' + (p.pick ? "&#9733; Scottie's pick" : "Shared by " + esc(p.by)) + "</h3>" : "") +
       (p.why ? "<h3>" + (p.by ? "Why " + esc(p.by) + " loves it" : "Why it's on Scottie's list") + "</h3><p>" + esc(p.why) + "</p>" : "") + (p.order ? "<h3>What to order or do</h3><p>" + esc(p.order) + "</p>" : "") + (facts ? "<p>" + facts + "</p>" : "") +
-      '<div class="go"><h3><label for="from">Get there from</label></h3><select id="from">' + opts + '</select><div id="trip" aria-live="polite">' + trip(p) + '</div><div class="modes"><a class="btn" target="_blank" rel="noopener" data-mode="transit">Train</a><a class="btn" target="_blank" rel="noopener" data-mode="walking">Walk</a><a class="btn" target="_blank" rel="noopener" data-mode="driving">Taxi</a></div><small>Opens Google Maps with the route ready.</small></div>' + (im ? '<p class="src">Photo: ' + credit(im) + "</p>" : "") + "</div>";
+      '<div class="go"><h3><label for="from">Get there from</label></h3><select id="from">' + opts + '</select><div id="trip" aria-live="polite">' + trip(p) + '</div><div class="modes"><a class="btn" target="_blank" rel="noopener" data-mode="transit">Train</a><a class="btn" target="_blank" rel="noopener" data-mode="walking">Walk</a><a class="btn" target="_blank" rel="noopener" data-mode="driving">Taxi</a></div><small>Opens Google Maps with the route ready.</small></div>' + (im ? '<p class="src">Photo: ' + credit(im) + "</p>" : st ? '<p class="src">The photo shows ' + esc(st.name) + ", close by. Tap See current photos for this place. Photo: " + credit(st.photo) + "</p>" : "") + "</div>";
     $("bBack").onclick = function () { select(null); };
     links();
     $("from").onchange = function () {
@@ -372,7 +397,7 @@
   })();
 
   /* ---------- buttons ---------- */
-  $("list").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; if (b.id === "bCred") credits(); else select(places[+b.dataset.id]); };
+  $("list").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; if (b.id === "bCred") credits(); else if (b.id === "bPro") pitch(); else if (b.id === "bRetry") location.reload(); else select(places[+b.dataset.id]); };
   $("types").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.p) picks = !picks; else { type = b.dataset.t; kind = ""; } if (!$("card").hidden) select(null); drawTypes(); drawList(); };
   $("kinds").onclick = function (e) { var b = e.target.closest("button"); if (b) { kind = kind === b.dataset.k ? "" : b.dataset.k; if (!$("card").hidden) select(null); drawTypes(); drawList(); } };
   $("areas").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.a === area) home(); else goArea(b.dataset.a); };
@@ -390,6 +415,7 @@
   }
   $("bAll").onclick = home;
   $("bNear").onclick = function () {
+    if (T) { if (!trouble) pitch(); return; }
     toast("Finding you...");
     locate(function () {
       if (!inTokyo()) { toast("You're not in Tokyo yet. When you land, tap this to see what's closest to you."); return; }
@@ -407,6 +433,7 @@
     document.addEventListener("fullscreenchange", function () { $("bFull").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
   }
   addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("card").hidden) select(null); });
+  if (T && !trouble) { $("bUp").hidden = false; $("bUp").textContent = "Preview. See all " + T.total + " places \u203a"; $("bUp").onclick = pitch; $("q").placeholder = "Search comes with Pro"; $("q").readOnly = true; $("q").onfocus = null; $("q").onclick = pitch; }
   drawTypes(); drawList(); snap("peek");
   /* If they already said yes to location on an earlier visit, start it quietly. */
   try { if (localStorage.getItem("hrtTokyoGps") && navigator.permissions) navigator.permissions.query({ name: "geolocation" }).then(function (x) { if (x.state === "granted") locate(function () {}, function () {}); }, function () {}); } catch (e) {}
@@ -435,14 +462,30 @@
   }
 
   /* ---------- which list to show ---------- */
-  var h = new URLSearchParams(location.hash.slice(1)), key = h.get("k"), store = null;
-  try { if (key) localStorage.setItem("hrtTokyoKey", key); store = key || localStorage.getItem("hrtTokyoKey"); } catch (e) { store = key; }
+  var h = new URLSearchParams(location.hash.slice(1)), key = h.get("k"), store = null, test = /(\.pages\.dev|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
+  var teaser = function (why) { run(window.HRT_TOKYO_PLACES, { teaser: window.HRT_TOKYO_TEASER, trouble: why === "trouble" }); };
+  if (test) { try { if (key) localStorage.setItem("hrtTokyoKey", key); store = key || localStorage.getItem("hrtTokyoKey"); } catch (e) { store = key; } }
   if (key) history.replaceState(null, "", location.pathname);
   if (key && h.get("go") === "dashboard" && window.top === window) { location.replace("/#page=tokyo"); return; }
-  var sample = window.HRT_TOKYO_PLACES;
-  if (window.HRT_TOKYO_READY || !store || !window.crypto || !crypto.subtle || !window.DecompressionStream) return run(sample);
-  var bytes = function (t) { return Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); };
-  fetch("/data/tokyo-places.enc").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
-    return crypto.subtle.importKey("raw", bytes(store), "AES-GCM", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(b, 0, 12) }, k, new Uint8Array(b, 12)); });
-  }).then(function (d) { return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }).then(run, function () { run(sample); });
+  if (h.has("teaser")) return teaser();
+  if (store && window.crypto && crypto.subtle && window.DecompressionStream) {
+    var bytes = function (t) { return Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); };
+    fetch("/data/tokyo-places.enc").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+      return crypto.subtle.importKey("raw", bytes(store), "AES-GCM", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(b, 0, 12) }, k, new Uint8Array(b, 12)); });
+    }).then(function (d) { return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }).then(function (l) { run(l); }, member);
+    return;
+  }
+  member();
+  /* The member's login token, from the dashboard around this page or from this browser. */
+  function member() {
+    var t = "";
+    try { var ms = window.parent.$memberstackDom; t = (ms && ms.getMemberCookie && ms.getMemberCookie()) || ""; } catch (e) {}
+    if (!t) try { t = localStorage.getItem("_ms-mid") || ""; } catch (e) {}
+    if (!t) { var m = document.cookie.match(/(?:^|; )_ms-mid=([^;]+)/); if (m) t = decodeURIComponent(m[1]); }
+    if (!t) return teaser();
+    fetch("/api/tokyo-map", { headers: { authorization: "Bearer " + t } }).then(function (r) {
+      if (r.status === 401 || r.status === 403) return null;
+      if (!r.ok) throw 0; return r.json();
+    }).then(function (j) { return j && j.places && j.places.length ? { list: j.places } : { no: "" }; }, function () { return { no: "trouble" }; }).then(function (x) { if (x.list) run(x.list); else teaser(x.no); });
+  }
 })();

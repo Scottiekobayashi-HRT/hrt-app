@@ -911,7 +911,7 @@ html.ms-client .pl.ohana .btn{display:none}
   <div class="hs-text">
    <h1>Staycation Deals <span class="wave">Finder</span></h1>
    <p class="kama-sub">Kamaʻaina rates</p>
-   <p>Every kamaʻaina rate across the islands, scored so the best deals come first. Move the map and the list follows, or tap a deal to see the details.</p>
+   <p>Every kamaʻaina rate across the islands. Move the map and the list follows, or tap a deal to see the details.</p>
    <p class="kfresh" id="kFresh" hidden><span class="kdot" aria-hidden="true"></span><span id="kFreshTxt"></span></p>
   </div>
   <div class="hstats">
@@ -959,7 +959,7 @@ html.ms-client .pl.ohana .btn{display:none}
    <div class="mapwrap"><div id="dealMap" aria-label="Map of kamaʻaina deals"></div><div class="mapmsg" id="mapMsg">Loading the map&hellip;</div></div>
   </div>
   <div class="spot" id="spot">
-   <div class="sph" id="spotImg"><span class="eyebrow"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.9L22 9.3l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.9L2 9.3l7.1-.4z"/></svg> Top staycation &middot; highest score</span><span class="sphisl" id="spotIsl"></span></div>
+   <div class="sph" id="spotImg"><span class="eyebrow"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.9L22 9.3l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.9L2 9.3l7.1-.4z"/></svg> Featured staycation</span><span class="sphisl" id="spotIsl"></span></div>
    <div class="sb2">
     <div class="route" id="spotName">&nbsp;</div>
     <div class="price"><b class="tnum" id="spotHead"></b><small id="spotSub"></small><span class="cabtag" id="spotType"></span></div>
@@ -977,7 +977,7 @@ html.ms-client .pl.ohana .btn{display:none}
    <div class="right">
     <div class="vt" role="group" aria-label="View"><button type="button" data-view="tiles" aria-pressed="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tiles</button><button type="button" data-view="list" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>List</button></div>
     <select class="chipf" id="hSort" aria-label="Sort hotels">
-     <option value="score">Best value first</option>
+     <option value="score">Featured first</option>
      <option value="pct">Biggest discount</option>
      <option value="price">Lowest starting rate</option>
      <option value="soon">Ending soonest</option>
@@ -1045,13 +1045,6 @@ html.ms-client .pl.ohana .btn{display:none}
   </div>
  </div>
 
- <!-- ===== HOW SCORING WORKS ===== -->
- <details class="card how">
-  <summary>How the value score works <span class="pm" aria-hidden="true"></span></summary>
-  <p>The score is ours. We read each offer and weight four things: the size of the discount on the main rate or ticket, any fees that get waived or cut such as parking and resort fees, the extras thrown in such as breakfast, upgrades or late check out, and the dollar value the business states for those extras. An offer that says "up to" a number is discounted slightly, because in practice you rarely get the top of that range.</p>
-  <p>A high score means the offer is generous relative to the others on this board. It does not mean the rate itself is cheap, and it cannot tell you what the property will actually quote you on your dates. Use it to decide what is worth a look, then check the real numbers.</p>
-  <div class="legend"><span class="band top">Top pick</span><span class="band strong">Strong</span><span class="band solid">Solid</span><span class="band look">Worth a look</span></div>
- </details>
 
  <!-- ===== DISCLOSURE ===== -->
  <div class="card srcnote">
