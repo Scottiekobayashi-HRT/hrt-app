@@ -216,7 +216,7 @@
     function to(t, ms, done) { var k = t.a == null ? v.a : t.a; t = Object.assign({}, v, t, { a: v.a + Math.atan2(Math.sin(k - v.a), Math.cos(k - v.a)) }); if (STILL) ms = 0; if (!ms) { Object.assign(v, t); tw = null; if (done) done(); } else tw = { f: Object.assign({}, v), t: t, t0: performance.now(), ms: ms, done: done }; }
     function phone() { return W < 640; }
     function home(ms) { to(Object.assign(asp < .85 ? { x: 110, z: -110, h: Math.max(900, 640 / asp), a: -1.05, p: .9, o: 0, k: 0 } : { x: 85, z: -40, h: Math.max(620, 1200 / asp), a: -.34, p: 1.06, o: 0, k: 0 }, D3), ms == null ? 1900 : ms); }
-    function look(l) { to(Object.assign({ x: l.gx, z: l.gz, h: phone() ? 210 : 190, a: l.gx > 380 ? .6 : l.gx < -300 ? -.75 : -.35, p: .8, o: phone() ? .2 : 0, k: phone() || !o.cover ? 0 : o.cover() / 2 / W }, D3), 1600); }
+    function look(l) { to(Object.assign({ x: l.gx, z: l.gz, h: phone() ? 230 : 190, a: l.gx > 380 ? .6 : l.gx < -300 ? -.75 : -.35, p: .8, o: phone() ? .05 : .03, k: 0 }, D3), 1600); }
     function focus(p) { var X = p.map(function (l) { return l.gx; }), Z = p.map(function (l) { return l.gz; }), x0 = Math.min.apply(0, X), x1 = Math.max.apply(0, X), z0 = Math.min.apply(0, Z), z1 = Math.max.apply(0, Z); to(Object.assign({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, h: Math.min(Math.max(620, 1200 / asp), Math.max(260, (x1 - x0) * 1.25 / asp, (z1 - z0) * 1.2)), p: .95, o: 0, k: 0 }, D3), 1300); }
     function from2d(t) { return { x: (W / 2 - t.x) / t.s - OX, z: (H / 2 - t.y) / t.s - OZ, h: H / t.s, p: 0, a: 0, f: 12, g: 0, o: 0, k: 0 }; }
     function place() {

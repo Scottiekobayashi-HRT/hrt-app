@@ -406,6 +406,16 @@
     '.sbar .icb,:host .mapside{display:none!important}:host(.mid) .foot [data-a=list]{display:none}:host(.full) .foot [data-a=list]{display:flex!important}',
     ':host(.wide:not(.full)) .quick [data-q=mine],:host(.wide:not(.full)) .quick [data-q=pp]{display:flex!important}:host(.wide:not(.full)) .minebar:not([hidden]){display:flex!important}',
     ':host(.is3) .layer{visibility:hidden}:host(.is3) .map{cursor:grab;user-select:none;-webkit-user-select:none}:host(.is3) .map.drag,:host(.is3) .map.drag *{cursor:grabbing!important}.pin,.pin *{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}:host(.is3) .minebar{top:auto;bottom:66px}',
+    /* Dec 26 (Scottie): the map is the star. Picking a lounge shows one slim bar on the map; the details open under the map.
+       On phones and in full screen, Details slides the full card up and it slides back down. */
+    '.card:not(.open){left:50%;right:auto;bottom:12px;width:max-content;max-width:min(560px,calc(100% - 24px));max-height:none;overflow:visible;padding:8px 8px 8px 12px;border-radius:999px;transform:translate(-50%,16px);opacity:0}.card.on:not(.open){transform:translate(-50%,0);opacity:1}',
+    '.mini{display:flex;align-items:center;gap:10px;--c:var(--navy)}.mini .pic{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);display:grid;place-items:center}.mini .pic svg{width:18px;height:18px;fill:#fff}.mini .t{flex:1 1 auto;min-width:0;line-height:1.25}.mini b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.mini .more{flex:none;border:0;border-radius:999px;background:#fde7da;color:#9c3f12;font-weight:800;font-size:13.5px;min-height:44px;padding:0 16px}.card .mini .x{position:static;flex:none;width:44px;height:44px}',
+    '.card.open .mini{display:none}.card:not(.open) .grab,.card:not(.open)>.x,.card:not(.open)>.dv{display:none!important}:host(.picked) .legend{visibility:hidden}',
+    ':host(.ph) .card:not(.open){left:8px;right:8px;bottom:8px;width:auto;max-width:none;border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 12px;transform:translateY(130%);opacity:1}:host(.ph) .card.on:not(.open){transform:none}',
+    '.under{background:var(--surface);color:var(--text);border:1.5px solid var(--coral);border-radius:16px;padding:18px 20px 20px;position:relative}.under .x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);font-size:20px;color:var(--text)}:host(.ph) .under,:host(.full) .under{display:none}',
+    ':host(.wide:not(.full)) .under .dv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:26px;grid-auto-rows:min-content}:host(.wide:not(.full)) .under .dv>*{grid-column:1}:host(.wide:not(.full)) .under .dv>.gin{grid-column:2;grid-row:1/span 8;margin:0 40px 0 0}:host(.wide:not(.full)) .under .dv>a.a{justify-self:start}',
+    ':host(.ph) .mini .pic{display:none}:host(.ph) .card:not(.open){padding-left:16px}',
     /* 3D view */
     '.gl3,.ov3{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .35s}.ov3{pointer-events:none}.gl3{outline:none;touch-action:pan-y}:host(.full) .gl3{touch-action:none}',
     ':host(.is3) .gl3,:host(.is3) .ov3{opacity:1;visibility:visible}:host(.is3) .quick{display:none!important}:host(.is3) .lab{box-shadow:0 2px 8px rgba(10,20,34,.3)}',
@@ -625,23 +635,31 @@
       if (l.url) h += '<a class="a" href="' + esc(SITE + l.url) + '" target="_top">Read the full review ' + ic("ext") + '</a>';
       return h + '</div>';
     }
+    var under = document.createElement("section"); under.className = "under"; under.hidden = true; under.setAttribute("aria-label", "Lounge details"); $(".lay").insertBefore(under, $(".side"));
+    function openCard(on) { card.classList.toggle("open", on); card.scrollTop = 0; uiC = null; placePins(); }
     function select(l, fly) {
       selected = l; if (g3) g3.sel(l); if (!l || !touring) stopTour();
       L.forEach(function (q) { q.el.classList.remove("sel"); });
       syncRows();
-      if (!l) { card.classList.remove("on"); dpanel.hidden = true; sscroll.hidden = false; placePins(); return; }
+      if (!l) { card.classList.remove("on", "open"); under.hidden = true; host.classList.remove("picked"); dpanel.hidden = true; sscroll.hidden = false; placePins(); return; }
       l.el.classList.add("sel");
       if (useSide()) {
         card.classList.remove("on");
         dpanel.innerHTML = '<button type="button" class="back" data-a="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All lounges</button>' + detailHtml(l);
         sscroll.hidden = true; dpanel.hidden = false; dpanel.scrollTop = 0;
       } else {
-        card.innerHTML = '<span class="grab" aria-hidden="true"></span><button type="button" class="x" aria-label="Close">×</button>' + detailHtml(l);
-        card.classList.add("on"); card.scrollTop = 0;
-        card.querySelector(".x").onclick = function () { select(null); };
+        var ph1 = isPhone(), place1 = (ph1 ? l.gate : l.gate.replace(/^T1/, "Terminal 1").replace(/^T2/, "Terminal 2")) + (l.r == null ? "" : " · ★ " + l.r.toFixed(1));
+        card.innerHTML = '<div class="mini" style="--c:' + col(l) + '"><span class="pic">' + ic(CATS[l.cat].icon) + '</span><span class="t"><b>' + esc(ph1 ? l.short || l.name : l.name) + '</b><small>' + esc(place1) + '</small></span><button type="button" class="more" aria-label="Details for ' + esc(l.name) + '">Details</button><button type="button" class="x" aria-label="Close">×</button></div>' +
+          '<span class="grab" aria-hidden="true"></span><button type="button" class="x" aria-label="Make the details smaller">×</button>' + detailHtml(l);
+        card.classList.remove("open"); card.classList.add("on"); card.scrollTop = 0; host.classList.add("picked");
+        card.querySelector(".mini .x").onclick = function () { select(null); };
+        card.lastElementChild.previousElementSibling.onclick = function () { openCard(false); };
+        card.querySelector(".more").onclick = function () { stopTour(); if (full || isPhone()) openCard(true); else under.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); };
+        under.innerHTML = '<button type="button" class="x" aria-label="Close details">×</button>' + detailHtml(l); under.hidden = false;
+        under.querySelector(".x").onclick = function () { select(null); };
       }
-      if (fly) { var z = size(), s2 = Math.max(view.s, fitS * 2.2), mobile = z.w < 640, cx = useSide() ? z.w * .5 : mobile ? z.w / 2 : z.w * .66;
-        animateTo({ l: l, s: s2, x: cx - l.px * s2, y: (mobile ? z.h * .3 : z.h * .45) - l.py * s2 }, 450);
+      if (fly) { var z = size(), s2 = Math.max(view.s, fitS * 2.2), cx = z.w / 2;
+        animateTo({ l: l, s: s2, x: cx - l.px * s2, y: z.h * .47 - l.py * s2 }, 450);
       } else placePins();
     }
     function setFilter(f) {
@@ -751,7 +769,7 @@
     /* Inside the dashboard's frame on a phone, "full screen" is the frame, which is taller than the screen.
        Size the map to what shows between the dashboard's top bar and bottom tabs, and scroll it into view. */
     function fitFrame(on) { var w = $(".w"); w.style.height = "";
-      if (!on || !isPhone()) return; try { var f = window.frameElement; if (!f) return; var pw = window.parent, top = 72, h = pw.innerHeight - top - 68; if (f.clientHeight < h + 40) return;
+      if (!on) return; try { var f = window.frameElement; if (!f) return; var pw = window.parent, ph = isPhone(), z = f.getBoundingClientRect().width / f.offsetWidth || 1, top = ph ? 72 : 8, h = (pw.innerHeight - top - (ph ? 68 : 8)) / z; if (f.clientHeight < h + 40) return;
         w.style.height = Math.max(420, h) + "px"; pw.scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + pw.pageYOffset - top), behavior: "auto" }); } catch (_) {} }
     function setFull(on) {
       if (on === full) return; if (!on && is3 && isPhone()) go2(true); full = on;
@@ -771,7 +789,7 @@
     (function () { var y0 = null;
       card.addEventListener("touchstart", function (e) { if (card.scrollTop > 0) return; y0 = e.touches[0].clientY; }, { passive: true });
       card.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy > 0) card.style.transform = "translateY(" + dy + "px)"; }, { passive: true });
-      card.addEventListener("touchend", function (e) { if (y0 == null) return; var dy = e.changedTouches[0].clientY - y0; card.style.transform = ""; y0 = null; if (dy > 70) select(null); });
+      card.addEventListener("touchend", function (e) { if (y0 == null) return; var dy = e.changedTouches[0].clientY - y0; card.style.transform = ""; y0 = null; var op = card.classList.contains("open"); if (dy > 70) { if (op) openCard(false); else select(null); } else if (dy < -30 && !op && full) openCard(true); });
     })();
     map.addEventListener("touchmove", function (e) { if (full && !e.target.closest(".card,.list,.pick")) e.preventDefault(); }, { passive: false });
 
@@ -860,7 +878,7 @@
       (window.THREE ? Promise.resolve() : load3("vendor/three-0.159.0.min.js")).then(function () { return window.HRT_LOUNGE_3D ? 0 : load3("lounge-3d.js"); })
         .then(function () { return new Promise(function (ok) { setTimeout(ok, 40); }); }).then(function () {
           if (!g3) { g3 = window.HRT_LOUNGE_3D.create({ map: map, osm: OSM, lounges: L, still: reduce, small: window.matchMedia && matchMedia("(pointer: coarse)").matches,
-              skip: function (e) { return !!(e.target.closest && e.target.closest(".ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.see3,.bar3,.lock3")); }, place: placePins, cover: function () { return card.classList.contains("on") ? card.offsetWidth + 12 : 0; }, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
+              skip: function (e) { return !!(e.target.closest && e.target.closest(".ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.see3,.bar3,.lock3")); }, place: placePins, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
             $(".gate3").innerHTML = '<option value="">Find my gate</option>' + "ABCDEFG".split("").map(function (k) { return '<optgroup label="Gates ' + k + '">' + g3.gates.filter(function (g) { return g[0] === k; }).sort(function (a, c) { return a.slice(1) - c.slice(1); }).map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</optgroup>"; }).join("");
             if (document.documentElement.getAttribute("data-theme") === "dark") time3("night"); }
           cancelAnimationFrame(anim); g3.sel(selected);
