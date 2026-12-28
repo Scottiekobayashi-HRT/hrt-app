@@ -1,6 +1,6 @@
 /* The thinking behind "My trip" on Scottie's Tokyo Picks: one list of stops, in order. No days, no times (Scottie, Dec 26: keep it simple).
    Test: node assets/tokyo-trip.test.mjs from hrt-app/hrt-app.
-   A trip: { v:1, me:true (start from GPS), from:{n,ll}|null (a station or their hotel), stops:[pid,...] }
+   A trip: { v:1, link:false (just a list; true connects the stops into a route, Scottie Dec 28), me:true (start from GPS), from:{n,ll}|null (a station or their hotel), stops:[pid,...] }
    The person's live location is never stored, only the choice to use it.
    pid is the Place ID from Scottie's sheet ("TKY-005"), so a trip survives when the list is updated. */
 (function (root) {
@@ -8,8 +8,8 @@
   var MAX = 80;
   /* Whatever was stored becomes a trip we can trust. Anything odd is dropped, never shown. */
   function clean(x) {
-    var t = { v: 1, me: false, from: null, stops: [] }, seen = {}; if (!x || typeof x !== "object") return t;
-    t.me = x.me === true;
+    var t = { v: 1, link: false, me: false, from: null, stops: [] }, seen = {}; if (!x || typeof x !== "object") return t;
+    t.link = x.link === true; t.me = x.me === true;
     if (x.from && typeof x.from.n === "string" && Array.isArray(x.from.ll) && x.from.ll.length === 2 && x.from.ll.every(function (n) { return typeof n === "number" && isFinite(n); })) t.from = { n: x.from.n.slice(0, 60), ll: x.from.ll.slice() };
     /* The first preview kept days; their stops simply join the list. */
     var a = Array.isArray(x.stops) ? x.stops : [].concat.apply([], (Array.isArray(x.days) ? x.days : []).concat(Array.isArray(x.later) ? x.later : []));

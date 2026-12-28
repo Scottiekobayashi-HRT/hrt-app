@@ -202,3 +202,10 @@ html[data-theme=dark] #ctl button[aria-pressed=true],html.night #ctl button[aria
 .num{min-width:36px;height:36px;padding:0 8px;border-radius:18px;border:3px solid #fff;background:#d97040;color:#1b1410;font:800 16px/1 Montserrat,sans-serif;box-shadow:0 4px 14px rgba(20,28,40,.4)}
 .num.st0{background:#1b2430;color:#fff;font-size:13px;cursor:default}
 @media (max-width:760px){#toast{width:92%;max-width:none;top:70px}}
+
+.num.face{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;overflow:hidden;font-size:20px}.num.face img{width:100%;height:100%;object-fit:cover;display:block}
+.link1{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--solid);color:var(--ink);text-align:left}
+.link1 span{flex:1}.link1 b,.link1 small{display:block}.link1 small{color:var(--soft);font-size:14px;margin-top:2px}
+.link1 i{flex:none;width:50px;height:30px;border-radius:15px;background:#8a94a0;position:relative;transition:background .15s}
+.link1 i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.link1[aria-checked=true] i{background:#a4481c}.link1[aria-checked=true] i:after{transform:translateX(20px)}

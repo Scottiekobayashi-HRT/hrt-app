@@ -4,7 +4,7 @@ global.window = {}; eval(fs.readFileSync('./assets/tokyo-trip.js', 'utf8')); eva
 const K = window.HRT_TOKYO_TRIP, S = window.HRT_WALLET_STORE; let bad = 0;
 const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? '  PASS  ' : '  FAIL  ') + n + (c ? '' : ' ' + x)); };
 const P = (n, lng, lat, kind = 'shops', o = {}) => ({ pid: 'TKY-' + n, ll: [lng, lat], kind, ...o });
-ok('junk becomes an empty trip', JSON.stringify(K.clean({ stops: [1, '<b>', 'TKY-1', 'TKY-1'], me: 'x', from: { n: 1 } })) === '{"v":1,"me":false,"from":null,"stops":["TKY-1"]}');
+ok('junk becomes an empty trip', JSON.stringify(K.clean({ stops: [1, '<b>', 'TKY-1', 'TKY-1'], me: 'x', from: { n: 1 } })) === '{"v":1,"link":false,"me":false,"from":null,"stops":["TKY-1"]}');
 ok('a trip from the first preview keeps its places', K.clean({ days: [['TKY-3'], ['TKY-1']], later: ['TKY-2'] }).stops.join() === 'TKY-3,TKY-1,TKY-2');
 let t = K.clean(null); ['TKY-1', 'TKY-2', 'TKY-3', 'TKY-1'].forEach(i => K.add(t, i)); ok('stays in the order tapped, no doubles', t.stops.join() === 'TKY-1,TKY-2,TKY-3');
 K.nudge(t, 'TKY-3', -1); K.nudge(t, 'TKY-1', -1); ok('move up', t.stops.join() === 'TKY-1,TKY-3,TKY-2');

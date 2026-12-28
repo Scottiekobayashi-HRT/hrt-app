@@ -246,7 +246,7 @@
     keepList(); $("listView").hidden = true; $("card").hidden = false; snap("full"); $("card").scrollTop = 0; var im = COVER["Shinjuku & Ikebukuro"];
     $("card").innerHTML = '<div class="pic"><img class="big" alt="" src="' + esc(im.u) + '"><button type="button" class="back" id="bBack">&lsaquo; Back</button><div class="t"><h2>Tokyo, without the 40 open tabs</h2><p>' + T.total + ' places to eat, drink, shop, and explore</p></div></div><div class="body">' +
       "<h3>Sound familiar?</h3><p>It's 7 PM in Shibuya. The kids are hungry, your feet hurt, and everyone is on their phone reading reviews.</p>" +
-      "<h3>What the full map does for you</h3><ul><li><b>See what's close.</b> Tap Near me and the list starts with the place closest to where you're standing.</li><li><b>Get there.</b> Tap Take me there and Google Maps gives you directions.</li><li><b>Map out your day.</b> Tap the places you want, one after another, and the map connects them.</li><li><b>Know why it's worth it.</b> Every place has a short note.</li><li><b>Plan by neighborhood.</b> Fly over " + areas.length + " areas in 3D and see what's around each one.</li></ul>" +
+      "<h3>What the full map does for you</h3><ul><li><b>See what's close.</b> Tap Near me and the list starts with the place closest to where you're standing.</li><li><b>Get there.</b> Tap Take me there and Google Maps gives you directions.</li><li><b>Keep your own list.</b> Save the places you like, and get directions to any of them from where you are.</li><li><b>Know why it's worth it.</b> Every place has a short note.</li><li><b>Plan by neighborhood.</b> Fly over " + areas.length + " areas in 3D and see what's around each one.</li></ul>" +
       '<div class="go cost"><h3>What does it cost?</h3><p>The full map comes with Pro.</p><p><b>' + PRICE_ALL + '</b></p><p>Pro also includes Scottie\'s full Atmos Points Calendar.</p><a class="btn main" id="bBuy" href="/#page=pro">See what Pro includes</a></div><p class="src">Photo: ' + credit(im) + "</p></div>";
     $("bBack").onclick = function () { select(null); };
     $("bBuy").onclick = function (e) { if (window.top !== window) { e.preventDefault(); try { parent.location.hash = "#page=pro"; } catch (x) {} } };
@@ -428,7 +428,7 @@
     if (saved(p)) { change(function (t) { K.remove(t, p.pid); }); return; }
     if (trip1.stops.length >= K.MAX) return toast("Your trip is full at " + K.MAX + " places. Take one off to add another.");
     change(function (t) { K.add(t, p.pid); });
-    if (trip1.stops.length === 1) toast("Added. Keep adding, then tap My trip to see your path.");
+    if (trip1.stops.length === 1) toast("Saved. Tap My trip any time to see your list.");
   }
   function redraw() {
     var n = T ? 0 : stops().length;
@@ -438,10 +438,10 @@
   }
   function stops() { return trip1.stops.map(function (i) { return byPid[i]; }).filter(Boolean); }
   /* Where the path begins: where they're standing, their hotel, a station, or just the first stop. */
-  function begin() { return trip1.me ? (inTokyo() ? { n: "Where you are now", ll: gps } : null) : trip1.from; }
+  function begin() { return !trip1.link ? null : trip1.me ? (inTokyo() ? { n: "Where you are now", ll: gps } : null) : trip1.from; }
   function dim() { return tripOn ? 0.3 : 1; }
   function tripData() {
-    var b = begin(), a = tripOn ? stops().map(function (p) { return p.ll; }) : []; if (a.length && b) a.unshift(b.ll);
+    var b = begin(), a = tripOn && trip1.link ? stops().map(function (p) { return p.ll; }) : []; if (a.length && b) a.unshift(b.ll);
     return { type: "FeatureCollection", features: a.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: a } }] : [] };
   }
   function drawPath() {
@@ -452,7 +452,10 @@
     if (tripOn) {
       var put1 = function (ll, text, cls, label, go) { var b = document.createElement("button"); b.type = "button"; b.className = "num " + cls; b.textContent = text; b.setAttribute("aria-label", label); b.onclick = function (e) { e.stopPropagation(); if (go) go(); }; marks.push(new maplibregl.Marker({ element: b }).setLngLat(ll).addTo(map)); };
       var b0 = begin(); if (b0) put1(b0.ll, "Start", "st0", "Start: " + b0.n, null);
-      stops().forEach(function (p, i) { put1(p.ll, i + 1, "", "Stop " + (i + 1) + ": " + p.name, function () { select(p); }); });
+      stops().forEach(function (p, i) {
+        put1(p.ll, trip1.link ? i + 1 : pic(p) ? "" : "\u2605", trip1.link ? "" : "face", (trip1.link ? "Stop " + (i + 1) + ": " : "On my trip: ") + p.name, function () { select(p); });
+        if (!trip1.link && pic(p)) { var im = document.createElement("img"); im.alt = ""; im.src = thumb(pic(p)); marks[marks.length - 1].getElement().appendChild(im); }
+      });
     }
     showAreas();
   }
@@ -463,29 +466,31 @@
     if (cam) fly({ center: cam.center, zoom: cam.zoom, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
   }
   function openTrip() {
-    keepList(); $("toast").hidden = true; tripOn = true; sel = null; if (trip1.me && !gps) locate(function () { if (tripOn && !sel) fitTrip(); }, function () {}); put("me", meData()); if (map && map.getLayer("pin")) map.setLayoutProperty("pin", "icon-size", pinSize());
+    keepList(); $("toast").hidden = true; tripOn = true; sel = null; if (trip1.link && trip1.me && !gps) locate(function () { if (tripOn && !sel) fitTrip(); }, function () {}); put("me", meData()); if (map && map.getLayer("pin")) map.setLayoutProperty("pin", "icon-size", pinSize());
     $("listView").hidden = true; $("card").hidden = false; snap("mid"); drawTrip(); $("card").scrollTop = 0; drawPath(); fitTrip();
   }
   function closeTrip() { tripOn = false; picking = false; drawPath(); }
-  /* Phones: straight from where they are. Laptops, planning at home: from the stop before. */
+  /* From where the person is standing. Only a connected route on a laptop (planning at home) starts from the stop before. */
   function wayTo(p, prev) { return "https://www.google.com/maps/dir/?api=1&travelmode=" + (p.mode || "transit") + (prev && !phone() ? "&origin=" + encodeURIComponent(prev[1] + "," + prev[0]) : "") + "&destination=" + encodeURIComponent(p.ll[1] + "," + p.ll[0]); }
   function face(p) { var im = pic(p) || (stand(p) || {}).photo; return '<span class="th" style="background:' + KINDS[p.kind][3] + '">' + (pic(p) ? '<img alt="" src="' + esc(thumb(im)) + '">' : icon(p.kind)) + "</span>"; }
   function drawTrip() {
-    var el = $("card"), top = el.scrollTop, a = stops(), b = begin(), f = trip1.from, isStation = f && STARTS.some(function (s) { return s[0] === f.n; });
+    var el = $("card"), top = el.scrollTop, a = stops(), b = begin(), L = trip1.link && a.length > 1, f = trip1.from, isStation = f && STARTS.some(function (s) { return s[0] === f.n; });
     var where = trouble1 === "load" ? "We couldn't open your saved trip just now. Close the map and try again." : trouble1 ? "Your last change didn't save. Try it again." : home1 ? "Saved to your account, on your phone and your computer." : "Saved in this browser only.";
     var head = '<div class="tripTop"><button type="button" class="back in" id="bBack">&lsaquo; Back</button><h2>My Tokyo trip</h2><p class="' + (trouble1 ? "bad" : "") + '">' + where + "</p></div>";
-    if (!a.length) { el.innerHTML = head + '<div class="body"><h3>Where do you want to go?</h3><p>Tap the <b>+</b> next to a place, then the next one, then the next. The map connects them in order.</p><button type="button" class="btn main" id="bBrowse">Find places</button></div>'; $("bBack").onclick = $("bBrowse").onclick = function () { select(null); }; return; }
+    if (!a.length) { el.innerHTML = head + '<div class="body"><h3>Where do you want to go?</h3><p>Tap the <b>+</b> next to any place to save it here. Go to any of them, in any order, or skip some.</p><button type="button" class="btn main" id="bBrowse">Find places</button></div>'; $("bBack").onclick = $("bBrowse").onclick = function () { select(null); }; return; }
     el.innerHTML = head + '<div class="body">' +
-      '<label class="from1">Start from<select id="tFrom"><option value="">My first stop</option><option value="me"' + (trip1.me ? " selected" : "") + ">Where I am now (GPS)</option>" + (!trip1.me && f && !isStation ? '<option value="keep" selected>' + esc(f.n) + "</option>" : "") + '<option value="map">Tap my hotel on the map</option>' + STARTS.map(function (s, i) { return '<option value="' + i + '"' + (!trip1.me && f && f.n === s[0] ? " selected" : "") + ">" + s[0] + "</option>"; }).join("") + "</select></label>" +
-      (trip1.me && !b ? '<p class="src">' + (gps ? "You're not in Tokyo yet. When you land, your path starts from where you're standing." : "Waiting for your location. If nothing happens, allow location for this site.") + "</p>" : "") +
-      '<ol class="stops">' + a.map(function (p, i) {
-        return '<li class="stop"><button type="button" class="open" data-pid="' + p.pid + '"><i>' + (i + 1) + "</i>" + face(p) + "<span><strong>" + esc(p.name) + "</strong><small>" + esc(p.near || SHORT[p.area]) + "</small></span></button>" +
-          '<div class="mv"><a class="btn" target="_blank" rel="noopener" href="' + esc(wayTo(p, i ? a[i - 1].ll : b && b.ll)) + '">Directions</a><button type="button" data-up="' + p.pid + '" aria-label="Move ' + esc(p.name) + ' up"' + (i ? "" : " disabled") + '>&uarr;</button><button type="button" data-down="' + p.pid + '" aria-label="Move ' + esc(p.name) + ' down"' + (i < a.length - 1 ? "" : " disabled") + '>&darr;</button><button type="button" data-off="' + p.pid + '" aria-label="Take ' + esc(p.name) + ' off my trip">&times;</button></div></li>';
-      }).join("") + "</ol>" +
-      (a.length > 2 ? '<button type="button" class="btn wide" id="tShort">Put them in the shortest order</button>' : "") + '<button type="button" class="btn wide" id="bBrowse">+ Add another place</button><p class="src">The line shows the order of your stops. Directions gives you the exact way in Google Maps.</p></div>';
+      (L ? '<label class="from1">Start from<select id="tFrom"><option value="">My first stop</option><option value="me"' + (trip1.me ? " selected" : "") + ">Where I am now (GPS)</option>" + (!trip1.me && f && !isStation ? '<option value="keep" selected>' + esc(f.n) + "</option>" : "") + '<option value="map">Tap my hotel on the map</option>' + STARTS.map(function (s, i) { return '<option value="' + i + '"' + (!trip1.me && f && f.n === s[0] ? " selected" : "") + ">" + s[0] + "</option>"; }).join("") + "</select></label>" : "") +
+      (L && trip1.me && !b ? '<p class="src">' + (gps ? "You're not in Tokyo yet. When you land, your path starts from where you're standing." : "Waiting for your location. If nothing happens, allow location for this site.") + "</p>" : "") +
+      (L ? '<ol class="stops">' : '<ul class="stops">') + a.map(function (p, i) {
+        return '<li class="stop"><button type="button" class="open" data-pid="' + p.pid + '">' + (L ? "<i>" + (i + 1) + "</i>" : "") + face(p) + "<span><strong>" + esc(p.name) + "</strong><small>" + esc(p.near || SHORT[p.area]) + "</small></span></button>" +
+          '<div class="mv"><a class="btn" target="_blank" rel="noopener" href="' + esc(wayTo(p, !L ? null : i ? a[i - 1].ll : b && b.ll)) + '">Directions</a>' + (L ? '<button type="button" data-up="' + p.pid + '" aria-label="Move ' + esc(p.name) + ' up"' + (i ? "" : " disabled") + '>&uarr;</button><button type="button" data-down="' + p.pid + '" aria-label="Move ' + esc(p.name) + ' down"' + (i < a.length - 1 ? "" : " disabled") + '>&darr;</button>' : "") + '<button type="button" data-off="' + p.pid + '" aria-label="Take ' + esc(p.name) + ' off my trip">&times;</button></div></li>';
+      }).join("") + (L ? "</ol>" : "</ul>") +
+      (a.length > 1 ? '<button type="button" class="link1" id="tLink" role="switch" aria-checked="' + L + '"><span><b>Connect my stops</b><small>' + (L ? "Turn off to go back to a simple list." : "Optional. Shows a path from one to the next.") + "</small></span><i></i></button>" : "") +
+      (L && a.length > 2 ? '<button type="button" class="btn wide" id="tShort">Put them in the shortest order</button>' : "") + '<button type="button" class="btn wide" id="bBrowse">+ Add another place</button><p class="src">' + (L ? "The line shows the order of your stops. Directions gives you the exact way in Google Maps." : "Directions opens Google Maps and takes you there from where you are.") + "</p></div>";
     el.scrollTop = top;
     $("bBack").onclick = $("bBrowse").onclick = function () { select(null); };
-    $("tFrom").onchange = function () {
+    if ($("tLink")) $("tLink").onclick = function () { var on = !L; change(function (t) { t.link = on; }); if (on && trip1.me && !gps) locate(function () { redraw(); }, function () {}); fitTrip(); };
+    if ($("tFrom")) $("tFrom").onchange = function () {
       var v = this.value; if (v === "keep") return;
       if (v === "map") { picking = true; snap("peek"); toast("Zoom in and tap your hotel on the map."); return; }
       if (v === "me") { change(function (t) { t.me = true; }); locate(function () { redraw(); if (tripOn && !sel) fitTrip(); }, function (why) { change(function (t) { t.me = false; }); toast(why); }); return; }
