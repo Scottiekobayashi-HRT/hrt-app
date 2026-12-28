@@ -28,7 +28,7 @@
   function cities() { return window.HRT_CITIES || { code: function (t) { var m = String(t || "").match(/([A-Za-z]{3})\)?\s*$/); return m ? m[1].toUpperCase() : ""; }, name: function (c) { return c; } }; } /* assets/citypick.js */
 
   var MULT = "This transfer amount covers one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party before transferring.";
-  var SAFETY = "Don't transfer until you've confirmed seats for your whole traveling party. Points can't be moved back once they're sent.";
+  var SAFETY = "Go to the website where you'll book, and make sure it shows your exact flight with an open seat for every traveler. Once you move points to an airline, you can't move them back.";
   var PARTY = "This tool finds flights with at least one open award seat. Airlines release limited award seats on any one flight, especially in business and first, so finding several seats together is sometimes a challenge. If others are coming, check how many seats are open on the airline's site before you move any points, and be ready to split up across flights.";
 
   /* ------------------------------ helpers ------------------------------ */
@@ -193,7 +193,7 @@
       else if (has) { mine = true; side = '<button type="button" class="wf-soft" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + (on ? "Hide the steps" : "See how to book it") + "</button>"; }
       else if (picked(r)) off = true;
       else if (S.sure[r.id] === i) mine = true;
-      if (on) below = '<div class="wf-opt-steps">' + pdfBtn(r.id, i) + planHTML(r.plans[i], fmtStamp(r.updatedAt)) + pdfBtn(r.id, i) + "</div>";
+      if (on) below = '<div class="wf-opt-steps">' + pdfBtn(r.id, i) + planHTML(r.plans[i], fmtStamp(r.updatedAt), r.trip) + pdfBtn(r.id, i) + "</div>";
     }
     return '<div class="wf-opt' + (chosen || mine ? " wf-opt-on" : off ? " wf-opt-off" : "") + '"><div class="wf-opt-row"><div class="wf-opt-l"><div class="wf-opt-h"><span class="wf-opt-n">Option ' + (i + 1) + '</span><b>' + esc(o.tag) + ': ' + esc(o.airline) + ', ' + esc(o.points) + ' + ' + esc(o.taxes) + "</b></div>" +
       optFacts(o) + (o.note ? '<div class="wf-opt-note">' + esc(o.note) + "</div>" : "") + "</div>" + side + "</div>" + below + "</div>";
@@ -227,7 +227,7 @@
     if (p.viaPortal) return { math: "These points cover one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party.",
       safety: "Check the names, dates, flights, and the portal's change and cancellation rules before you pay.",
       avail: "The points price can change until you book, so look at it one more time before you pay." };
-    return { math: MULT, safety: SAFETY, avail: "At least one award seat was open when we searched" + (stamp ? " on " + stamp : "") + ". Check how many seats are actually open for your party on the airline's site before you transfer and book." };
+    return { math: MULT, safety: SAFETY, avail: "At least one award seat was open when we searched" + (stamp ? " on " + stamp : "") + ", but seats change fast." };
   }
   function pdfBtn(id, i) { return '<div class="wf-chips"><button type="button" class="wf-soft" data-act="pdf" data-id="' + esc(id) + '" data-v="' + i + '">Download PDF</button></div>'; }
   /* A real PDF file, black on white with no filled boxes, so it's easy on ink. The library loads only when it's needed. */
@@ -237,10 +237,10 @@
     var back = function () { btn.disabled = false; btn.textContent = "Download PDF"; };
     loadScript("/assets/vendor/jspdf-4.2.1.min.js").then(function () {
       if (!window.jspdf) throw new Error("no pdf library");
-      makePDF(p, fmtStamp(r.updatedAt)).save(("Wayfinder " + r.trip.from + " to " + r.trip.to + " " + (r.trip.date || "") + ".pdf").replace(/\s+/g, "-")); back();
+      makePDF(p, fmtStamp(r.updatedAt), r.trip).save(("Wayfinder " + r.trip.from + " to " + r.trip.to + " " + (r.trip.date || "") + ".pdf").replace(/\s+/g, "-")); back();
     }).catch(function () { if (!window.jspdf) { var bad = document.querySelector('script[src*="vendor/jspdf"]'); if (bad) bad.remove(); } back(); alertInline(id, "The PDF couldn't be made just now. Please try again."); });
   }
-  function makePDF(p, stamp) {
+  function makePDF(p, stamp, trip) {
     var d = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), L = 54, W = 504, B = 736, y = 54, nt = planNotes(p, stamp);
     var t = function (x) { return String(x == null ? "" : x).replace(/[\u2018\u2019\u02bb]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u0101/g, "a").replace(/\u014d/g, "o").replace(/[^\x20-\xff]/g, ""); };
     var font = function (bold, size, gray) { d.setFont("helvetica", bold ? "bold" : "normal"); d.setFontSize(size); d.setTextColor(gray ? 80 : 0); };
@@ -277,14 +277,37 @@
       font(false, 11); var n = d.splitTextToSize(t(x), W - 44).length * 15.2; room(n);
       d.setDrawColor(90); d.setLineWidth(0.8); d.rect(L, y - 9, 10, 10); font(false, 11); d.text((i + 1) + ".", L + 18, y); text(x, { in: 38, gap: 6 });
     });
-    head("Before you book"); text(nt.safety); text(nt.avail);
+    head(p.viaPortal ? "Before you pay" : "Before you move any points"); text(nt.safety); text(nt.avail);
     /* Scottie's Take: a thin outline, no fill */
     font(false, 11); var tk = d.splitTextToSize(t(p.take), W - 28), h = tk.length * 15.2 + 44; y += 8; room(h);
     d.setDrawColor(120); d.setLineWidth(0.8); d.roundedRect(L, y - 8, W, h, 6, 6); y += 14; font(true, 12); d.text("Scottie's Take", L + 14, y); y += 19; font(false, 11); tk.forEach(function (ln) { d.text(ln, L + 14, y); y += 15.2; });
+    var ct = cityTips(trip);
+    if (ct) { y += 12; head("Random Redemption Tips for " + ct.city); ct.tips.forEach(function (x) { text("- " + x[0] + " " + x[1], { size: 10, gap: 4 }); }); }
     for (var i = 1, n = d.getNumberOfPages(); i <= n; i++) { d.setPage(i); font(false, 9, true); d.text("Page " + i + " of " + n, L + W, 762, { align: "right" }); d.text("Prepared with AI. Prices and seats can change.", L, 762); }
     return d;
   }
-  function planHTML(p, stamp) {
+  /* Dec 27 (Scottie): "Random Redemption Tips" for a city, under the booking steps on the results page. Closed until tapped; the PDF
+     prints them in full. No prices here: fares change, and every number in the route guide is still a placeholder. One entry per city. */
+  var CITY_TIPS = [{ city: "Tokyo", codes: ["HND", "NRT", "TYO"], tips: [
+    ["Look at the cash too, not only the points.", "The same JAL seat usually costs a lot less cash with Atmos points than with British Airways points."],
+    ["Atmos:", "the Summit card's Global Companion Award takes 25,000 points off a second ticket on the same booking."],
+    ["Delta:", "look on airfrance.com first. The same nonstop can cost a lot fewer points there than on delta.com. Make sure it says Delta, because airfrance.com also sells JAL flights, and those add a lot more cash."],
+    ["Capital One to JAL:", "1,000 Capital One miles become 750 JAL miles. Open your JAL account early, because new ones have to wait about a week before booking."],
+    ["Citi points:", "they can also move to Air France (Flying Blue) for Delta, and to Virgin Atlantic for the ANA wild card."],
+    ["Lie-flat business seats:", "JAL, ANA, Hawaiian, and Delta all have them. 3 or more on one flight is rare, so families often split up."],
+    ["Hardest dates:", "spring break, cherry blossom season, Golden Week, and New Year. Seats open about a year ahead, so look early."],
+    ["Wild card, ANA with Virgin Atlantic points:", "you book it by phone. It doesn't always work, but when it does, it's business class for a great price. Seats are rare. You won't see them on Virgin Atlantic's website, so look on united.com, then call."],
+    ["Before you call Virgin Atlantic (800-862-8621):", "create a free account with them, and have your flight number and date ready. Have the agent find your seat first, and ask if they can hold it. Then move your points. Points from Chase usually show up right away. ANA adds a fuel charge. United doesn't add it, but usually wants more points."]
+  ] }];
+  function cityTips(trip) {
+    return trip ? CITY_TIPS.filter(function (c) { return c.codes.indexOf(trip.to) > -1 || c.codes.indexOf(trip.from) > -1; })[0] || null : null;
+  }
+  function tipsHTML(trip) {
+    var c = cityTips(trip); if (!c) return "";
+    return '<details class="wf-more wf-tips"><summary>Random Redemption Tips for ' + esc(c.city) + "</summary><ul>" +
+      c.tips.map(function (t) { return "<li><b>" + esc(t[0]) + "</b> " + esc(t[1]) + "</li>"; }).join("") + "</ul></details>";
+  }
+  function planHTML(p, stamp, trip) {
     var h = '<h3 class="wf-h3">' + esc(p.title) + "</h3>" + rowsTable(p.glance);
     h += '<h4 class="wf-h4">The flight</h4><p>' + esc(p.flightIntro) + "</p>";
     if ((p.legs || []).length) {
@@ -299,8 +322,7 @@
     h += '<h4 class="wf-h4">Your points math</h4>' + rowsTable(p.math) + '<p class="wf-small"><i>' + esc(planNotes(p, stamp).math) + "</i></p>";
     h += '<div class="wf-box"><b>Start here:</b> ' + esc(p.start) + "</div>";
     h += '<h4 class="wf-h4">Booking checklist</h4><ol class="wf-steps">' + (p.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
-    h += '<p><b>Safety rule:</b> ' + esc(planNotes(p, stamp).safety) + "</p>";
-    h += '<p><b>Availability note:</b> ' + esc(planNotes(p, stamp).avail) + "</p>";
+    h += '<div class="wf-box wf-before"><b>' + (p.viaPortal ? "Before you pay" : "Before you move any points") + "</b><p>" + esc(planNotes(p, stamp).safety) + "</p><p>" + esc(planNotes(p, stamp).avail) + "</p></div>" + tipsHTML(trip);
     h += '<div class="wf-take"><b>Scottie\'s Take</b><p>' + esc(p.take) + "</p></div>";
     return h;
   }
@@ -784,7 +806,7 @@
       if (dr.plan) {
         h += '<div class="wf-card"><div class="wf-card-h">Check the booking steps, then send it</div>' +
           (dr.plan.needsDetails ? '<div class="wf-box wf-warn"><b>No connecting city in this plan.</b> The flight details weren\'t in the data, so the plan leaves the connecting city out. You can send it as is, or paste the flight details above and rebuild.</div>' : "") +
-          '<div class="wf-preview">' + planHTML(dr.plan, fmtStamp(r.updatedAt)) + "</div>" +
+          '<div class="wf-preview">' + planHTML(dr.plan, fmtStamp(r.updatedAt), r.trip) + "</div>" +
           '<div class="wf-box wf-notes"><b>Desk notes (member never sees these)</b><p>' + esc(dr.plan.researcherNotes || "None") + "</p></div>" +
           '<button type="button" class="wf-go" data-dact="send_plan" data-id="' + esc(r.id) + '"' + (busy ? " disabled" : "") + ">" + (r.status === "plan" ? "Send this version instead" : "Send to member") + "</button></div>";
       }
@@ -846,5 +868,5 @@
   }
   if (typeof MutationObserver !== "undefined") new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
-  window.HRT_WAYFINDER = { _sample: { shortlist: SAMPLE_SHORTLIST, plan: SAMPLE_PLAN }, _render: { shortlistHTML: shortlistHTML, planHTML: planHTML } };
+  window.HRT_WAYFINDER = { _sample: { shortlist: SAMPLE_SHORTLIST, plan: SAMPLE_PLAN }, _render: { shortlistHTML: shortlistHTML, planHTML: planHTML, makePDF: makePDF } };
 })();
