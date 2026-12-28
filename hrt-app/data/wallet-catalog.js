@@ -295,7 +295,7 @@ window.HRT_WALLET_CATALOG={
    "network": "Visa",
    "fee": 0.0,
    "feeBasis": "n/a",
-   "note": "Cash back is earned as Ultimate Rewards points. Pair it with a Sapphire or Ink Business Preferred to move them to airlines and hotels.",
+   "note": "Cash back is earned as Ultimate Rewards points. Pair it with a Sapphire or Ink Business Preferred to transfer them to airlines and hotels.",
    "source": "https://creditcards.chase.com/business-credit-cards/ink/unlimited",
    "checked": "2026-10-19",
    "art": "https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/78fcc13e-89da-4a0e-a8d3-0861b8bd0fb4/Ink+Business+Unlimited%C2%AE+Credit+Card.png?content-type=image%2Fpng",
@@ -317,7 +317,7 @@ window.HRT_WALLET_CATALOG={
    "network": "Visa",
    "fee": 0.0,
    "feeBasis": "n/a",
-   "note": "Cash back is earned as Ultimate Rewards points. Pair it with a Sapphire or Ink Business Preferred to move them to airlines and hotels. 5% and 2% categories cap at $25,000 each per account year.",
+   "note": "Cash back is earned as Ultimate Rewards points. Pair it with a Sapphire or Ink Business Preferred to transfer them to airlines and hotels. 5% and 2% categories cap at $25,000 each per account year.",
    "source": "https://creditcards.chase.com/business-credit-cards/ink/cash",
    "checked": "2026-10-19",
    "art": "https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/4025faae-8bc2-4561-8399-840df42aca2e/Ink+Business+Cash%C2%AE+Credit+Card.png?content-type=image%2Fpng",
@@ -596,7 +596,7 @@ window.HRT_WALLET_CATALOG={
    "source": "https://www.capitalone.com/learn-grow/money-management/quicksilver-card-benefits/",
    "checked": "2026-10-19",
    "art": "https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/9bc076c5-83ad-41a9-85b6-aa94a3865f1e/Capital+One+Quicksilver+Rewards.png?content-type=image%2Fpng",
-   "otherPerks": "No annual fee and no foreign transaction fees; Cash back can move to a Venture or Venture X account and become transferable miles; Extended warranty; Travel accident insurance; Rental car coverage, price protection and other Mastercard World Elite perks if your card is that tier; 24-hour travel assistance"
+   "otherPerks": "No annual fee and no foreign transaction fees; Cash back can transfer to a Venture or Venture X account and become transferable miles; Extended warranty; Travel accident insurance; Rental car coverage, price protection and other Mastercard World Elite perks if your card is that tier; 24-hour travel assistance"
   },
   {
    "id": "capone-savor",
@@ -615,7 +615,7 @@ window.HRT_WALLET_CATALOG={
    "cancelAfter": "Never",
    "cancelHow": "Keep - $0 fee.",
    "partners": "N/A. Cash-back card; no airline transfer partners.",
-   "otherPerks": "No annual fee and no foreign transaction fees; Capital One Entertainment access for ticket presales; Extended warranty; Travel accident insurance; Concierge service; Cash back can move to a Venture or Venture X account and become transferable miles"
+   "otherPerks": "No annual fee and no foreign transaction fees; Capital One Entertainment access for ticket presales; Extended warranty; Travel accident insurance; Concierge service; Cash back can transfer to a Venture or Venture X account and become transferable miles"
   },
   {
    "id": "amex-delta-blue",

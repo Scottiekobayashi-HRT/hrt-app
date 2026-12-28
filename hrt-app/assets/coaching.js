@@ -46,7 +46,7 @@
     { q: "How do I get started?", kind: "video", video: 0,
       a: "Hey, glad you're here! Start with this short video on how we'd work together. Then add your cards to My Wallet so you can see where you stand." },
     { q: "How do I redeem points for free travel?", kind: "video", video: 1,
-      a: "Good one. Watch my Redeeming 101 first. The short version: check your bank's travel portal first, then look at moving points to an airline partner. Only move points once you've found the seat, because transfers can't be undone." },
+      a: "Good one. Watch my Redeeming 101 first. The short version: check your bank's travel portal first, then look at transferring points to an airline partner. Only transfer points once you've found the seat, because transfers can't be undone." },
     { q: "Which card should I get next?", kind: "join",
       a: "That depends on every card you've opened, what you spend each month and where you want to go. It's exactly what I map out one-on-one with Ohana Members." }
   ];

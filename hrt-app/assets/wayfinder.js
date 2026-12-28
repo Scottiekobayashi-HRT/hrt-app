@@ -28,8 +28,8 @@
   function cities() { return window.HRT_CITIES || { code: function (t) { var m = String(t || "").match(/([A-Za-z]{3})\)?\s*$/); return m ? m[1].toUpperCase() : ""; }, name: function (c) { return c; } }; } /* assets/citypick.js */
 
   var MULT = "This transfer amount covers one traveler. If you are traveling with others, multiply the points needed by the total number of travelers in your party before transferring.";
-  var SAFETY = "Go to the website where you'll book, and make sure it shows your exact flight with an open seat for every traveler. Once you move points to an airline, you can't move them back.";
-  var PARTY = "This tool finds flights with at least one open award seat. Airlines release limited award seats on any one flight, especially in business and first, so finding several seats together is sometimes a challenge. If others are coming, check how many seats are open on the airline's site before you move any points, and be ready to split up across flights.";
+  var SAFETY = "Go to the website where you'll book, and make sure it shows your exact flight with an open seat for every traveler. Once you transfer points to an airline, you can't transfer them back.";
+  var PARTY = "This tool finds flights with at least one open award seat. Airlines release limited award seats on any one flight, especially in business and first, so finding several seats together is sometimes a challenge. If others are coming, check how many seats are open on the airline's site before you transfer any points, and be ready to split up across flights.";
 
   /* ------------------------------ helpers ------------------------------ */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -135,10 +135,10 @@
   var SAMPLE_SHORTLIST = {
     intro: "I found 4 ways to get you from Honolulu to Denver on Wed, Apr 21, 2027.",
     options: [
-      { tag: "Fewest points", airline: "Southwest", points: "16,000 Southwest points", taxes: "$6", stops: "1 stop", duration: "8h 40m", depart: "8:55 PM", arrive: "9:35 AM next day", overnight: true, via: [{ city: "Los Angeles (LAX)", layover: "50 min" }], uses: "11,000 Chase points (moved to Southwest) + 5,000 of your Southwest points", payWith: "Move 11,000 Chase points to Southwest and add them to the 5,000 you already have." },
-      { tag: "Nonstop", airline: "United", points: "25,000 United miles", taxes: "$6", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Chase points (moved to United)", payWith: "Move 25,000 Chase points to United.", note: "Only 9,000 more points than Option 1, and the fastest way there." },
-      { tag: "No transfer needed", airline: "American", points: "25,000 Atmos points", taxes: "about $6", stops: "1 stop", duration: "8h 58m", depart: "7:00 AM", arrive: "7:58 PM same day", overnight: false, via: [{ city: "Phoenix (PHX)", layover: "53 min" }], uses: "25,000 Atmos points (no transfer needed)", payWith: "Booked straight from your Atmos balance, so you don't have to move any points." },
-      { tag: "Save your Chase points", airline: "United", points: "25,000 Aeroplan points", taxes: "about $44", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Capital One miles (moved to Air Canada Aeroplan)", payWith: "Move 25,000 Capital One miles to Air Canada Aeroplan.", note: "Same nonstop as Option 2. More in fees, but it leaves your Chase points alone." }
+      { tag: "Fewest points", airline: "Southwest", points: "16,000 Southwest points", taxes: "$6", stops: "1 stop", duration: "8h 40m", depart: "8:55 PM", arrive: "9:35 AM next day", overnight: true, via: [{ city: "Los Angeles (LAX)", layover: "50 min" }], uses: "11,000 Chase points (transferred to Southwest) + 5,000 of your Southwest points", payWith: "Transfer 11,000 Chase points to Southwest and add them to the 5,000 you already have." },
+      { tag: "Nonstop", airline: "United", points: "25,000 United miles", taxes: "$6", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Chase points (transferred to United)", payWith: "Transfer 25,000 Chase points to United.", note: "Only 9,000 more points than Option 1, and the fastest way there." },
+      { tag: "No transfer needed", airline: "American", points: "25,000 Atmos points", taxes: "about $6", stops: "1 stop", duration: "8h 58m", depart: "7:00 AM", arrive: "7:58 PM same day", overnight: false, via: [{ city: "Phoenix (PHX)", layover: "53 min" }], uses: "25,000 Atmos points (no transfer needed)", payWith: "Booked straight from your Atmos balance, so you don't have to transfer any points." },
+      { tag: "Save your Chase points", airline: "United", points: "25,000 Aeroplan points", taxes: "about $44", stops: "Nonstop", duration: "6h 47m", depart: "7:40 PM", arrive: "6:27 AM next day", overnight: true, uses: "25,000 Capital One miles (transferred to Air Canada Aeroplan)", payWith: "Transfer 25,000 Capital One miles to Air Canada Aeroplan.", note: "Same nonstop as Option 2. More in fees, but it leaves your Chase points alone." }
     ]
   };
   var SAMPLE_PLAN = {
@@ -152,11 +152,11 @@
       { flight: "Southwest 2413", from: "Los Angeles (LAX)", depart: "6:15 AM", to: "Denver (DEN)", arrive: "9:35 AM", duration: "2h 20m" }
     ],
     flightNote: "Both flights are on one Southwest booking, so if your first flight runs late, Southwest rebooks you. Fifty minutes is tight, so sit near the front on the first flight. LAX is right on the way to Denver.",
-    portal: "The same flight costs about 20,200 Chase points through the Chase Travel portal. Moving points to Southwest costs 16,000, so you save about 4,200 points.",
+    portal: "The same flight costs about 20,200 Chase points through the Chase Travel portal. Transferring points to Southwest costs 16,000, so you save about 4,200 points.",
     math: [["Flight cost", "16,000 Southwest points per person"], ["Already in your Southwest account", "5,000"], ["Still needed", "11,000 per person"],
       ["Chase to Southwest rate", "1 to 1"], ["Chase points to transfer", "11,000 per person"], ["Chase now", "76,000"],
       ["Chase after the transfer", "65,000 (based on 1 traveler)"], ["Southwest after booking", "0 (based on 1 traveler)"]].map(function (r) { return { label: r[0], value: r[1] }; }),
-    start: "Before you move any points, check that the flight is still there on Southwest.com.",
+    start: "Before you transfer any points, check that the flight is still there on Southwest.com.",
     steps: ["Log in to Southwest.com with your Southwest account (it has to be in your name).",
       "Search HNL to DEN, one way, April 21, 2027, and turn on Points pricing.",
       "Find the 8:55 PM departure and make sure it still shows 16,000 points. Southwest points prices move, so if it changed, recheck the math before you transfer.",
@@ -172,8 +172,8 @@
   /* Preview only: a search with results nobody would want, so the do-over offer can be seen. */
   function sampleLousy(t) {
     return { intro: "Sample result: here's what your points can book from " + airportName(t.from) + " to " + airportName(t.to) + " on " + fmtDay(t.date) + ".", options: [
-      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)" }, { city: "Seoul (ICN)" }], uses: "48,000 Chase points (moved to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
-      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Capital One miles (moved to the airline)", payWith: "" }] };
+      { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)" }, { city: "Seoul (ICN)" }], uses: "48,000 Chase points (transferred to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
+      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Capital One miles (transferred to the airline)", payWith: "" }] };
   }
 
   /* ------------------------------ renderers (shared by member screen and desk) ------------------------------ */
@@ -216,7 +216,7 @@
     (s.options || []).forEach(function (o, i) { h += optionLine(o, i, chosen === i, r); });
     if (s.gaveUp) h += '<p class="wf-small"><b>Skipping red-eyes:</b> ' + esc(s.gaveUp) + "</p>";
     if (s.nearMiss) h += '<p class="wf-small"><b>Almost:</b> ' + esc(s.nearMiss) + "</p>";
-    if (stamp) h += '<p class="wf-fine">Searched ' + esc(stamp) + ". Seats change fast, so check again before you move any points.</p>";
+    if (stamp) h += '<p class="wf-fine">Searched ' + esc(stamp) + ". Seats change fast, so check again before you transfer any points.</p>";
     return h;
   }
   function rowsTable(rows) {
@@ -277,7 +277,7 @@
       font(false, 11); var n = d.splitTextToSize(t(x), W - 44).length * 15.2; room(n);
       d.setDrawColor(90); d.setLineWidth(0.8); d.rect(L, y - 9, 10, 10); font(false, 11); d.text((i + 1) + ".", L + 18, y); text(x, { in: 38, gap: 6 });
     });
-    head(p.viaPortal ? "Before you pay" : "Before you move any points"); text(nt.safety); text(nt.avail);
+    head(p.viaPortal ? "Before you pay" : "Before you transfer any points"); text(nt.safety); text(nt.avail);
     /* Scottie's Take: a thin outline, no fill */
     font(false, 11); var tk = d.splitTextToSize(t(p.take), W - 28), h = tk.length * 15.2 + 44; y += 8; room(h);
     d.setDrawColor(120); d.setLineWidth(0.8); d.roundedRect(L, y - 8, W, h, 6, 6); y += 14; font(true, 12); d.text("Scottie's Take", L + 14, y); y += 19; font(false, 11); tk.forEach(function (ln) { d.text(ln, L + 14, y); y += 15.2; });
@@ -290,14 +290,14 @@
      prints them in full. No prices here: fares change, and every number in the route guide is still a placeholder. One entry per city. */
   var CITY_TIPS = [{ city: "Tokyo", codes: ["HND", "NRT", "TYO"], tips: [
     ["Look at the cash too, not only the points.", "The same JAL seat usually costs a lot less cash with Atmos points than with British Airways points."],
-    ["Atmos:", "the Summit card's Global Companion Award takes 25,000 points off a second ticket on the same booking."],
+    ["Atmos:", "one particular Atmos card comes with a Global Companion Award, which takes 25,000 points off a second ticket on the same booking."],
     ["Delta:", "look on airfrance.com first. The same nonstop can cost a lot fewer points there than on delta.com. Make sure it says Delta, because airfrance.com also sells JAL flights, and those add a lot more cash."],
     ["Capital One to JAL:", "1,000 Capital One miles become 750 JAL miles. Open your JAL account early, because new ones have to wait about a week before booking."],
-    ["Citi points:", "they can also move to Air France (Flying Blue) for Delta, and to Virgin Atlantic for the ANA wild card."],
+    ["Citi points:", "they can also transfer to Air France (Flying Blue) for Delta, and to Virgin Atlantic for the ANA wild card."],
     ["Lie-flat business seats:", "JAL, ANA, Hawaiian, and Delta all have them. 3 or more on one flight is rare, so families often split up."],
     ["Hardest dates:", "spring break, cherry blossom season, Golden Week, and New Year. Seats open about a year ahead, so look early."],
     ["Wild card, ANA with Virgin Atlantic points:", "you book it by phone. It doesn't always work, but when it does, it's business class for a great price. Seats are rare. You won't see them on Virgin Atlantic's website, so look on united.com, then call."],
-    ["Before you call Virgin Atlantic (800-862-8621):", "create a free account with them, and have your flight number and date ready. Have the agent find your seat first, and ask if they can hold it. Then move your points. Points from Chase usually show up right away. ANA adds a fuel charge. United doesn't add it, but usually wants more points."]
+    ["Before you call Virgin Atlantic (800-862-8621):", "create a free account with them, and have your flight number and date ready. Have the agent find your seat first, and ask if they can hold it. Then transfer your points. Points from Chase usually show up right away. ANA adds a fuel charge. United doesn't add it, but usually wants more points."]
   ] }];
   function cityTips(trip) {
     return trip ? CITY_TIPS.filter(function (c) { return c.codes.indexOf(trip.to) > -1 || c.codes.indexOf(trip.from) > -1; })[0] || null : null;
@@ -322,7 +322,7 @@
     h += '<h4 class="wf-h4">Your points math</h4>' + rowsTable(p.math) + '<p class="wf-small"><i>' + esc(planNotes(p, stamp).math) + "</i></p>";
     h += '<div class="wf-box"><b>Start here:</b> ' + esc(p.start) + "</div>";
     h += '<h4 class="wf-h4">Booking checklist</h4><ol class="wf-steps">' + (p.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
-    h += '<div class="wf-box wf-before"><b>' + (p.viaPortal ? "Before you pay" : "Before you move any points") + "</b><p>" + esc(planNotes(p, stamp).safety) + "</p><p>" + esc(planNotes(p, stamp).avail) + "</p></div>" + tipsHTML(trip);
+    h += '<div class="wf-box wf-before"><b>' + (p.viaPortal ? "Before you pay" : "Before you transfer any points") + "</b><p>" + esc(planNotes(p, stamp).safety) + "</p><p>" + esc(planNotes(p, stamp).avail) + "</p></div>" + tipsHTML(trip);
     h += '<div class="wf-take"><b>Scottie\'s Take</b><p>' + esc(p.take) + "</p></div>";
     return h;
   }
