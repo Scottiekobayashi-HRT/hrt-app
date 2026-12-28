@@ -473,10 +473,17 @@
   /* From where the person is standing. Only a connected route on a laptop (planning at home) starts from the stop before. */
   function wayTo(p, prev) { return "https://www.google.com/maps/dir/?api=1&travelmode=" + (p.mode || "transit") + (prev && !phone() ? "&origin=" + encodeURIComponent(prev[1] + "," + prev[0]) : "") + "&destination=" + encodeURIComponent(p.ll[1] + "," + p.ll[0]); }
   function face(p) { var im = pic(p) || (stand(p) || {}).photo; return '<span class="th" style="background:' + KINDS[p.kind][3] + '">' + (pic(p) ? '<img alt="" src="' + esc(thumb(im)) + '">' : icon(p.kind)) + "</span>"; }
+  /* "Kainoa's Tokyo trip". No name on the account, or no account: "My Tokyo trip". */
+  var who = "";
+  function askName() {
+    if (!home1) return;
+    try { Promise.resolve(home1.$memberstackDom.getCurrentMember()).then(function (m) { var c = (m && m.data && m.data.customFields) || {}; who = String(c["first-name"] || c.firstName || "").trim().slice(0, 24); if (who && tripOn && !sel) drawTrip(); }).catch(function () {}); } catch (e) {}
+  }
+  function tripName() { return who ? esc(who) + "&rsquo;s Tokyo trip" : "My Tokyo trip"; }
   function drawTrip() {
     var el = $("card"), top = el.scrollTop, a = stops(), b = begin(), L = trip1.link && a.length > 1, f = trip1.from, isStation = f && STARTS.some(function (s) { return s[0] === f.n; });
     var where = trouble1 === "load" ? "We couldn't open your saved trip just now. Close the map and try again." : trouble1 ? "Your last change didn't save. Try it again." : home1 ? "Saved to your account, on your phone and your computer." : "Saved in this browser only.";
-    var head = '<div class="tripTop"><button type="button" class="back in" id="bBack">&lsaquo; Back</button><h2>My Tokyo trip</h2><p class="' + (trouble1 ? "bad" : "") + '">' + where + "</p></div>";
+    var head = '<div class="tripTop"><button type="button" class="back in" id="bBack">&lsaquo; Back</button><h2>' + tripName() + '</h2><p class="' + (trouble1 ? "bad" : "") + '">' + where + "</p></div>";
     if (!a.length) { el.innerHTML = head + '<div class="body"><h3>Where do you want to go?</h3><p>Tap the <b>+</b> next to any place to save it here. Go to any of them, in any order, or skip some.</p><button type="button" class="btn main" id="bBrowse">Find places</button></div>'; $("bBack").onclick = $("bBrowse").onclick = function () { select(null); }; return; }
     el.innerHTML = head + '<div class="body">' +
       (L ? '<label class="from1">Start from<select id="tFrom"><option value="">My first stop</option><option value="me"' + (trip1.me ? " selected" : "") + ">Where I am now (GPS)</option>" + (!trip1.me && f && !isStation ? '<option value="keep" selected>' + esc(f.n) + "</option>" : "") + '<option value="map">Tap my hotel on the map</option>' + STARTS.map(function (s, i) { return '<option value="' + i + '"' + (!trip1.me && f && f.n === s[0] ? " selected" : "") + ">" + s[0] + "</option>"; }).join("") + "</select></label>" : "") +
@@ -512,7 +519,7 @@
     if (p) { if (gps && !start && inTokyo()) start = ["me", gps[0], gps[1]]; snap("mid"); }
     else if (wasCard) { $("list").scrollTop = listTop; snap(listSnap); }
     put("me", meData());
-    if (p) { drawCard(); $("card").scrollTop = 0; var tall = tower(p); fly({ center: p.ll, zoom: tall ? (/Skytree/.test(p.name) ? 15.2 : 15.9) : 16.6, pitch: threeD ? (tall ? 62 : 58) : 0, bearing: threeD ? 25 : 0, padding: pad() }); }
+    if (p) { drawCard(); if (p.photo && p.photo.mine) bigPhotos(); $("card").scrollTop = 0; var tall = tower(p); fly({ center: p.ll, zoom: tall ? (/Skytree/.test(p.name) ? 15.2 : 15.9) : 16.6, pitch: threeD ? (tall ? 62 : 58) : 0, bearing: threeD ? 25 : 0, padding: pad() }); }
     if (map && map.getLayer("pin")) map.setLayoutProperty("pin", "icon-size", pinSize());
   }
 
@@ -598,7 +605,16 @@
   }
   addEventListener("keydown", function (e) { if (e.key === "Escape" && picking) { picking = false; $("toast").hidden = true; openTrip(); } else if (e.key === "Escape" && !$("card").hidden) select(null); });
   $("bTrip").onclick = function () { if (T) { if (!trouble) pitch(); } else openTrip(); };
-  loadTrip();
+  loadTrip(); askName();
+  /* Scottie's own full-size photos come after the list, or as soon as one of his places is opened. If they fail, the small ones stay. */
+  var bigAsked = false;
+  function bigPhotos() {
+    if (bigAsked || !opt || !opt.big) return; bigAsked = true;
+    opt.big().then(function (b) {
+      places.forEach(function (p) { var x = p.photo && p.photo.mine && b[p.pid]; if (x && own.test(x.u)) { p.photo.u = x.u; p.photo.more = x.more || []; } });
+      if (sel && sel.photo && sel.photo.mine) { var top = $("card").scrollTop; drawCard(); $("card").scrollTop = top; }
+    }).catch(function () { bigAsked = false; });
+  }
   if (T && !trouble) { $("bUp").hidden = false; $("bUp").textContent = "Preview. See all " + T.total + " places \u203a"; $("bUp").onclick = pitch; $("q").placeholder = "Search comes with Pro"; $("q").readOnly = true; $("q").onfocus = null; $("q").onclick = pitch; }
   drawTypes(); drawList(); snap("peek");
   /* If they already said yes to location on an earlier visit, start it quietly. */
@@ -616,7 +632,7 @@
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
   map.on("styleimagemissing", function (e) { if (map.hasImage(e.id)) return; if (e.id.indexOf("tx-") === 0) drawTexture(e.id); else drawIcon(e.id); });
   drawAreas(); map.on("zoom", showAreas);
-  map.once("load", function () { $("msg").hidden = true; watchSpeed(); });
+  map.once("load", function () { $("msg").hidden = true; watchSpeed(); if (!(navigator.connection || {}).saveData) setTimeout(bigPhotos, 1500); });
   setTimeout(function () { if (!$("msg").hidden) fail("The map is slow to load. The list still works."); }, 12000);
   map.on("click", function (e) {
     if (picking) return dropHotel([e.lngLat.lng, e.lngLat.lat]);
@@ -637,9 +653,10 @@
   if (h.has("teaser")) return teaser();
   if (store && window.crypto && crypto.subtle && window.DecompressionStream) {
     var bytes = function (t) { return Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); };
-    fetch("/data/tokyo-places.enc").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+    var open1 = function (file) { return fetch("/data/" + file).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
       return crypto.subtle.importKey("raw", bytes(store), "AES-GCM", false, ["decrypt"]).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(b, 0, 12) }, k, new Uint8Array(b, 12)); });
-    }).then(function (d) { return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }).then(function (l) { run(l, { link: true }); }, member);
+    }).then(function (d) { return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }); };
+    open1("tokyo-places.enc").then(function (l) { run(l, { link: true, big: function () { return open1("tokyo-photos.enc"); } }); }, member);
     return;
   }
   member();
@@ -653,6 +670,6 @@
     fetch("/api/tokyo-map", { headers: { authorization: "Bearer " + t } }).then(function (r) {
       if (r.status === 401 || r.status === 403) return null;
       if (!r.ok) throw 0; return r.json();
-    }).then(function (j) { return j && j.places && j.places.length ? { list: j.places } : { no: "" }; }, function () { return { no: "trouble" }; }).then(function (x) { if (x.list) run(x.list); else teaser(x.no); });
+    }).then(function (j) { return j && j.places && j.places.length ? { list: j.places } : { no: "" }; }, function () { return { no: "trouble" }; }).then(function (x) { if (x.list) run(x.list, { big: function () { return fetch("/api/tokyo-map?photos=1", { headers: { authorization: "Bearer " + t } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.photos; }); } }); else teaser(x.no); });
   }
 })();

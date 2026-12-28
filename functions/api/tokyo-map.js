@@ -47,9 +47,11 @@ export async function onRequestGet({ request, env }) {
     const member = r.status === 200 ? (await r.json()).data : null;
     if (!member) return json({ error: "member_lookup" }, 502);
     if (!isPro(member)) return json({ error: "not_pro" }, 403);
-    const f = await env.ASSETS.fetch(new URL("/data/tokyo-places.enc", request.url));
+    /* ?photos=1: Scottie's own full-size photos, asked for after the list so the map opens fast. Same Pro check. */
+    const big = new URL(request.url).searchParams.get("photos") === "1";
+    const f = await env.ASSETS.fetch(new URL(big ? "/data/tokyo-photos.enc" : "/data/tokyo-places.enc", request.url));
     if (!f.ok) return json({ error: "list_missing" }, 502);
     /* Already JSON, so hand it over as is (photos make it big, and re-reading it costs time). */
-    return new Response('{"places":' + (await unlock(await f.arrayBuffer(), env.TOKYO_MAP_KEY)) + "}", { headers: json({}).headers });
+    return new Response((big ? '{"photos":' : '{"places":') + (await unlock(await f.arrayBuffer(), env.TOKYO_MAP_KEY)) + "}", { headers: json({}).headers });
   } catch (e) { return json({ error: "unavailable" }, 502); }
 }
