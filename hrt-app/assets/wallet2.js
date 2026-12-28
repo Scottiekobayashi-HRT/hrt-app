@@ -1139,8 +1139,8 @@
       "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
-      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 flight searches: one going, one returning. One flight search is one way, one city to another, one cabin, on up to 5 dates (your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
-      '<span><b style="color: #1b2430">Plans, 6 flight searches per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Unused searches roll over. The full Atmos Points Calendar is included.</span>' +
+      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 routes: one going, one coming home. A route is one departure city and one arrival city. You can search up to 5 dates for each route (like your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">Plans, up to 6 routes per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Up to 6 unused routes carry over to the next month. The full Atmos Points Calendar is included.</span>' +
       "<span>Want a longer plan? It starts when your current one ends.</span>" +
       '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
       '<button type="button" data-act="go" data-pg="wayfinder" style="' + ST.gold + '; align-self: stretch; text-align: center">' + (hasWf ? "Find my flights" : "Get the Wayfinder tool") + "</button>";

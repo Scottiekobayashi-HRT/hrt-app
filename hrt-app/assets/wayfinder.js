@@ -88,14 +88,14 @@
     too_many_open: "You already have 3 searches in progress. Once one of them has its options, you can start another.",
     daily_limit: "You've reached today's search limit. Please try again tomorrow.",
     no_plan: "Wayfinder isn't on your account yet.",
-    steps_limit: "You already chose an option for this search. To book a different one, start a new search.",
+    steps_limit: "You already chose an option for this search. To book a different one, search again.",
     no_doover: "This search can't be given back anymore.",
     doover_planned: "You already picked a flight from this search, so it can't be given back.",
     signed_out: "Please log in again, then try once more."
   };
   function errText(j) {
-    if (j && j.error === "no_searches" && S.usage && S.usage.oneTime) return "You've used both of your flight searches. To keep going, choose a Wayfinder plan.";
-    if (j && j.error === "no_searches") return "You've used all your flight searches for now. " + (j.nextCredits ? "Your next 6 will be added " + md(j.nextCredits) + "." : "");
+    if (j && j.error === "no_searches" && S.usage && S.usage.oneTime) return "You've used both of your routes. To keep going, choose a Wayfinder plan.";
+    if (j && j.error === "no_searches") return "You've used all your routes for now. " + (j.nextCredits ? "Your next 6 will be added " + md(j.nextCredits) + "." : "");
     if (j && j.error === "doover_used") return "You've already used this month's do-over. " + (j.nextCredits ? "You get another one " + fmtDay(j.nextCredits) + "." : "");
     return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
 
@@ -336,8 +336,8 @@
     var I = S.intake, today = hiToday(), w = walletRows();
     var h = '<div class="wf-intake" id="wf-intake">';
     if (S.okMsg) h += '<p class="wf-ok">' + esc(S.okMsg) + "</p>";
-    if (S.usage && S.usage.searchesLeft < 1 && S.usage.oneTime) h += '<div class="wf-box"><b>You&#39;ve used both of your flight searches.</b> To keep going, choose a Wayfinder plan.' + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
-    else if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your flight searches for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
+    if (S.usage && S.usage.searchesLeft < 1 && S.usage.oneTime) h += '<div class="wf-box"><b>You&#39;ve used both of your routes.</b> To keep going, choose a Wayfinder plan.' + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
+    else if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your routes for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
     h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p>");
     var fe = function (k) { return '<span class="wf-ferr" data-err="' + k + '" role="alert">' + esc(S.errs[k] || "") + "</span>"; }, bad = function (k) { return S.errs[k] ? ' aria-invalid="true"' : ""; };
     h += '<div class="wf-card"><h4 class="wf-num"><span>Step 1</span>Your trip</h4><div class="wf-grid">' +
@@ -372,7 +372,7 @@
       h += '<div class="wf-chips"><button type="button" class="wf-soft" data-act="savebal"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Saving..." : "Save and search") + '</button><button type="button" class="wf-chip" data-act="canceledit">Cancel</button></div>';
     }
     h += '<p class="wf-err" id="wf-msg" role="alert"' + (S.msg ? "" : " hidden") + ">" + esc(S.msg) + "</p>";
-    if (S.warn) h += '<div class="wf-box wf-warn" id="wf-warn" role="alert"><b>Fair warning before you use a search.</b><p style="margin: 6px 0 0">' + esc(cabinName(S.warn.cabin)) + " on this route usually starts around " + num(S.warn.need) + " points one way, and you have about " + num(S.warn.have) + " that could work. You may only see long trips with extra stops, or nothing at all.</p>" +
+    if (S.warn) h += '<div class="wf-box wf-warn" id="wf-warn" role="alert"><b>Fair warning before you use a route.</b><p style="margin: 6px 0 0">' + esc(cabinName(S.warn.cabin)) + " on this route usually starts around " + num(S.warn.need) + " points one way, and you have about " + num(S.warn.have) + " that could work. You may only see long trips with extra stops, or nothing at all.</p>" +
       '<div class="wf-chips" style="margin-top: 10px">' + (S.warn.economy ? '<button type="button" class="wf-soft" data-act="tryeco">Try economy</button>' : "") + '<button type="button" class="wf-chip" data-act="changetrip">Change my trip</button><button type="button" class="wf-chip" data-act="anyway">Search anyway</button></div></div>';
     h += "</div></div>";
     return h;
@@ -390,13 +390,13 @@
     var tile = function (big, small) { return '<div class="wf-u-tile"><b>' + big + "</b><span>" + small + "</span></div>"; };
     return '<div class="wf-usage"><div class="wf-u-row">' +
       '<div class="wf-u-tile"><em>Your plan</em><b>' + esc(u.planName) + "</b>" + (u.oneTime ? "<span>Bought " + esc(md(u.planStart)) + "</span>" : u.planStart ? "<span>" + esc(planDates(u)) + "</span>" : "") + "</div>" +
-      (u.oneTime ? tile(esc(String(u.searchesLeft)), "of 2 flight searches left") :
-      tile(esc(String(u.searchesLeft)), "flight searches left until " + esc(md(addDays(u.nextCredits, -1))) + (u.stops ? "" : ", at which point another " + esc(String(u.perMonth)) + " flight searches will be added") +
-        (u.saved ? "<br>(" + esc(String(u.saved)) + " of these " + esc(String(u.searchesLeft)) + (u.saved === 1 ? " was" : " were") + " rolled over from previous month" + (u.saved > u.perMonth ? "s" : "") + ")" : ""))) +
-      tile(ct ? esc(String(ct.dates)) + " of " + esc(String(u.datesPerSearch)) : "0 of " + esc(String(u.datesPerSearch)), ct ? "dates used on " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) : "dates used (no search started)") +
+      (u.oneTime ? tile(esc(String(u.searchesLeft)), "of 2 routes left") :
+      tile(esc(String(u.searchesLeft)), (Number(u.searchesLeft) === 1 ? "route" : "routes") + " left until " + esc(md(addDays(u.nextCredits, -1))) + (u.stops ? "" : ", at which point another " + esc(String(u.perMonth)) + " routes will be added") +
+        (u.saved ? "<br>(" + esc(String(u.saved)) + " of these " + esc(String(u.searchesLeft)) + (u.saved === 1 ? " was" : " were") + " carried over from last month)" : ""))) +
+      tile(ct ? esc(String(ct.dates)) + " of " + esc(String(u.datesPerSearch)) : "0 of " + esc(String(u.datesPerSearch)), ct ? "dates used on " + esc(airportName(ct.from)) + " to " + esc(airportName(ct.to)) : "dates used (no route started)") +
       "</div>" +
-      '<p class="wf-small">One flight search is one way, from one city to another, on up to ' + esc(String(u.datesPerSearch)) + " dates. Getting the booking steps doesn't use one. " + (u.oneTime ? "" : "Your month starts on the day you signed up. ") +
-      (u.cap ? "Unused searches roll over, and you can save up to " + esc(String(u.cap)) + "." : "Unused searches roll over until your plan renews.") +
+      '<p class="wf-small">A route is one departure city and one arrival city. You can search up to ' + esc(String(u.datesPerSearch)) + " dates for each route. Getting the booking steps doesn't use a route. " + (u.oneTime ? "" : "Your month starts on the day you signed up. ") +
+      (u.oneTime ? "" : "Up to " + esc(String(u.cap)) + " unused routes carry over to the next month, even when your plan renews.") +
       (S.mode === "sample" ? " <i>Preview: sample numbers.</i>" : "") + "</p></div>";
   }
 
@@ -444,13 +444,13 @@
     var r = S.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     var finish = function (closed) {
       S.requests.forEach(function (x) { if (closed.indexOf(x.id) > -1) x.status = "closed"; });
-      again(id, "date"); S.okMsg = "Done! That search is back in your account. Change the date, the cities, or the cabin, and try again."; render();
+      again(id, "date"); S.okMsg = "Done! That route is back in your account. Change the date, the cities, or the cabin, and try again."; render();
     };
     if (S.mode === "sample") { S.usage.doOver = false; S.usage.searchesLeft++; S.usage.current = null; S.usage.open = S.usage.open.filter(function (o) { return !(o.from === r.trip.from && o.to === r.trip.to); }); finish(S.requests.filter(function (x) { return x.status === "options" && x.trip.from === r.trip.from && x.trip.to === r.trip.to; }).map(function (x) { return x.id; })); return; }
     call("POST", { action: "doover", id: id }).then(function (j) { if (j.ok) { S.usage = j.usage || S.usage; finish(j.closed || [id]); } else alertInline(id, errText(j)); });
   }
   function moreButtons(r) {
-    return (picked(r) && r.shortlist.options.length > 1 ? '<p class="wf-small">Changed your mind? Start a new search to get the booking steps for a different option.</p>' : "") + '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
+    return (picked(r) && r.shortlist.options.length > 1 ? '<p class="wf-small">Changed your mind? Search again to get the booking steps for a different option.</p>' : "") + '<div class="wf-chips"><button type="button" class="wf-chip" data-act="again" data-k="date" data-id="' + esc(r.id) + '">Try a different date</button>' +
       '<button type="button" class="wf-chip" data-act="close" data-id="' + esc(r.id) + '">Nah, I\'m good</button>' +
       '<button type="button" class="wf-chip" data-act="ask" data-id="' + esc(r.id) + '">I have questions</button></div>';
   }
@@ -464,7 +464,7 @@
     var oldDate = document.getElementById("wf-date"), half = oldDate && root.contains(oldDate) && oldDate.validity && oldDate.validity.badInput;
     var form = S.formOpen || !S.requests.length;
     /* Dec 21 (Scottie): separate boxes, each with its own thin orange outline: plan, new search, latest results, past searches */
-    root.innerHTML = '<div class="wf wf-page"><div class="wf-part" id="wf-top"></div><section class="wf-sect" id="wf-new"><div class="wf-sect-h"><h3 class="wf-sec">' + (!S.requests.length ? "Start a search" : S.formOpen ? "New search" : "Where to next?") + "</h3>" +
+    root.innerHTML = '<div class="wf wf-page"><div class="wf-part" id="wf-top"></div><section class="wf-sect" id="wf-new"><div class="wf-sect-h"><h3 class="wf-sec">' + (!S.requests.length ? "Search a route" : S.formOpen ? "New search" : "Where to next?") + "</h3>" +
       (S.requests.length ? '<button type="button" class="' + (S.formOpen ? "wf-chip" : "wf-go") + '" data-act="newsearch" aria-expanded="' + !!S.formOpen + '">' + (S.formOpen ? "Close" : "+ New search") + "</button>" : "") + "</div>" + (form ? intakeHTML() : "") +
       '</section><div class="wf-part" id="wf-results"></div></div>';
     if (half) { var nd = document.getElementById("wf-date"); if (nd) nd.parentNode.replaceChild(oldDate, nd); } /* keeps a half-typed date */
@@ -726,7 +726,7 @@
       rec(-25, "20:15", "DEN", 121, "economy", "closed", SAMPLE_SHORTLIST, SAMPLE_PLAN), rec(-31, "12:05", "LAS", 60, "economy", "closed")];
     S.requests.forEach(function (r) { if (!r.shortlist) r.shortlist = sampleLousy(r.trip); });
     var nx = D(18), day = nx.slice(8, 10), back = function (n) { var d = new Date(nx + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 8) + (Number(day) > 28 ? "28" : day); }; /* sample: 18 days to go in this member's month */
-    S.usage = { planName: "6 months", planStart: back(-2), planEnd: addDays(back(4), -1), perMonth: 6, searchesLeft: 9, saved: 4, cap: 0, datesPerSearch: 5, nextCredits: nx, current: { from: "HNL", to: "NRT", dates: 3 }, open: [{ from: "HNL", to: "NRT", dates: 3 }], doOver: true };
+    S.usage = { planName: "6 months", planStart: back(-2), planEnd: addDays(back(4), -1), perMonth: 6, searchesLeft: 9, saved: 4, cap: 6, datesPerSearch: 5, nextCredits: nx, current: { from: "HNL", to: "NRT", dates: 3 }, open: [{ from: "HNL", to: "NRT", dates: 3 }], doOver: true };
     render();
   }
 
