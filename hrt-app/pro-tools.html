@@ -20,6 +20,7 @@
  }).then(function(d){return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json()}).then(function(p){
   var st=document.createElement("style");st.textContent=p.css;document.head.appendChild(st);
   var sc=document.createElement("script");sc.textContent="(function(){"+p.js+"})();";document.body.appendChild(sc);
+  window.HRT_CALURL=URL.createObjectURL(new Blob([p.cal],{type:"text/html"}));
   document.getElementById("app").innerHTML="";
   hrtMount(hrtMain,p.html,document.getElementById("app"),/^(watch|cal|drops)$/.test(go)?go:"watch");
  }).catch(function(e){console.error(e);say("That link didn't open the page. Please use the full private link.")});
