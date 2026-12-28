@@ -67,6 +67,9 @@
 html[data-theme="dark"] .wf-take{background:#1a2634;border-color:#6b3f22}html[data-theme="dark"] .wf-take b{color:#ffb98a}
 .wf-more summary{cursor:pointer;font-weight:700;font-size:15px}
 .wf-more[open] summary{margin-bottom:8px}
+.wf-before{margin-top:12px!important}.wf-before p{margin:4px 0 0!important}
+.wf-tips summary{padding:8px 0;min-height:44px;box-sizing:border-box;display:list-item;line-height:28px}
+.wf-tips ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .wf-preview{border:1px solid #d5dee7;border-radius:12px;padding:12px 14px;background:#fbfbfa;display:flex;flex-direction:column;gap:8px}
 @media (max-width:640px){.wf-grid{grid-template-columns:1fr}.wf-card{margin-left:0}.wf-balrow{grid-template-columns:1fr 120px}.wf-opt-m,.wf-opt-p,.wf-opt-note{padding-left:0}}
 html[data-theme="dark"] .wf{color:#e8edf3}

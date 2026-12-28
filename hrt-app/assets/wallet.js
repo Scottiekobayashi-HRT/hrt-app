@@ -1215,11 +1215,14 @@
      every box reads its own sheet field. Otherwise the boxes work it out from the wallet. */
   /* Only wording Scottie has approved can show under the bold line (Nov 13: "no rogue
      sentence"). Anything else is hidden. Filled in once he approves the list. */
-  var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13 */
+  var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13; bonus-post line removed Dec 26 */
     "Apply with the link Scottie sent you", "Tell Scottie when the bank decides", "Finish your minimum spend",
-    "Tell Scottie when your bonus points post", "Apply for your next card", "Decide to keep, downgrade or cancel a card",
-    "Text Scottie about your next step", "Reply to Scottie's last text", "Scottie will text you when it's time"];
-  function approvedText(t) { return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
+    "Apply for your next card", "Decide to keep, downgrade or cancel a card",
+    "Text Scottie a picture of why the bank said no", "Reply to Scottie's last text", "Scottie will text you when it's time for your next card"];
+  /* the sheet may still send the old wording for a denial (Scottie, Dec 26) */
+  var OLD_ACTION_TEXT = { "Scottie will text you when it's time": "Scottie will text you when it's time for your next card",
+    "Text Scottie about your next step": "Text Scottie a picture of why the bank said no" };
+  function approvedText(t) { t = OLD_ACTION_TEXT[String(t || "").trim()] || t; return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
   /* Households (Scottie's ruling, Nov 17): one login per household; a switcher shows each linked
      member's own Wall. window.HRT_HOUSEHOLD = { members: [{ firstName, level, ops }], active: 0 }
      comes from the member feed. Nothing is merged: the Wall shows only the active member's data. */
