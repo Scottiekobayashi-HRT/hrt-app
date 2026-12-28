@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>HRT Pro tools (test)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#131d2a}#msg{color:#fff;font:18px/1.5 Inter,system-ui,sans-serif;padding:60px 24px;text-align:center}</style></head>
+<body><div id="app"><p id="msg">Loading...</p></div>
+<script>
+/* TEST PAGE ONLY. The page itself is data/pro-tools-test.enc, locked with AES-256. The key is never in this repo:
+   it comes from the private link (#k=...). It opens on test addresses only, never on the live site. */
+(function(){
+ var say=function(t){document.getElementById("app").innerHTML='<p id="msg">'+t+'</p>'};
+ if(!/(\.pages\.dev|^localhost|^127\.0\.0\.1)$/.test(location.hostname))return say("This page isn't available here.");
+ var h=new URLSearchParams(location.hash.slice(1)),k=h.get("k"),go=h.get("go")||location.hash.slice(1);
+ try{if(k)localStorage.setItem("hrtProToolsKey",k);else k=localStorage.getItem("hrtProToolsKey")}catch(e){}
+ if(h.get("k"))history.replaceState(null,"",location.pathname);
+ if(!k)return say("Please open this page with your private link.");
+ var B=function(t){return Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)})};
+ fetch("/data/pro-tools-test.enc",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){
+  return crypto.subtle.importKey("raw",B(k),"AES-GCM",false,["decrypt"]).then(function(x){return crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(b,0,12)},x,new Uint8Array(b,12))})
+ }).then(function(d){return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).json()}).then(function(p){
+  var st=document.createElement("style");st.textContent=p.css;document.head.appendChild(st);
+  var sc=document.createElement("script");sc.textContent="(function(){"+p.js+"})();";document.body.appendChild(sc);
+  document.getElementById("app").innerHTML="";
+  hrtMount(hrtMain,p.html,document.getElementById("app"),/^(watch|cal|drops)$/.test(go)?go:"watch");
+ }).catch(function(e){console.error(e);say("That link didn't open the page. Please use the full private link.")});
+})();
+</script></body></html>
