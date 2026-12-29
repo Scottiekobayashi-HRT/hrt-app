@@ -15,6 +15,8 @@
    Also: Scottie's Deal Drop / HRT Update, any post tagged "drop" or "update"
    (see dropOf below).
 
+   Also "news": the 13 newest articles, for the dashboard's News page (assets/news.js, Dec 29).
+
    Cached for 15 minutes so Squarespace sees at most a few requests an hour.
    Any failure answers { article:null, deal:null } and the Dashboard simply
    skips that line. No keys, nothing secret.
@@ -81,6 +83,7 @@ export function latest(data, n) {
     text: clean(i.excerpt, 140),
     url: absUrl(i.fullUrl),
     date: +i.publishOn || 0,
+    cat: clean((Array.isArray(i.categories) && i.categories[0]) || "", 40),
     image: /^https:\/\//i.test(i.assetUrl || "") ? i.assetUrl : ""
   }));
 }
@@ -117,13 +120,13 @@ async function grabRaw(path) {
 
 export async function onRequestGet(ctx) {
   const cache = caches.default;
-  const key = new Request(new URL(ctx.request.url).origin + "/api/site-news?v=3");
+  const key = new Request(new URL(ctx.request.url).origin + "/api/site-news?v=4");
   const hit = await cache.match(key);
   if (hit) return hit;
   const [blog, deals] = await Promise.all([grabRaw(FEEDS.article), grabRaw(FEEDS.deal)]);
-  const article = newest(blog), deal = newest(deals), drop = dropOf([deals, blog]), articles = latest(blog, 8);
+  const article = newest(blog), deal = newest(deals), drop = dropOf([deals, blog]), articles = latest(blog, 8), news = latest(blog, 13);
   const ok = !!(article || deal);
-  const res = new Response(JSON.stringify({ article, deal, drop, articles, at: Date.now() }), {
+  const res = new Response(JSON.stringify({ article, deal, drop, articles, news, at: Date.now() }), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + (ok ? TTL : 60) }
   });
   ctx.waitUntil(cache.put(key, res.clone()));
