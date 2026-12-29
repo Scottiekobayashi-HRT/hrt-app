@@ -1,7 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Points and miles help built for Hawaii: card coaching with Scottie, Scottie’s Atmos Points Calendar, Wayfinder, and free tools for island travelers."><meta property="og:type" content="website"><meta property="og:site_name" content="Hawaii Reward Travel"><meta property="og:title" content="Points and miles help, built for Hawaii | Hawaii Reward Travel"><meta property="og:description" content="Free tools and card coaching for every island traveler, plus Pro: the full Atmos Points Calendar."><meta property="og:url" content="https://tools.hawaiirewardtravel.com/"><meta property="og:image" content="https://tools.hawaiirewardtravel.com/assets/social.png"><meta name="twitter:card" content="summary_large_image"><script>/* Dec 26 (Scottie): sign-ups are closed until launch. This is the one switch: set to true to open sign-ups.
    While closed, every sign-up button and the login window's "Don't have an account?" link go to the coming-soon page. */
 window.HRT_SIGNUPS_OPEN = false;
-try { if (/\.pages\.dev$|^localhost$/.test(location.hostname)) document.documentElement.classList.add('hrt-draft'); } catch (e) {}
+/* ?front=1 always shows the logged-out front page, even to someone who is logged in, with the lines Scottie may delete crossed out. */
+try { window.HRT_FRONT = /[?&]front=1/.test(location.search); if (window.HRT_FRONT || /\.pages\.dev$|^localhost$/.test(location.hostname)) document.documentElement.classList.add('hrt-draft'); } catch (e) {}
 window.HRT_TOKYO_LIVE = true; /* Scottie's Tokyo Picks: true shows its buttons and its Pro lines to members. While false, only the direct address /#page=tokyo opens it. */
 (function () { var CS = 'https://www.hawaiirewardtravel.com/coming-soon';
   document.addEventListener('click', function (e) { if (window.HRT_SIGNUPS_OPEN) return;
@@ -331,7 +332,7 @@ html.hrt-guest,html.hrt-guest body{background:#f6f4f1}
 .lp-sec-alt{background:#fdf8f2}
 .lp-h2{margin:0 0 6px;font-family:Montserrat,sans-serif;font-weight:800;font-size:clamp(24px,2.8vw,32px);line-height:1.2}
 .lp-asked{margin:0 0 20px;background:#fff;border:1px solid #e8915a;border-radius:16px;padding:16px 20px;color:#1b2430}.lp-asked p{margin:6px 0 0;font-size:17px;line-height:1.5}.lp-inc{font-weight:700;color:#1b2430!important}
-/* Scottie may delete these lines (Dec 28). Crossed out only on the test addresses (pages.dev); visitors see them as normal. */
+/* Scottie may delete these lines (Dec 28). Crossed out only on the test addresses (pages.dev) and with ?front=1; visitors see them as normal. */
 html.hrt-draft .oh-c li.oh-maybe,html.hrt-draft .oh-c li.oh-maybe:before{color:#9aa1a9;text-decoration:line-through}
 .lp-sub{margin:0 0 20px;font-size:17px;line-height:1.5;color:#4a5563}
 .lp-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
@@ -1992,7 +1993,7 @@ class Component extends DCLogic {
        says nobody is logged in; until then the live site shows a plain screen so members never see it flash. */
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       window.HRT_ACT = { join: v.msJoin, login: v.msLogin, pro: v.msBuyPro };
-      const de = document.documentElement, guest = vwNow === 'guest' && (!!this.state.msChecked || this._preview);
+      const de = document.documentElement, guest = !!window.HRT_FRONT || (vwNow === 'guest' && (!!this.state.msChecked || this._preview));
       de.classList.toggle('hrt-guest', guest); de.classList.toggle('hrt-wait', !this._preview && !this.state.msChecked);
       const lp = document.getElementById('hrtLanding'); if (lp) lp.setAttribute('aria-hidden', guest ? 'false' : 'true');
     }
