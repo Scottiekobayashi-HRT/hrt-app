@@ -75,7 +75,7 @@
     warn: "font-size: 14px; color: #b4501f; font-weight: 600"
   };
   function banner(img, pos, a, b, sub) {
-    return '<div style="--bnr: 1; position: relative; overflow: hidden; margin: -22px -24px 0; padding: 18px 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.78) 50%, rgba(20,32,46,0.35) 100%), url(&quot;./img/' + img + '&quot;) center ' + pos + ' / cover no-repeat, #14202e">' +
+    return '<div style="--bnr: 1; position: relative; overflow: hidden; margin: -22px -24px 0; padding: 18px 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #ffffff; background: linear-gradient(90deg, rgba(20,32,46,0.94) 0%, rgba(20,32,46,0.78) 50%, rgba(20,32,46,0.35) 100%), url(&quot;/v2/img/' + img + '&quot;) center ' + pos + ' / cover no-repeat, #14202e">' +
       '<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><h1 style="' + ST.h1 + '">' + a + ' <span style="color: #f2a057">' + b + "</span></h1>" +
       '<span style="font-size: 16px; line-height: 1.4; color: #d6e0ea">' + sub + "</span></div></div>";
   }
@@ -1032,7 +1032,7 @@
   };
   function dealTiles(k) {
     return '<div style="display: flex; flex-direction: column; gap: 8px">' + DEALS[k].map(function (d) {
-      return '<div style="display: flex; gap: 12px; align-items: center; background: #f6f8fb; border: 1px solid #e3e9f0; border-radius: 14px; padding: 8px"><img src="./img/' + d[0] + '" alt="" loading="lazy" style="flex: none; width: 68px; height: 68px; object-fit: cover; border-radius: 10px; background: #dfe6ee">' +
+      return '<div style="display: flex; gap: 12px; align-items: center; background: #f6f8fb; border: 1px solid #e3e9f0; border-radius: 14px; padding: 8px"><img src="/v2/img/' + d[0] + '" alt="" loading="lazy" style="flex: none; width: 68px; height: 68px; object-fit: cover; border-radius: 10px; background: #dfe6ee">' +
         '<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><b style="font-size: 14.5px; color: #1b2430">' + d[1] + '</b><span style="font-size: 12.5px; color: #6e6e73">' + d[2] + " &middot; " + d[4] + "</span>" +
         '<span style="display: flex; align-items: center; gap: 8px; margin-top: 3px">' + pill(d[3]) + '<span style="font-size: 12.5px; color: #4a5563">' + d[5] + "</span></span>" +
         '<button type="button" data-act="go" data-pg="calendar" style="font: inherit; background: transparent; border: 0; padding: 0; margin-top: 3px; text-align: left; color: #c2410c; font-size: 13.5px; font-weight: 700; cursor: pointer">See open dates &rsaquo;</button></span></div>';
@@ -1179,10 +1179,10 @@
       '<span style="font-size: 13.5px; opacity: 0.9">' + sub + '</span><span style="margin-top: 6px; font-size: 14px; font-weight: 700; color: #f5c75a">See dates &rsaquo;</span></button>';
   }
   function routeTile(r, kick) {
-    var img = /^https:\/\//.test(r.image || "") ? r.image : "./img/" + (DPIC[r.dest] || "sunset") + ".jpg";
+    var img = /^https:\/\//.test(r.image || "") ? r.image : "/v2/img/" + (DPIC[r.dest] || "sunset") + ".jpg";
     return photo(img, kick, esc(r.city) + " from " + fmtNum(r.miles) + " points", r.n + (r.n === 1 ? " deal date" : " deal dates") + ", economy, one way");
   }
-  function sampleTiles(k, kick) { return DEALS[k].map(function (d) { return photo("./img/" + d[0], kick, d[1] + (/pts/.test(d[3]) ? " from " + d[3].replace(" pts", " points") : ""), d[5]); }).join(""); }
+  function sampleTiles(k, kick) { return DEALS[k].map(function (d) { return photo("/v2/img/" + d[0], kick, d[1] + (/pts/.test(d[3]) ? " from " + d[3].replace(" pts", " points") : ""), d[5]); }).join(""); }
   function tileStack(html, live) {
     return '<div style="display: flex; flex-direction: column; gap: 10px">' + html + '<span style="font-size: 12px; color: #6e6e73; padding: 0 4px">' +
       (live ? "Live from Scottie&#39;s Atmos Points Calendar, updated every morning." : "Sample deals while the live deals load.") + "</span></div>";
@@ -1207,7 +1207,7 @@
      SAMPLE prices and dates until the dashboard is wired to the live calendar's full data. */
   function fmtDate(d) { return MON[d.m - 1] + " " + d.d; }
   function lockTile(dest, city, cabin, pts, off, why) {
-    var img = "./img/" + (DPIC[dest] || "sunset") + ".jpg", d = addDays(today(), off);
+    var img = "/v2/img/" + (DPIC[dest] || "sunset") + ".jpg", d = addDays(today(), off);
     var lock = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5c75a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align: -1px"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>';
     return '<button type="button" data-act="go" data-pg="calendar" data-why="' + why + '" style="font: inherit; text-align: left; cursor: pointer; border: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 190px; border-radius: 16px; overflow: hidden; color: #ffffff; padding: 14px 16px; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.5) 42%, rgba(13,27,46,0.96) 100%), url(\'' + img + '\') center / cover no-repeat, #1b2430; box-shadow: 0 10px 24px rgba(13,27,46,0.18)">' +
       '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + lock + " " + "Pro Members" + " &middot; Sample</span>" +
@@ -1230,8 +1230,8 @@
       } else body = tileStack(sampleTiles("atmos", "Atmos deal"), false);
     } else {
       var jp = L && L.filter(function (r) { return R_JP.test(r.dest); })[0], mp = L ? mainPicks(L) : [];
-      var open = (jp ? routeTile(jp, kick(jp)) : photo("./img/tokyo.jpg", "Atmos deal &middot; Japan", "Tokyo-Haneda from 30,000 points", "Economy, one way")) +
-        (mp[0] ? routeTile(mp[0], kick(mp[0])) : photo("./img/vegas.jpg", "Atmos deal &middot; U.S. Mainland", "Las Vegas from 17,500 points", "Economy, one way"));
+      var open = (jp ? routeTile(jp, kick(jp)) : photo("/v2/img/tokyo.jpg", "Atmos deal &middot; Japan", "Tokyo-Haneda from 30,000 points", "Economy, one way")) +
+        (mp[0] ? routeTile(mp[0], kick(mp[0])) : photo("/v2/img/vegas.jpg", "Atmos deal &middot; U.S. Mainland", "Las Vegas from 17,500 points", "Economy, one way"));
       var other = mp[1] || CITY_SAMPLE[(dayOfYear() + 1) % 3], low = { LAS: 12500, JFK: 20000, EWR: 20000, LGA: 20000 }[other.dest] || 10000;
       var locked = isFree ? lockTile("HND", "Tokyo-Haneda", "business", 55000, 45, "pro") + lockTile(other.dest, other.city, "economy", low, 210, "cal")
         : lockTile("HND", "Tokyo-Haneda", "business", 50000, 200, "cal") + lockTile(other.dest, other.city, "economy", low, 240, "cal");
@@ -1256,7 +1256,7 @@
   function gdealCard(d, i, mine) {
     var key = "gd" + esc(d.id || i), open = !!(S.dd && S.dd[key]);
     var have = (d.banks || []).filter(function (b) { return mine[b]; }).map(function (b) { return BANKN[b]; });
-    var pic = "./img/" + d.img, f = ((S.feed && S.feed.economy) || []).filter(function (x) { return x.dest === d.dest && /^https:\/\/[^'"()\\]+$/.test(x.image || ""); })[0];
+    var pic = "/v2/img/" + d.img, f = ((S.feed && S.feed.economy) || []).filter(function (x) { return x.dest === d.dest && /^https:\/\/[^'"()\\]+$/.test(x.image || ""); })[0];
     if (d.dest === "LAX" && f) pic = f.image;
     var ck = parseOpened(d.checked);
     return '<div style="background: #ffffff; border: 1px solid ' + (d.pro ? "#d97040" : "#e3e9f0") + '; border-radius: 16px; overflow: hidden">' +
@@ -1277,7 +1277,7 @@
     var lab = function (t) { return '<span style="font-size: 12.5px; font-weight: 700; color: #4a5563; margin-top: 4px">' + t + "</span>"; };
     var cab = q.cabin || "economy", chip = function (v, t) { var on = cab === v; return '<button type="button" data-act="wfCab" data-v="' + v + '" aria-pressed="' + on + '" style="font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 99px; padding: 6px 14px; ' + (on ? "background: #fdeadd; color: #a8440f; border: 1px solid #d97040" : "background: #ffffff; color: #1b2430; border: 1px solid #cfd6df") + '">' + t + "</button>"; };
     return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 16px; overflow: hidden">' +
-      '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'./img/sunset.jpg\') center / cover no-repeat, #1b2430">' +
+      '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'/v2/img/sunset.jpg\') center / cover no-repeat, #1b2430">' +
       '<span aria-hidden="true" style="position: absolute; right: 18px; top: 4px; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 86px; line-height: 1; color: rgba(245,199,90,0.85); text-shadow: 0 4px 18px rgba(0,0,0,0.35)">?</span>' +
       '<span style="position: relative; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">Your trip</span><b style="position: relative; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">Got a trip in mind?</b></div>' +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452">' +
