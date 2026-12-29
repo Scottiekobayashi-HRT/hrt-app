@@ -322,8 +322,8 @@
     h += '<h4 class="wf-h4">Your points math</h4>' + rowsTable(p.math) + '<p class="wf-small"><i>' + esc(planNotes(p, stamp).math) + "</i></p>";
     h += '<div class="wf-box"><b>Start here:</b> ' + esc(p.start) + "</div>";
     h += '<h4 class="wf-h4">Booking checklist</h4><ol class="wf-steps">' + (p.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
-    h += '<div class="wf-box wf-before"><b>' + (p.viaPortal ? "Before you pay" : "Before you transfer any points") + "</b><p>" + esc(planNotes(p, stamp).safety) + "</p><p>" + esc(planNotes(p, stamp).avail) + "</p></div>" + tipsHTML(trip);
-    h += '<div class="wf-take"><b>Scottie\'s Take</b><p>' + esc(p.take) + "</p></div>";
+    h += '<div class="wf-box wf-before"><b>' + (p.viaPortal ? "Before you pay" : "Before you transfer any points") + "</b><p>" + esc(planNotes(p, stamp).safety) + "</p><p>" + esc(planNotes(p, stamp).avail) + "</p></div>";
+    h += '<div class="wf-take"><b>Scottie\'s Take</b><p>' + esc(p.take) + "</p></div>" + tipsHTML(trip);
     return h;
   }
 
