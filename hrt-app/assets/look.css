@@ -16,14 +16,17 @@
   .hb-grid>div>button{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 30px -10px rgba(20,30,44,.42) !important;transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}
   .hb-grid>div>button:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 24px 40px -12px rgba(20,30,44,.5) !important}
   /* Home with every box closed: taller greeting and boxes, and the photo fades in under them */
-  main:has(.hrt-hero[style*="--hero"]):has(.hb-grid):not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)){min-height:calc(100vh/var(--uiz,1) - 105px)}
-  html:not([data-theme="dark"]) main:has(.hrt-hero[style*="--hero"]):has(.hb-grid):not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)){background:linear-gradient(180deg,#fff 0,#fff 50%,rgba(255,255,255,.9) 66%,rgba(255,255,255,.66) 84%,rgba(255,255,255,.48) 100%) fixed,var(--np) 50% 100%/cover no-repeat fixed,#fff !important}
+  main:has(.hrt-hero[style*="--hero"]):has(.hb-grid):not(:has(.hb-grid>div>button[aria-expanded="true"])){min-height:calc(100vh/var(--uiz,1) - 105px)}
+  html:not([data-theme="dark"]) main:has(.hrt-hero[style*="--hero"]):has(.hb-grid):not(:has(.hb-grid>div>button[aria-expanded="true"])){background:linear-gradient(180deg,#fff 0,#fff 50%,rgba(255,255,255,.9) 66%,rgba(255,255,255,.66) 84%,rgba(255,255,255,.48) 100%) fixed,var(--np) 50% 100%/cover no-repeat fixed,#fff !important}
   /* smaller laptops: two rows of two, not three and one */
-  @container (max-width:847px){main:not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)) .hb-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+  /* always 4 across, two rows, every box the same size (Scottie, Dec 29). Only a very narrow page goes to 2 across. */
+  .hb-grid,.hb-grid.hb-row2{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+  @container (max-width:847px){.hb-grid>div:not([class*=wide])>button{padding:18px 16px 16px !important;min-height:158px !important}.hb-grid>div:not([class*=wide])>button>span>b{font-size:18px !important}.hb-grid>div:not([class*=wide])>button>span:last-child{font-size:14px !important}}
+  @container (max-width:619px){.hb-grid,.hb-grid.hb-row2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
   @container (min-width:848px){
-    main:not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)) .hrt-hero[style*="--hero"]{min-height:292px;box-sizing:border-box}
-    main:not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)) .hrt-hero[style*="--hero"] h1{font-size:44px !important}
-    main:not(:has(.hb-grid>div>button[aria-expanded="true"])):not(:has(.hb-row2)) .hb-grid>div>button{min-height:252px !important;padding-bottom:22px !important}
+    main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hrt-hero[style*="--hero"]{min-height:292px;box-sizing:border-box}
+    main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hrt-hero[style*="--hero"] h1{font-size:44px !important}
+    main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hb-grid>div>button{min-height:178px !important;padding-bottom:20px !important}
   }
 }
 @media (min-width:861px) and (prefers-reduced-motion:reduce){.hb-grid>div>button,#app nav[aria-label="Main"] .n2-subs button{transition:none !important}.hb-grid>div>button:hover{transform:none}}

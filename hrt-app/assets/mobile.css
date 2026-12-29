@@ -42,6 +42,12 @@
   html.hm-box .hb-conn{display:none}
   html.hm .hb-row2{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px !important}
   html.hm .hb-row2>.hb2-wide{grid-column:1/-1}
+  /* Home with every box closed: all 8 boxes, 2 across, same size (Dec 29) */
+  html.hm:not(.hm-box):not(.hm-more) .hb-grid{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px !important;align-items:stretch !important}
+  html.hm:not(.hm-box):not(.hm-more) .hb-row2{margin-top:-12px !important}
+  html.hm:not(.hm-box):not(.hm-more) .hb-grid>div>button{flex:1;min-height:148px !important;padding:16px 14px 14px !important;border-radius:18px !important}
+  html.hm:not(.hm-box):not(.hm-more) .hb-grid>div>button>span>b{font-size:18px !important}
+  html.hm:not(.hm-box):not(.hm-more) .hb-grid>div>button>span:last-child{font-size:14px !important;line-height:1.35}
   html.hm-more .hrt-hero,html.hm-more .hb-grid:not(.hb-row2),html.hm-more .hb-row2>*:not(.hm-on):not(.hb2-wide),html.hm-more .hb-conn{display:none !important}
   html.hm-more .hb-row2>.hm-on{grid-column:1/-1}
 
