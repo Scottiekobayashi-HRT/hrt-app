@@ -409,7 +409,7 @@
       if (c.otherPerks) perks.push({ e: e, c: c, list: c.otherPerks.split(/;\s*/).filter(Boolean) });
     });
     timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || a.c.name.localeCompare(b.c.name); });
-    var h = '<section style="' + ST.sec + '">' + banner("banner-brisbane.jpg", "60%", "My credits/perks", "to use or lose", "What your cards give you. Use them before they reset.");
+    var h = '<section style="' + ST.sec + '">' + banner("banner-palms.jpg", "60%", "My credits/perks", "to use or lose", "What your cards give you. Use them before they reset.");
     h += '<h2 style="' + ST.h2 + '">When your credits reset</h2><p style="' + ST.p + '">Use each credit before its date. Monthly credits are the ones people lose most often.</p>';
     if (!timed.length) h += '<div style="' + ST.row + '">No credits with reset dates yet. They show up here once your cards are in My Cards.</div>';
     var lastHead = "";
@@ -1047,7 +1047,7 @@
   function loadCal() {
     if (S.cal || S.calLoading) return;
     S.calLoading = true;
-    fetch(CAL_FEED, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); })
+    fetch(CAL_FEED, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { return (function (d) { var P = { HND: "fuji", NRT: "fuji", KIX: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", MNL: "manila" }; Object.keys(d || {}).forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (r) { if (r && r.image) r.image = "https://tools.hawaiirewardtravel.com/v2/img/" + (P[r.dest] || "sunset") + ".jpg"; }); }); return d; })(JSON.parse(t)); })
       .then(function (d) {
         var r = ((d && d.economy) || []).filter(function (x) { return x.origin === "HNL" && x.dest === "HND"; })[0], days = {};
         ((r && r.dates) || []).forEach(function (x) { if (x && x.date && x.miles > 0) days[x.date] = x.miles; });
@@ -1158,7 +1158,7 @@
   }
   /* Photo deal tiles, styled like the right sidebar's deal tiles, from the calendar's free daily feed
      (economy from Honolulu: each route's lowest deal price and how many deal dates). Sample tiles if the feed can't load. */
-  var DPIC = { HND: "fuji", NRT: "fuji", TYO: "fuji", KIX: "osaka", ITM: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", LGA: "nyc", MNL: "manila-blur" };
+  var DPIC = { HND: "fuji", NRT: "fuji", TYO: "fuji", KIX: "osaka", ITM: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", LGA: "nyc", MNL: "manila" };
   var R_JP = /^(HND|NRT|TYO|KIX|ITM|NGO|FUK|CTS|OKA)$/, R_ISL = /^(OGG|KOA|LIH|ITO|MKK|LNY|JHM|HNM)$/,
     R_GLOB = /^(ICN|GMP|MNL|TPE|HKG|PVG|PEK|SIN|BKK|SYD|MEL|BNE|AKL|PPT|NAN|LHR|CDG|FRA|AMS|FCO|MAD|BCN|DUB|ZRH|MUC|YVR|YYC|YYZ|MEX|SJD|CUN)$/;
   function liveRoutes() {

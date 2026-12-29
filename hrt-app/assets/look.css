@@ -2,7 +2,7 @@
    The top bar and both sidebars are one surface with the Nā Pali photo rising from the bottom of the screen,
    and the page sits in it like a sheet. The photo is the same file as the Home greeting, so nothing extra downloads. */
 @media (min-width:861px){
-  #app{--np:url("https://images.squarespace-cdn.com/content/v1/67cfe44f78d8ac79bcf6ec19/1796297090624-2ZRCDYV8SJNT870AYWXP/kauai-na-pali-coast.jpg?format=1500w")}
+  #app{--np:url("/v2/img/napali.jpg")}
   #app>div{background:linear-gradient(180deg,#131d2a 0,#131d2a 34%,rgba(19,29,42,.86) 58%,rgba(19,29,42,.52) 82%,rgba(19,29,42,.62) 100%) fixed,var(--np) 50% 100%/cover no-repeat fixed,#131d2a !important}
   #app header{background:transparent !important;border-bottom:0 !important}
   #app nav[aria-label="Main"],#app aside{background:transparent !important}

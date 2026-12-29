@@ -12,7 +12,7 @@
  var PRO_URL = "https://www.hawaiirewardtravel.com/pro";
  /* Hero tile background, same image as the HRT PRO dashboard */
  var HERO_IMG_OPACITY = 0.4;  /* 0 = hidden, 1 = full photo */
- var HERO_IMG = "https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/6a6fffa2-d2f7-456f-bfcf-c92232c98f1a/524f980d-83f5-4e88-9401-95c8c24e57a9.png?content-type=image%2Fpng";
+ var HERO_IMG = "/v2/img/sunset.jpg?content-type=image%2Fpng";
  /* Card photos. Hotels use their island photo, everything else uses its category photo.
     Swap any URL for your own Squarespace CDN image. Blank = navy gradient. */
  var U = function(id){ return "https://images.unsplash.com/" + id + "?auto=format&fit=crop&w=640&q=70"; };
