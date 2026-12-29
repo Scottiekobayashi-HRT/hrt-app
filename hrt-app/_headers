@@ -6,6 +6,10 @@
 /classic
   X-Robots-Tag: noindex, nofollow
 
+/tokyo.html
+  X-Robots-Tag: noindex, nofollow
+/tokyo
+  X-Robots-Tag: noindex, nofollow
 /welcome.html
   X-Robots-Tag: noindex, nofollow
 /welcome

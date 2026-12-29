@@ -2,7 +2,7 @@
    Do not hand-edit. Change the sheet, download it, run the script. */
 window.HRT_WALLET_CATALOG={
  "v": 1,
- "built": "2026-11-12",
+ "built": "2026-12-29",
  "cards": [
   {
    "id": "chase-sapphire-preferred",

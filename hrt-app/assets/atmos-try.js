@@ -164,7 +164,7 @@
     var host = document.getElementById("atTry"); if (!host) return;
     mounted = true;
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-    fetch(FEED, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (feed) {
+    fetch(FEED, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { return (function (d) { var P = { HND: "fuji", NRT: "fuji", KIX: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", MNL: "manila" }; Object.keys(d || {}).forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (r) { if (r && r.image) r.image = "https://tools.hawaiirewardtravel.com/v2/img/" + (P[r.dest] || "sunset") + ".jpg"; }); }); return d; })(JSON.parse(t)); }).then(function (feed) {
       var data = build(feed, ROUTE);
       if (!data.count) return; /* no data this morning: show nothing rather than an empty calendar */
       host.innerHTML = html(data);

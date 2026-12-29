@@ -12,7 +12,7 @@
      lounges  the HNL Lounge Map list
 
    Facts this file adds on top of the catalog (keep these short and checked):
-     - Which points currency moves to which bank's partners.
+     - Which points currency transfers to which bank's partners.
      - Freedom cards ("cash back" Ultimate Rewards) only transfer when combined
        with a Sapphire Preferred, Sapphire Reserve or Ink Preferred account.
      - Lounge access: Priority Pass comes with the Amex Platinum, Amex Business
@@ -112,15 +112,15 @@
         ? BANK_SHORT[bank] + " is running a " + b.bonusPct + "% bonus to " + b.partner
         : BANK_SHORT[bank] + " is running " + mine.length + " transfer bonuses";
       var text = "Your " + list(cards) + " earn" + (cards.length === 1 ? "s " : " ") + (BANK_POINTS[bank] || "points") + ", so this works for you. " +
-        (mine.length === 1 ? "You get " + b.bonusPct + "% extra when you move points." : "The best is " + Math.max.apply(null, mine.map(function (x) { return +x.bonusPct || 0; })) + "% extra to " +
+        (mine.length === 1 ? "You get " + b.bonusPct + "% extra when you transfer points." : "The best is " + Math.max.apply(null, mine.map(function (x) { return +x.bonusPct || 0; })) + "% extra to " +
           mine.slice().sort(function (x, y) { return (+y.bonusPct || 0) - (+x.bonusPct || 0); })[0].partner + ".") +
-        " Only move points when you have a trip to book.";
+        " Only transfer points when you have a trip to book.";
       out.push({ key: "tb-" + bank, kind: "transfer", title: title, text: text, ends: b.expiresDate,
         action: { label: mine.length === 1 ? "See the bonus" : "See all " + mine.length, route: "transfers", bank: bank, bonus: mine.length === 1 ? b.bonusPct : null } });
     });
     if (bk.cashOnly.length && !w.client && live.some(function (b) { return b.bank === "chase"; })) {
       out.push({ key: "tb-chase-cash", kind: "transfer", title: "Chase has a transfer bonus running",
-        text: "Your " + list(bk.cashOnly) + " earn" + (bk.cashOnly.length === 1 ? "s" : "") + " Chase points as cash back. They can only move to airline and hotel partners when combined with a Sapphire Preferred, Sapphire Reserve or Ink Preferred account.",
+        text: "Your " + list(bk.cashOnly) + " earn" + (bk.cashOnly.length === 1 ? "s" : "") + " Chase points as cash back. They can only transfer to airline and hotel partners when combined with a Sapphire Preferred, Sapphire Reserve or Ink Preferred account.",
         action: { label: "See Chase bonuses", route: "transfers", bank: "chase" } });
     }
 

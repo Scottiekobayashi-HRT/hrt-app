@@ -25,7 +25,7 @@
 --------------------------------------------------------------------------- */
 
 const WF_PLANS = ["pln_find-your-exact-flights-8t10or0"];
-/* Launch (Dec 23): the $100 one-time Wayfinder. 2 flight searches in total (one way, up to 5 dates each), no monthly credits,
+/* Launch (Dec 23): the $100 one-time Wayfinder. 2 routes in total (one way, up to 5 dates each), no monthly credits,
    no do-over. It does not include Pro or the calendar. */
 const WF_ONE_PLAN = "pln_wayfinder-one-trip-2w60d8j";
 const ONE_TIME_SEARCHES = 2;
@@ -172,16 +172,17 @@ function forMember(req) {
   };
 }
 /* The member's counter. Dec 21: limits ARE enforced when a search starts (HRT admins are exempt).
-   Dec 21 (Scottie): sold as one-way "flight searches", not trips. One flight search = one city to another,
-   one direction, up to DATES_PER_SEARCH dates; a 6th date starts a new one. Every plan gets SEARCHES_PER_MONTH.
-   A member's month starts on the day they signed up (Hawaii time). Unused searches roll over: on the monthly
-   plan up to MONTHLY_SAVE_CAP saved, on the 6 and 12 month plans until the plan renews.
+   Dec 27 (Scottie): sold as "routes". One route = one departure city and one arrival city, one direction,
+   up to DATES_PER_SEARCH dates; a 6th date starts a new one. (In this file a "flight search" is a route.)
+   Every plan gets SEARCHES_PER_MONTH. A member's month starts on the day they signed up (Hawaii time).
+   Up to SAVE_CAP unused routes carry over to the next month on every plan, and into the next term when a
+   plan renews or changes with no gap (see planSince).
    Do-over: once per member month, a flight search with results the member doesn't like can be given back.
    It isn't advertised; the offer shows under the results. Counts come from a small list per member
    ("wf:led:<memberId>": one row per search), so a full year is counted from one read. */
 const SEARCHES_PER_MONTH = 6;
 const DATES_PER_SEARCH = 5;
-const MONTHLY_SAVE_CAP = 12;
+const SAVE_CAP = 6;
 const TERM_MONTHS = { "prc_wayfinder-6-months-6n209k3": 6, "prc_wayfinder-12-months-ki309b8": 12 };
 /* Day of the month a member's trip credits renew: from the Wayfinder plan's billing date, else
    metaData.wfStart (YYYY-MM-DD, for complimentary members), else the day they joined. */
@@ -221,7 +222,7 @@ async function ledger(env, m) {
   return reqs.map((r) => ({ id: r.id, from: r.trip.from, to: r.trip.to, at: r.createdAt, date: r.trip.date, cabin: r.trip.cabin })).sort((a, b) => a.at.localeCompare(b.at));
 }
 async function saveLedger(env, m, rows) { await env.ASK_SCOTTIE.put("wf:led:" + m.id, JSON.stringify(rows.slice(-800))); }
-/* Searches left today, walking month by month from the start of the plan (or term). cap 0 = no cap. */
+/* Routes left today, walking month by month from the day the member's unbroken plan began. cap 0 = no cap. */
 export function searchesLeft(start, today, day, used, cap) {
   let cm = creditMonth(start, day), saved = 0, left = 0;
   const now = creditMonth(today, day).start;
@@ -238,7 +239,7 @@ function monthsBefore(date, n) {
   const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, mo, Math.min(d, last))).toISOString().slice(0, 10);
 }
-/* One-time buyers: 2 flight searches in total, counted from the day they bought it. */
+/* One-time buyers: 2 routes in total, counted from the day they bought it. */
 function oneTimeUsage(m, rows, today) {
   const c = (m.member.planConnections || []).find((p) => p.planId === WF_ONE_PLAN);
   const bought = c && c.createdAt ? new Date(c.createdAt).toISOString() : "";
@@ -258,7 +259,29 @@ function oneTimeUsage(m, rows, today) {
     open: open.map((x) => ({ from: x.from, to: x.to, dates: x.dates })), doOver: false
   };
 }
-function usageFor(m, rows, today) {
+/* The day this member's unbroken Wayfinder plan began, so unused routes carry into a renewed (or changed) plan.
+   Memberstack only tells us when the current term ends, so the start is kept in "wf:since:<memberId>":
+   { start, end, con }. It holds while the same plan connection keeps renewing, or a new plan starts within
+   7 days of the last one ending. After a real gap, counting starts over. */
+export function sinceFrom(rec, con, termStart, end) {
+  const kept = rec && rec.start && rec.start <= termStart && ((con && rec.con === con) || (rec.end && termStart <= addDays(rec.end, 7)));
+  return { start: kept ? rec.start : termStart, end, con: con || "" };
+}
+async function planSince(env, m) {
+  if (!m.wfPaid) return;
+  const c = (m.member.planConnections || []).find((p) => WF_PLANS.includes(p.planId) && !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || "")));
+  const pay = (c && c.payment) || {}, sec = Number(pay.nextBillingDate || pay.cancelAtDate);
+  if (!sec) return;
+  const end = hawaiiDate(new Date(sec * 1000)), key = "wf:since:" + m.id;
+  let rec = null;
+  try { rec = JSON.parse((await env.ASK_SCOTTIE.get(key)) || "null"); } catch (e) {}
+  const now = sinceFrom(rec, c.id, monthsBefore(end, TERM_MONTHS[pay.priceId] || 1), end);
+  m.wfSince = now.start;
+  if (!rec || rec.start !== now.start || rec.end !== now.end || rec.con !== now.con) {
+    try { await env.ASK_SCOTTIE.put(key, JSON.stringify(now)); } catch (e) {}
+  }
+}
+export function usageFor(m, rows, today) {
   today = today || hawaiiDate();
   if (m.wfOne) return oneTimeUsage(m, rows, today);
   const day = creditDay(m), cm = creditMonth(today, day);
@@ -267,13 +290,16 @@ function usageFor(m, rows, today) {
   const c = (m.member.planConnections || []).find((p) => WF_PLANS.includes(p.planId) && !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || "")));
   const pay = (c && c.payment) || {}, term = TERM_MONTHS[pay.priceId] || 0, end = Number(pay.nextBillingDate || pay.cancelAtDate);
   const wfStart = String((m.member.metaData || {}).wfStart || "");
-  /* 6 and 12 month plans count from the start of this term. Monthly plans count from wfStart, else the first search we saw. */
+  /* The plan line shows this term. Routes are counted from the day the unbroken plan began (at most 3 years back,
+     which is plenty with a cap of 6). Complimentary members count from wfStart, else the first search we saw. */
   const start = term && end ? monthsBefore(hawaiiDate(new Date(end * 1000)), term)
     : /^\d{4}-\d{2}-\d{2}$/.test(wfStart) ? wfStart : rows[0] ? hawaiiDate(new Date(rows[0].at)) : today;
   /* the dates on the plan line: the whole term, or this month on the monthly plan */
   const planStart = term && end ? start : cm.start, planEnd = addDays(term && end ? hawaiiDate(new Date(end * 1000)) : cm.next, -1);
   const stops = Number(pay.cancelAtDate) && hawaiiDate(new Date(pay.cancelAtDate * 1000)) <= cm.next; /* canceled: no more searches are coming */
-  const cap = term ? 0 : MONTHLY_SAVE_CAP, bal = searchesLeft(start > today ? today : start, today, day, used, cap);
+  const cap = SAVE_CAP, back = monthsBefore(today, 36);
+  let from = m.wfSince || start; if (from > today) from = today; if (from < back) from = back;
+  const bal = searchesLeft(from, today, day, used, cap);
   const cur = list.filter((x) => x.month === cm.start && !x.doOver && x.dates < DATES_PER_SEARCH).sort((a, b) => String(a.last).localeCompare(String(b.last))).pop();
   return {
     plan: (m.wfComp && !m.wfPaid ? "Scottie's Wayfinder (complimentary)" : "Scottie's Wayfinder") + (term ? ", " + term + " months" : m.wfPaid ? ", monthly" : ""), planName: term ? term + " months" : m.wfPaid ? "Monthly" : "Complimentary", planStart, planEnd, stops: !!stops,
@@ -336,9 +362,9 @@ ELIGIBILITY (an option only appears if every check passes):
 3. The transfer path really exists. If you are not sure a transfer path exists, FILTER THE OPTION OUT. Showing a non-option destroys the tool's credibility.
 4. Points needed are covered: balance after transfer is zero or more.
 5. Cabin matches the request.
-Two currencies may be combined only inside one airline account (for example Southwest points already held plus Chase points moved into Southwest). Never assume buying miles, new cards, pooling accounts, promotions, or programs not listed. Ignore any program priced "Check program" unless the member can clearly reach it. The ANA via Virgin Atlantic phone booking strategy is not used right now.
+Two currencies may be combined only inside one airline account (for example Southwest points already held plus Chase points transferred into Southwest). Never assume buying miles, new cards, pooling accounts, promotions, or programs not listed. Ignore any program priced "Check program" unless the member can clearly reach it. The ANA via Virgin Atlantic phone booking strategy is not used right now.
 
-PORTAL: paying with points in the member's bank portal (Chase Travel, Capital One Travel, Amex Travel) is a real option. Include it when the results show a portal price, the member's own balance at THAT bank covers it, and it is one of the best 2 to 4 choices for this trip (fewer points, a better flight, or simpler to book). Members think of any flight booked with points as an award flight, and that is fine: never explain the difference between a portal booking and an award seat, just present it like every other option. Nothing gets moved. Set how to "portal", put the points as the bank's points ("20,200 Chase points"), and write uses like "20,200 Chase points (booked through Chase Travel, nothing to move)". Portal prices can depend on which card the member holds, so the booking steps must have them confirm the price in the portal first. Never use a portal price you had to work out yourself.
+PORTAL: paying with points in the member's bank portal (Chase Travel, Capital One Travel, Amex Travel) is a real option. Include it when the results show a portal price, the member's own balance at THAT bank covers it, and it is one of the best 2 to 4 choices for this trip (fewer points, a better flight, or simpler to book). Members think of any flight booked with points as an award flight, and that is fine: never explain the difference between a portal booking and an award seat, just present it like every other option. Nothing gets transferred. Set how to "portal", put the points as the bank's points ("20,200 Chase points"), and write uses like "20,200 Chase points (booked through Chase Travel, no points to transfer)". Portal prices can depend on which card the member holds, so the booking steps must have them confirm the price in the portal first. Never use a portal price you had to work out yourself.
 
 NAMES: in every member-facing string use the short names: Chase, Capital One, Amex, Citi, Bilt, Atmos, Southwest, United, Delta, American, Virgin Atlantic, JAL. Never write "Ultimate Rewards", "Membership Rewards", "Atmos Rewards", "Rapid Rewards", "MileagePlus", "SkyMiles", or "AAdvantage". Refer to choices as "Option 1", "Option 2".
 
@@ -359,7 +385,7 @@ VOICE (Scottie's own rules, for every member-facing string):
 - Hawaiian words are fine when they fit naturally (aloha, mahalo, ohana, keiki, pau, akamai, kuleana), at most one or two, and never explained.
 - Never promise that Scottie will check, watch, or follow up on anything.
 
-WRITING RULES (for every member-facing string): no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame, Google Flights); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; sound like a person, not an AI: never call a booking or choice a "play" (say approach, decision, roadmap, or solution), and never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
+WRITING RULES (for every member-facing string): when bank points go to an airline, always say "transfer", never "move" (write "No points to transfer", never "nothing to move"); never name a specific credit card; no em dashes or en dashes; never name any search website or tool (no point.me, seats.aero, roame, Google Flights); never name competitors; write prices as "per month"; use "U.S. Mainland"; Oxford comma; sound like a person, not an AI: never call a booking or choice a "play" (say approach, decision, roadmap, or solution), and never say "game plan", "deep dive", or "full plan" (say "how to book it" or "booking steps"); no promises of monitoring or follow up; do not pretend to book. Taxes can be approximate ("about $44"). All points figures are per person.`;
 
 const SHORTLIST_TOOL = {
   name: "shortlist",
@@ -387,9 +413,9 @@ const SHORTLIST_TOOL = {
               type: "array", description: "Every connection in order, only when the data shows it. Empty for a nonstop, or when the data does not show the connecting city. Never guess, and never say it is missing.",
               items: { type: "object", properties: { city: { type: "string", description: "e.g. 'Los Angeles (LAX)'" }, layover: { type: "string", description: "e.g. '50 min' or '3h 10m', or empty if the data does not show it" } }, required: ["city"] }
             },
-            how: { type: "string", enum: ["transfer", "own", "portal"], description: "transfer = points are moved to an airline; own = airline miles they already hold cover it; portal = booked in their bank's travel portal" },
-            uses: { type: "string", description: "Exactly which of the member's balances this pulls from and how much of each, plus where it moves. e.g. '11,000 Chase points (moved to Southwest) + 5,000 of your Southwest points', '25,000 Atmos points (no transfer needed)', '25,000 Capital One miles (moved to Air Canada Aeroplan)'" },
-            payWith: { type: "string", description: "One plain sentence on which points pay and any transfer, e.g. 'Move 11,000 Chase points to Southwest and add them to the 5,000 you already have.'" },
+            how: { type: "string", enum: ["transfer", "own", "portal"], description: "transfer = points are transferred to an airline; own = airline miles they already hold cover it; portal = booked in their bank's travel portal" },
+            uses: { type: "string", description: "Exactly which of the member's balances this pulls from and how much of each, plus where it transfers. e.g. '11,000 Chase points (transferred to Southwest) + 5,000 of your Southwest points', '25,000 Atmos points (no transfer needed)', '25,000 Capital One miles (transferred to Air Canada Aeroplan)'" },
+            payWith: { type: "string", description: "One plain sentence on which points pay and any transfer, e.g. 'Transfer 11,000 Chase points to Southwest and add them to the 5,000 you already have.'" },
             note: { type: "string", description: "One short line that helps the member choose between these options: what they gain or give up against the others in points, hours, or hassle (a tight or very long layover, an airport change, separate tickets). Empty if nothing useful." }
           },
           required: ["tag", "airline", "points", "taxes", "stops", "duration", "depart", "arrive", "overnight", "via", "how", "uses", "payWith"]
@@ -439,7 +465,7 @@ const PLAN_TOOL = {
         type: "array", description: "Points math rows. Every points figure says 'per person'. Remaining balances say '(based on 1 traveler)'. Show the transfer ratio, points to transfer, balance now, balance after.",
         items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] }
       },
-      start: { type: "string", description: "Start here: the first action, normally confirming the exact flight and price on the airline's own site before moving any points." },
+      start: { type: "string", description: "Start here: the first action, normally confirming the exact flight and price on the airline's own site before transferring any points." },
       steps: {
         type: "array", description: "Numbered booking checklist, plain steps. The transfer step must say 'per traveler' and tell them to multiply by the number of travelers first if others are coming. Include a step to confirm the price still matches before transferring. For a portal booking there is no transfer: the steps are logging in to the bank's travel portal, finding this exact flight, confirming the points price, choosing to pay with points, and booking.",
         items: { type: "string" }
@@ -550,7 +576,7 @@ export async function onRequestGet({ request, env }) {
   let usage = null;
   try {
     const rows = await ledger(env, m), have = new Set(ids.slice(0, 12));
-    usage = usageFor(m, rows);
+    await planSince(env, m); usage = usageFor(m, rows);
     rows.slice().reverse().forEach((r) => { if (!have.has(r.id)) reqs.push({ id: r.id, partial: true, status: "closed", createdAt: r.at, trip: { from: r.from, to: r.to, date: r.date || "", cabin: r.cabin || "" } }); });
   } catch (e) { usage = null; }
   return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs, usage });
@@ -580,6 +606,7 @@ export async function onRequestPost({ request, env }) {
     }
     if (open >= MAX_OPEN) return json({ error: "too_many_open", max: MAX_OPEN }, 429);
     if (today >= MAX_PER_DAY) return json({ error: "daily_limit", max: MAX_PER_DAY }, 429);
+    await planSince(env, m);
     const rows = await ledger(env, m), use = usageFor(m, rows);
     const same = use.open.some((x) => x.from === c.trip.from && x.to === c.trip.to); /* another date on a search already paid for */
     if (!m.admin && !same && use.searchesLeft < 1) return json({ error: "no_searches", nextCredits: use.nextCredits }, 429);
@@ -603,6 +630,7 @@ export async function onRequestPost({ request, env }) {
     const req = await getReq(env, body.id);
     if (!req || req.memberId !== m.id) return json({ error: "not_found" }, 404);
     if (req.status !== "options") return json({ error: "no_doover" }, 400);
+    await planSince(env, m);
     const rows = await ledger(env, m), use = usageFor(m, rows);
     if (!use.doOver) return json({ error: "doover_used", nextCredits: use.nextCredits }, 429);
     const group = flightSearches(rows, creditDay(m)).find((x) => x.ids.includes(req.id));

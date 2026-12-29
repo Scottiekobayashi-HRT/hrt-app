@@ -127,7 +127,7 @@
   function faqToday() { var t = hiToday(); return FAQS.filter(function (f) { return (!f.from || t >= f.from) && (!f.to || t <= f.to); }); }
   function promos() {
     var v = vals(), hasCal = !!v.calHas, hasWf = !!v.wfHas, free = !!v.isFreeOnly;
-    var face = '<img src="./img/scottie-cutout.png" alt="" draggable="false">';
+    var face = '<img src="/v2/img/scottie-cutout.png" alt="" draggable="false">';
     var tips = todays(TIPS, 5, []).map(function (i) { return { cls: "sw-teal", go: "tip:" + i, k: "How to redeem, tip #" + (i + 1), t: TIPS[i][0], s: i === 1 ? bonusLine() || TIPS[1][1] : i === 13 ? "" : TIPS[i][1], c: i === 13 ? TIPS[13][1].replace(".", "") : "Read the tip" }; });
     var live = faqToday(), faqs = todays(live, 4, []).map(function (i) { var f = live[i]; return { cls: "sw-slate", go: "faq:" + f.n, k: "FAQ", t: f.t, s: f.s, c: "Read the answer" }; });
     var earn = [
@@ -144,7 +144,7 @@
     coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Is your card still worth its annual fee?", s: "You can keep it, downgrade it, or cancel it.", c: "Help me decide" });
     var tools = [
       { cls: "sw-plum", go: "calendar", k: "Scottie's Atmos Points Calendar", art: calArt(), t: "See which days cost the fewest points.", s: "Open Atmos seats from Honolulu, updated every morning.", c: hasCal ? "Open my calendar" : "Open the calendar" },
-      { cls: "sw-plum", go: "wayfinder", k: "Scottie's Wayfinder", art: bubble("wf"), t: hasWf ? "Where to next?" : "With Wayfinder, Scottie will find your flights and show you how to book them.", c: hasWf ? "Start a search" : "See how it works" },
+      { cls: "sw-plum", go: "wayfinder", k: "Scottie's Wayfinder", art: bubble("wf"), t: hasWf ? "Where to next?" : "With Wayfinder, Scottie will find your flights and show you how to book them.", c: hasWf ? "Search a route" : "See how it works" },
       { cls: "sw-plum", go: "lounges", k: "Honolulu airport", t: "Got time before your flight? See which lounges you can use.", c: "Open the lounge map" },
       { cls: "sw-plum", go: "stay", k: "Staycation deals", t: "Staying home this time? See the latest kamaʻaina staycay promo rates.", c: "See the rates" }];
     var bon = [];
@@ -225,7 +225,7 @@
   }
   function openWin(label, f, cls) {
     var v = vals(), old = document.getElementById("swTip"), isPro = !v.isFreeOnly && !v.isGuest; if (old) old.remove();
-    var own = (f.go === "wayfinder" && v.wfHas) ? "Start a search" : (f.go === "calendar" && v.calHas) ? "Open my calendar" : "";
+    var own = (f.go === "wayfinder" && v.wfHas) ? "Search a route" : (f.go === "calendar" && v.calHas) ? "Open my calendar" : "";
     var lab = own || { wayfinder: "See how Wayfinder works", calendar: "See the calendar", coach: isPro ? "Go to Coaching" : "See how coaching works", bonuses: "See today's bonuses" }[f.go];
     var more = f.go !== "coach" ? "" : "<p><b>" + (isPro ? "Your coaching covers:" : "Coaching covers:") + "</b></p><ul>" + COACHING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
       (isPro ? "" : '<p class="swt-c">Ohana membership is free.</p><p>No credit card and no time limit. Just use his links when you apply for your cards.</p>');

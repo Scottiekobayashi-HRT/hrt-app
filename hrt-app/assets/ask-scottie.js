@@ -316,7 +316,7 @@
     var plan = (t.transferPlan || []).map(function (p) {
       var status = p.enough === true ? '<span class="asc-ok">Enough</span>'
         : p.enough === false ? '<span class="asc-short">Short ' + num(p.points - p.have) + "</span>" : "";
-      return '<li><span>Move <b>' + num(p.points) + "</b> " + esc(p.from) + (p.have ? " (you have " + num(p.have) + ")" : "") + "</span>" + status + "</li>";
+      return '<li><span>Transfer <b>' + num(p.points) + "</b> " + esc(p.from) + (p.have ? " (you have " + num(p.have) + ")" : "") + "</span>" + status + "</li>";
     }).join("");
     var others = trip.options.slice(1).map(function (o) {
       return "<li>" + esc(shortDay(o.out.date)) + " to " + esc(shortDay(o.back.date)) + ", " + num(o.milesTotal) + " miles total" + (o.gateway ? " (West Coast)" : "") + "</li>";

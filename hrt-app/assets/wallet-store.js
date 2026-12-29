@@ -42,6 +42,8 @@
 --------------------------------------------------------------------------- */
 (function (root) {
   "use strict";
+  /* Loaded twice (wallet pages and the Tokyo map both ask for it)? Keep the first, so there is only one line for saves. */
+  if (root.HRT_WALLET_STORE && root.HRT_WALLET_STORE.updateKey) return;
 
   var VERSION = 1;
   var MAX_BYTES = 900000; /* Memberstack allows 1MB per member; stop well short */
@@ -218,6 +220,32 @@
     return run;
   }
 
+  /* Other things a member saves, each under its own key, next to the wallet and never inside it.
+     Same line as the wallet: one save at a time, fresh read first, every other key put back as it was.
+     Keys must be listed here, so a typo can't write over something else. */
+  var EXTRA = { tokyo: 1 }; /* tokyo = "My trip" on Scottie's Tokyo Picks (assets/tokyo-trip.js) */
+  function loadKey(key) {
+    if (EXTRA[key] !== 1) return Promise.reject(fail("BAD_KEY"));
+    return readAll().then(function (all) { return all[key] == null ? null : clone(all[key]); });
+  }
+  function updateKey(key, change) {
+    if (EXTRA[key] !== 1) return Promise.reject(fail("BAD_KEY"));
+    var run = queue.then(function () {
+      return readAll().then(function (all) {
+        var next = change(all[key] == null ? null : clone(all[key]));
+        if (!next || typeof next !== "object" || Array.isArray(next)) throw fail("INVALID", key);
+        var merged = {};
+        Object.keys(all).forEach(function (k) { merged[k] = all[k]; });
+        merged[key] = clone(next);
+        if (byteSize(merged) > MAX_BYTES) throw fail("TOO_BIG", "over the member storage limit");
+        return Promise.resolve(ms().updateMemberJSON({ json: merged }))
+          .then(function () { return clone(next); }, function (e) { throw fail("WRITE_FAILED", e && e.message); });
+      });
+    });
+    queue = run.then(function () {}, function () {});
+    return run;
+  }
+
   function newId() {
     return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
@@ -225,6 +253,8 @@
   root.HRT_WALLET_STORE = {
     load: load,
     update: update,
+    loadKey: loadKey,
+    updateKey: updateKey,
     newId: newId,
     STATUSES: STATUSES,
     POINT_PROGRAMS: POINT_PROGRAMS,

@@ -1080,7 +1080,7 @@
       return '<div class="wl-keep"><b class="wl-keep-h">Keep or cancel?</b>' +
         "<p>The fee is <b>" + esc(money(r.card.fee)) + "</b>." + (offered ? " The card offers up to <b>" + esc(money(offered)) + "</b> a year in credits. Count only the ones you really use." : "") + "</p>" +
         (how ? '<p class="wl-keep-how"><b>' + (mine ? "Your plan:" : "HRT tip:") + "</b> " + esc(how) + "</p>" :
-          "<p>Before it renews you can keep it, ask " + esc(r.card.issuer) + " for a retention offer, or ask to switch to a card with a lower fee and keep your account history. If you cancel, use or move your points first.</p>") + "</div>";
+          "<p>Before it renews you can keep it, ask " + esc(r.card.issuer) + " for a retention offer, or ask to switch to a card with a lower fee and keep your account history. If you cancel, use or transfer your points first.</p>") + "</div>";
     }
     var e = r.entry, c = r.card, u = usedThisCardYear(e, catalog()), fee = c.fee, pct = Math.min(100, Math.round(u.used / fee * 100));
     var verdict = u.used >= fee ? "Your credits have already covered the fee." :
@@ -1088,7 +1088,7 @@
     return '<div class="wl-keep"><b class="wl-keep-h">Keep or cancel?</b>' +
       '<p>This card year you marked <b>' + esc(money(u.used)) + "</b> of credits as used. The fee is <b>" + esc(money(fee)) + "</b>. " + esc(verdict) + "</p>" +
       '<div class="wl-bar"><i style="width:' + pct + '%"></i></div>' +
-      "<p>Before it renews you can keep it, ask " + esc(c.issuer) + " for a retention offer, or ask to switch to a card with a lower fee and keep your account history. If you cancel, use or move your points first.</p>" +
+      "<p>Before it renews you can keep it, ask " + esc(c.issuer) + " for a retention offer, or ask to switch to a card with a lower fee and keep your account history. If you cancel, use or transfer your points first.</p>" +
       '<p class="wl-dimtxt">Counts the credits you ticked. Lounges, points and other perks are not counted.</p></div>';
   }
 
@@ -2133,7 +2133,7 @@
     opened: "March 2025",
     renews: "Every March. The $95 fee posts on your statement after your card anniversary.",
     cancel: "Keep it while you are using its transfer partners. If you stop using it, downgrade to a no annual fee card from the same bank before the fee posts, so you keep your points. Text us before you call the bank, so the wrong downgrade does not cost you a future welcome bonus.",
-    best: "Moves your points to airline and hotel partners, or to one other person like a spouse.",
+    best: "Transfers your points to airline and hotel partners, or to one other person like a spouse.",
     earns: ["5x on travel booked through the bank's travel site", "3x on dining, online groceries and select streaming", "2x on other travel", "1x on everything else"],
     credits: ["$100 a year in hotel credit through the bank's travel site", "$10 a month toward a delivery app order", "Up to $120 for Global Entry or TSA PreCheck, every 4 years"],
     partners: "United, Southwest, Air Canada Aeroplan, British Airways, Virgin Atlantic and more airline and hotel partners",
@@ -2307,9 +2307,9 @@
      which banks the member earns with comes from connect.js banks(). */
   function transfersPageHtml() {
     var T = window.HRT_TRANSFERS, C = window.HRT_CONNECT, d = connectData();
-    var explain = '<div class="wl-tp-intro"><p class="wl-tp-lead">One of the best ways to use credit card points is to move them to an airline or hotel program, then book an award seat or room there. ' +
+    var explain = '<div class="wl-tp-intro"><p class="wl-tp-lead">One of the best ways to use credit card points is to transfer them to an airline or hotel program, then book an award seat or room there. ' +
       'Used well, a transfer can be worth far more than cash back or gift cards.</p>' +
-      '<div class="wl-tp-warn" role="note"><b>Transfers are one way.</b> Once points move to an airline or hotel, they cannot be moved back. ' +
+      '<div class="wl-tp-warn" role="note"><b>Transfers are one way.</b> Once points transfer to an airline or hotel, they cannot be transferred back. ' +
       'Find the award first, then transfer only what you need. Most transfers are instant, but some take a few days.</div></div>';
     var headFor = function (stats, lede) {
       return '<section class="wl-sum wl-slim wl-pghead" aria-label="Transfer partners"><div class="wl-sum-top"><h2 class="wl-sum-title">Transfer partners</h2>' +
@@ -2359,7 +2359,7 @@
         " Cards like the Amex Gold, Chase Sapphire Preferred, Capital One Venture X and Bilt cards earn points you can transfer.</p>";
     }
     if (bk.cashOnly && bk.cashOnly.length) out += '<p class="wl-tp-none"><b>About your ' + esc(bk.cashOnly.join(" and ")) + ":</b> these earn Chase points as cash back. Pair them with a Sapphire Preferred, Sapphire Reserve or Ink Business Preferred and the same points can transfer to the Chase partners.</p>";
-    out += '<p class="wl-tp-foot"><a href="#transfers" data-tp-jump="tbPartners">See every bank in the full transfer chart</a> &middot; Partners and ratios checked ' + esc(T.UPDATED) + ". Confirm in your bank account before you move points.</p></section>";
+    out += '<p class="wl-tp-foot"><a href="#transfers" data-tp-jump="tbPartners">See every bank in the full transfer chart</a> &middot; Partners and ratios checked ' + esc(T.UPDATED) + ". Confirm in your bank account before you transfer points.</p></section>";
     return out;
   }
 

@@ -140,7 +140,7 @@
     /* video tile design samples (Nov 16), only with ?vid=N */
     "html.vid-1 .dw-vidph{background:linear-gradient(160deg,#0d1622,#14202e 60%,#1b2f4a)}html.vid-1 .dw-vidtile{background:#14202e;border-color:#2b4a70}html.vid-1 .dw-vidtile .dw-vidline{color:#fff}",
     "html.vid-2 .dw-vidph{background:linear-gradient(180deg,rgba(20,32,46,.35),rgba(20,32,46,.85)),url('https://images.unsplash.com/photo-1507876466758-bc54f384809c?w=700&q=70&auto=format') center/cover}",
-    "html.vid-3 .dw-vidph{background:linear-gradient(180deg,rgba(20,32,46,.35),rgba(20,32,46,.85)),url('https://images.squarespace-cdn.com/content/67cfe44f78d8ac79bcf6ec19/6a6fffa2-d2f7-456f-bfcf-c92232c98f1a/524f980d-83f5-4e88-9401-95c8c24e57a9.png?format=750w') center/cover}",
+    "html.vid-3 .dw-vidph{background:linear-gradient(180deg,rgba(20,32,46,.35),rgba(20,32,46,.85)),url('/v2/img/sunset.jpg') center/cover}",
     "html.vid-4 .dw-vidph{background:linear-gradient(180deg,rgba(20,32,46,.35),rgba(20,32,46,.85)),url('https://images.unsplash.com/photo-1719469243598-0191cfae6f83?w=700&q=70&auto=format') center/cover}",
     "html.vid-5 .dw-vidph{background:linear-gradient(135deg,rgba(20,32,46,.9),rgba(27,47,74,.55) 55%,rgba(217,112,64,.45)),url('https://images.unsplash.com/photo-1507876466758-bc54f384809c?w=700&q=70&auto=format') center/cover}",
     ".dw-vidtile .dw-vidline{font-size:13.5px;line-height:1.35;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important}",
@@ -1283,7 +1283,7 @@
     try { var ms = window.$memberstackDom; t = ms && ms.getMemberCookie && ms.getMemberCookie() || ""; } catch (e) {}
     if (!t) return Promise.reject(new Error("no token"));
     return fetch(PRO_FEED + "?mst=" + encodeURIComponent(t), { cache: "no-store", credentials: "include" })
-      .then(function (r) { if (!r.ok) throw new Error("pro feed " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("pro feed " + r.status); return r.text(); }).then(function (t) { return (function (d) { var P = { HND: "fuji", NRT: "fuji", KIX: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", MNL: "manila" }; Object.keys(d || {}).forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (r) { if (r && r.image) r.image = "https://tools.hawaiirewardtravel.com/v2/img/" + (P[r.dest] || "sunset") + ".jpg"; }); }); return d; })(JSON.parse(t)); })
       .then(function (f) { if (!f || !Array.isArray(f.deals) || !f.deals.length) throw new Error("pro feed empty"); return f; });
   }
 
@@ -1316,7 +1316,7 @@
     var anchor = home.querySelector(".toprow");
 
     fetch(FEED, { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("feed " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("feed " + r.status); return r.text(); }).then(function (t) { return (function (d) { var P = { HND: "fuji", NRT: "fuji", KIX: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", MNL: "manila" }; Object.keys(d || {}).forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (r) { if (r && r.image) r.image = "https://tools.hawaiirewardtravel.com/v2/img/" + (P[r.dest] || "sunset") + ".jpg"; }); }); return d; })(JSON.parse(t)); })
       .then(function (feed) {
         if (!feed) return;
         var fresh = freshen(feed);

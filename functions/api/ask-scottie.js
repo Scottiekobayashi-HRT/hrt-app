@@ -551,7 +551,7 @@ function payFor(leg) {
   return mine ? { bank: mine.bank, a: mine.a, b: mine.b, bonusPct: mine.bonusPct || 0 } : null;
 }
 
-/* Points to move from a bank for a leg. Transfers go in 1,000s. */
+/* Points to transfer from a bank for a leg. Transfers go in 1,000s. */
 function bankPoints(miles, travelers, pay) {
   const raw = miles * travelers * (pay.a / pay.b) / (1 + (pay.bonusPct || 0) / 100);
   return Math.ceil(raw / 1000) * 1000;
@@ -997,6 +997,7 @@ function coachContext(m, walletText, held, partners, bonuses, historyText) {
     "HOW YOUR ANSWER IS SHOWN:",
     "- Plain text in a phone chat bubble. A few sentences, like a text from me. Personal and specific, but condensed: **bold** the key move, a short list only if it truly helps, and a link to my FAQ page instead of a long explanation. No headings, no tables, no emoji. Greet with their first name on your first reply only (my voice guide has the greetings); after that, no greeting.",
     "- Never use em dashes or en dashes.",
+    "- When points go from a bank to an airline or hotel, always say \"transfer\", never \"move\".",
     "- When you hand off to the real Scottie, end your message with " + HANDOFF + " on its own line. The app turns it into a Text Scottie button. Never write a phone number."
   ];
   return lines.join("\n");
@@ -1054,6 +1055,7 @@ function memberContext(m, walletText, opts, partnerText) {
     "HOW YOUR ANSWER IS SHOWN:",
     "- Plain text in a phone chat bubble. Keep it short. You may use **bold** and short lists with '- '. No headings, no tables.",
     "- Never use em dashes or en dashes.",
+    "- When points go from a bank to an airline or hotel, always say \"transfer\", never \"move\".",
     "- When you hand off to the real Scottie, end your message with " + HANDOFF + " on its own line. The app turns it into a Text Scottie button. Never write a phone number.",
     "- After a search, the app shows the 3 cheapest results as cards under your message. Point out the best one or two in a sentence instead of listing every number again. Always say the results are cached, show when they were last seen if it matters, and remind them to confirm on the airline's site before transferring points."
   ];

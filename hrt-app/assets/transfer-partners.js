@@ -5,7 +5,7 @@
    Data: checked October 27, 2026 against Frequent Miler's transfer partner master list
    (updated October 20, 2026). Each cell is "a:b" (a bank points become b miles or points),
    or "vBA" / "vQR" when the only way in is through British Airways or Qatar Avios
-   (move to that program first, then to the partner).
+   (transfer to that program first, then to the partner).
    Edit a row here and both the chart and the calculator follow.
 
    mount(host, { bonuses, myBanks, calc }) returns { refresh() }.
@@ -174,7 +174,7 @@
         return '<th scope="col" data-col="' + b.id + '"><button type="button" class="bk" data-bank="' + b.id + '" style="--c:' + b.c + '" aria-pressed="false" title="' + esc(b.name) + '">' + esc(b.short) + '<small class="bn"></small></button></th>';
       }).join("") + '</tr></thead><tbody></tbody></table></div>' +
       '<div class="det" hidden></div>' +
-      '<div class="foot"><span><i class="k1"></i>Transfers directly</span><span><i class="k2"></i>Through BA or Qatar Avios</span><span><i class="k3"></i>Live transfer bonus</span><span>Checked ' + UPDATED + '. Confirm in your bank account before you move points.</span></div>';
+      '<div class="foot"><span><i class="k1"></i>Transfers directly</span><span><i class="k2"></i>Through BA or Qatar Avios</span><span><i class="k3"></i>Live transfer bonus</span><span>Checked ' + UPDATED + '. Confirm in your bank account before you transfer points.</span></div>';
     var $ = function (s) { return root.querySelector(s); };
     var tbody = $("tbody"), det = $(".det");
 
@@ -223,7 +223,7 @@
       var mb = myBanks();
       var ways = BANKS.filter(function (b) { return p.t[b.id]; });
       det.hidden = false;
-      det.innerHTML = '<h4>' + esc(p.name) + '</h4><div class="sub">' + (ways.length ? "Ways to move points here" : "None of these banks transfer here") + (p.note ? ". " + esc(p.note) : "") + '</div>' +
+      det.innerHTML = '<h4>' + esc(p.name) + '</h4><div class="sub">' + (ways.length ? "Ways to transfer points here" : "None of these banks transfer here") + (p.note ? ". " + esc(p.note) : "") + '</div>' +
         (ways.length ? '<div class="dl">' + ways.map(function (b) {
           var v = p.t[b.id], bon = v.charAt(0) === "v" ? null : bonusFor(b.id, p), mine = mb && mb[b.id];
           return '<div class="dr" style="--c:' + b.c + '"><span class="dot"></span><b>' + esc(b.name) + '</b><span>' + esc(plain(v)) + (mine ? ". You earn these with your " + esc(mine.cards.join(" or ")) : "") + '</span>' +
