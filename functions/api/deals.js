@@ -4,6 +4,9 @@
    To update: replace DEALS. RULES for each deal: the price is checked the same day on the airline's own site, or by a
    live search if that site needs a login; "checked" is that day; "last" is the last travel date listed. A deal hides
    itself after "last", or 14 days after "checked". Never name a search tool, and never name a credit card.
+   Who sees a deal (Scottie, Dec 29): nothing extra = everyone, right away. ohana: "2027-01-08" = early access: Pro sees
+   it now, Ohana from that date (Hawaii time). pro: true = Pro only, Ohana never sees it. Claude proposes the split for
+   each new batch; Scottie approves it.
    Nothing secret is in this file. */
 import { isPro } from "./tokyo-map.js";
 const MS_API = "https://admin.memberstack.com";
@@ -39,8 +42,10 @@ export function current(list, day) {
   const stale = (d) => new Date(Date.parse(d.checked + "T12:00:00Z") + 14 * 864e5).toISOString().slice(0, 10);
   return list.filter((d) => day <= d.last && day <= stale(d));
 }
-export function view(list, pro) {
-  const open = list.filter((d) => !d.pro), held = list.filter((d) => d.pro);
+export function view(list, pro, day) {
+  /* a date that is missing its zeros or misspelled keeps the deal held, never shown early */
+  const early = (d) => !d.pro && d.ohana != null && !(/^\d{4}-\d\d-\d\d$/.test(d.ohana) && day >= d.ohana);
+  const open = list.filter((d) => !d.pro && !early(d)), held = list.filter((d) => d.pro || early(d)).map((d) => (d.pro ? d : { ...d, early: true }));
   return pro ? { pro: true, deals: held.concat(open), more: 0 } : { pro: false, deals: open, more: held.length };
 }
 async function memberIsPro(request, env) {
@@ -58,5 +63,5 @@ export async function onRequestGet({ request, env }) {
   let pro = false;
   try { pro = await memberIsPro(request, env); } catch (e) { pro = false; } /* any doubt means not Pro */
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" });
-  return json(view(current(DEALS, day), pro));
+  return json(view(current(DEALS, day), pro, day));
 }

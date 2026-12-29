@@ -1139,7 +1139,7 @@
       "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
-      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 routes: one outbound, one return. A route is one departure city and one arrival city. You can search up to 5 dates for each route (like your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 routes: 1 outbound, 1 return. A route is one departure city and one arrival city. You can search up to 5 dates for each route (like your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
       '<span><b style="color: #1b2430">Plans, up to 6 routes per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Up to 6 unused routes carry over to the next month. The full Atmos Points Calendar is included.</span>' +
       "<span>Want a longer plan? It starts when your current one ends.</span>" +
       '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
@@ -1259,9 +1259,9 @@
     var pic = "/v2/img/" + d.img, f = ((S.feed && S.feed.economy) || []).filter(function (x) { return x.dest === d.dest && /^https:\/\/[^'"()\\]+$/.test(x.image || ""); })[0];
     if (d.dest === "LAX" && f) pic = f.image;
     var ck = parseOpened(d.checked);
-    return '<div style="background: #ffffff; border: 1px solid ' + (d.pro ? "#d97040" : "#e3e9f0") + '; border-radius: 16px; overflow: hidden">' +
+    return '<div style="background: #ffffff; border: 1px solid ' + (d.pro || d.early ? "#d97040" : "#e3e9f0") + '; border-radius: 16px; overflow: hidden">' +
       '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'' + pic + '\') center / cover no-repeat, #1b2430">' +
-      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + (d.pro ? "&#9733; Pro only &middot; " : "") + esc(d.kind) + '</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">' + esc(d.route) + "</b></div>" +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + (d.pro ? "&#9733; Pro only &middot; " : d.early ? "&#9733; Pro early access &middot; " : "") + esc(d.kind) + '</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">' + esc(d.route) + "</b></div>" +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452; line-height: 1.45">' +
       '<span><b style="color: #1b2430">' + esc(d.air) + "</b>, " + esc(d.cabin) + ', one way</span><b style="font-size: 15.5px; color: #1b2430">' + esc(d.price) + "</b><span>For each person: " + esc(d.need) + "</span>" +
       (have.length ? '<span style="font-size: 13px; color: #1f7a3a; font-weight: 700">Works with your ' + have.join(" and ") + " points</span>" : "") +
@@ -1292,7 +1292,7 @@
     if (!S.gd) loadGD();
     var mine = heldBanks(), g = S.gd, tier = root.getAttribute("data-tier") || "guest", asOhana = tier === "free" || tier === "guest", grey = '; padding: 14px; font-size: 14.5px; color: #6e6e73">';
     /* Scottie's "View as: Ohana" shows exactly what an Ohana Member gets. */
-    var list = g ? g.deals.filter(function (d) { return !(asOhana && d.pro); }) : [], more = g ? g.more + (asOhana ? g.deals.length - list.length : 0) : 0;
+    var list = g ? g.deals.filter(function (d) { return !(asOhana && (d.pro || d.early)); }) : [], more = g ? g.more + (asOhana ? g.deals.length - list.length : 0) : 0;
     var cards = !g ? '<div style="' + H.grp + grey + "Loading this week&#39;s deals...</div>" : list.length ? list.map(function (d, i) { return gdealCard(d, i, mine); }).join("") : '<div style="' + H.grp + grey + (g.err ? "Deals are unavailable right now. Check back shortly." : "New deals are on the way.") + "</div>";
     if (more > 0) cards += '<div style="background: #1b2430; color: #ffffff; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-family: Montserrat, sans-serif; font-size: 17px; line-height: 1.25">' + more + " more " + (more === 1 ? "deal" : "deals") + ' for Pro Members</b><span style="font-size: 14px; line-height: 1.45; color: #d6e0ea">Pro Members see every deal I find, business and economy.</span><button type="button" data-act="go" data-pg="pro" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #f5c75a; background: transparent; border: 0; padding: 4px 0 0; cursor: pointer">See what Pro includes &rsaquo;</button></div>';
     return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Global Award Deals", "") +
@@ -1365,7 +1365,7 @@
     var key = function (p) { return p.program === "other" ? p.id : p.program; };
     var t0 = iso(today()), conf = S.ui.wfConf || {};
     var when = function (p) { var d = p.asOf ? parseOpened(p.asOf) : null; return d ? "Updated " + d.m + "/" + d.d + "/" + String(d.y).slice(2) : "Not updated yet"; };
-    var box = "display: inline-flex; align-items: center; justify-content: flex-end; min-width: 120px; height: 36px; padding: 0 12px; box-sizing: border-box; background: #ffffff; border: 1px solid #cfd6df; border-radius: 10px; font-size: 15.5px; font-weight: 700; color: #1b2430";
+    var box = "display: inline-flex; align-items: center; justify-content: flex-end; width: 120px; height: 36px; padding: 0 12px; box-sizing: border-box; background: #ffffff; border: 1px solid #cfd6df; border-radius: 10px; font-size: 15.5px; font-weight: 700; color: #1b2430";
     var sbtn = function (act, k, label, gold) { return '<button type="button" data-act="' + act + '" data-k="' + esc(k) + '" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 12px; border-radius: 8px; white-space: nowrap; ' + (gold ? "background: #fdf1e6; color: #c2410c; border: 1px solid #f2c3a3" : "background: #ffffff; color: #1b2430; border: 1px solid #cfd6df") + '">' + label + "</button>"; };
     var h = '<div style="display: grid; grid-template-columns: max-content max-content max-content max-content; gap: 8px 12px; align-items: center">';
     rows.forEach(function (p) {
@@ -1374,7 +1374,7 @@
       h += ed ? '<input data-bal="' + esc(k) + '" inputmode="numeric" aria-label="' + nm(p) + ' balance" placeholder="' + (p.balance != null ? fmtNum(p.balance) : "0") + '" style="' + box + '; font-weight: 600; text-align: right">' :
         '<span style="' + box + '">' + (p.balance != null ? fmtNum(p.balance) : "0") + "</span>";
       h += '<span style="font-size: 12.5px; color: #6e6e73; white-space: nowrap">' + when(p) + "</span>";
-      h += '<span style="display: flex; gap: 6px; align-items: center">' + (ed ? '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430">Save</button>' + sbtn("wfEdit", "", "Cancel", false) :
+      h += '<span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">' + (ed ? '<button type="button" data-act="balSave" data-at="wfbal" style="font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430">Save</button>' + sbtn("wfEdit", "", "Cancel", false) :
         sbtn("wfEdit", k, "Update balance", true) + (ok ? '<span style="font-size: 13px; font-weight: 700; color: #1f7a3a; white-space: nowrap; padding: 0 4px">&#10003; Confirmed</span>' : sbtn("wfConf", k, "Confirm balance", false))) + "</span>";
     });
     /* always a line for adding another account */

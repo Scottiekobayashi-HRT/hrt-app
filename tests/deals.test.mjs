@@ -15,3 +15,12 @@ test("no login, bad login, or broken check means not Pro", async () => {
     const pro = await ask({ planConnections: [{ planId: "pln_pro-1300olb", active: true, status: "ACTIVE" }] }); assert.ok(/Osaka/.test(pro) && /55,000/.test(pro));
   } finally { globalThis.fetch = old; }
 });
+test("early access: Pro now, Ohana on the date", () => {
+  const L = [{ id: "a" }, { id: "b", ohana: "2027-01-08" }, { id: "c", pro: true }, { id: "d", ohana: "1/8/27" }];
+  const ids = (v) => v.deals.map((d) => d.id).sort().join("");
+  assert.equal(ids(view(L, false, "2027-01-07")), "a"); assert.equal(view(L, false, "2027-01-07").more, 3);
+  assert.equal(ids(view(L, false, "2027-01-08")), "ab"); assert.equal(ids(view(L, false)), "a");
+  assert.equal(ids(view(L, true, "2027-01-07")), "abcd");
+  assert.equal(view(L, true, "2027-01-07").deals.find((d) => d.id === "b").early, true);
+  assert.equal(view(L, true, "2027-01-08").deals.find((d) => d.id === "b").early, undefined);
+});
