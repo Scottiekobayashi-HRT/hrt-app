@@ -5,17 +5,20 @@
   var BLOG = "https://www.hawaiirewardtravel.com/bloghome", MAX_AGE = 15 * 60e3;
   var S = { items: null, at: 0, loading: false, failed: false };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function day(ms) { return ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Pacific/Honolulu" }) : ""; }
+  /* UTC, so the dates match the ones the blog page itself shows */
+  function day(ms) { return ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : ""; }
   function link(u) { return /^https:\/\//i.test(u || "") ? esc(u) : BLOG; }
   function pic(u, w) { return "background: " + (/^https:\/\/[^"'()\s\\]+$/i.test(u || "") ? "url(&quot;" + esc(u + (u.indexOf("?") < 0 ? "?format=" + w + "w" : "")) + "&quot;) 50% 50% / cover no-repeat, " : "") + "#d5dee7"; }
   function meta(a) { return '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: #b4501f">' + [a.cat, day(a.date)].filter(Boolean).map(esc).join(" &middot; ") + "</span>"; }
   var A = ' target="_blank" rel="noopener" style="text-decoration: none; color: #1b2430; ';
+  /* The covers have words on them, so the top story shows its whole picture, never cropped */
   function lead(a) {
-    return '<a href="' + link(a.url) + '"' + A + 'background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))"><span style="position: relative; display: block; min-height: 260px; ' + pic(a.image, 1000) + '"><span style="position: absolute; left: 12px; top: 12px; background: #1b2430; color: #ffffff; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 11px; border-radius: 99px">Newest</span></span>' +
-      '<span style="padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; justify-content: center">' + meta(a) + '<b style="font-family: Montserrat, sans-serif; font-size: 23px; line-height: 1.25">' + esc(a.title) + "</b>" + (a.text ? '<span style="font-size: 15px; line-height: 1.5; color: #4a5563">' + esc(a.text) + "</span>" : "") + '<span style="font-weight: 700; font-size: 15px; color: #d97040">Read the article &rarr;</span></span></a>';
+    var img = /^https:\/\//i.test(a.image || "") ? '<img src="' + esc(a.image + (a.image.indexOf("?") < 0 ? "?format=1500w" : "")) + '" alt="" style="display: block; width: 100%; height: auto; background: #d5dee7">' : "";
+    return '<a href="' + link(a.url) + '"' + A + 'background: #ffffff; border: 1px solid #e4e0da; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">' + img +
+      '<span style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 8px"><span style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="background: #1b2430; color: #ffffff; font-size: 11.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 11px; border-radius: 99px">Newest</span>' + meta(a) + '</span><b style="font-family: Montserrat, sans-serif; font-size: 23px; line-height: 1.25">' + esc(a.title) + "</b>" + (a.text ? '<span style="font-size: 15px; line-height: 1.5; color: #4a5563">' + esc(a.text) + "</span>" : "") + '<span style="font-weight: 700; font-size: 15px; color: #d97040">Read the article &rarr;</span></span></a>';
   }
   function tile(a) {
-    return '<a href="' + link(a.url) + '"' + A + 'background: #ffffff; border: 1px solid #e4e0da; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column"><span style="display: block; aspect-ratio: 16 / 10; ' + pic(a.image, 750) + '"></span><span style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px">' + meta(a) + '<b style="font-size: 16px; line-height: 1.3">' + esc(a.title) + "</b></span></a>";
+    return '<a href="' + link(a.url) + '"' + A + 'background: #ffffff; border: 1px solid #e4e0da; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column"><span style="display: block; aspect-ratio: 16 / 9; ' + pic(a.image, 750) + '"></span><span style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px">' + meta(a) + '<b style="font-size: 16px; line-height: 1.3">' + esc(a.title) + "</b></span></a>";
   }
   function row(a) {
     return '<a href="' + link(a.url) + '"' + A + 'display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-top: 1px solid #ece8e2"><span style="flex: none; width: 96px; height: 64px; border-radius: 10px; ' + pic(a.image, 300) + '"></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">' + meta(a) + '<b style="font-size: 15.5px; line-height: 1.3">' + esc(a.title) + "</b></span></a>";
@@ -30,7 +33,7 @@
   function load() {
     if (S.loading) return;
     S.loading = true;
-    fetch("/api/site-news").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    fetch("/api/site-news?v=4").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       var n = ((d && (d.news || d.articles)) || []).filter(function (a) { return a && a.title && a.url; });
       if (!n.length) throw 0;
       S.items = n; S.failed = false;
