@@ -22,7 +22,7 @@
   var sc=document.createElement("script");sc.textContent="(function(){"+p.js+"})();";document.body.appendChild(sc);
   window.HRT_CALURL=URL.createObjectURL(new Blob([p.cal],{type:"text/html"}));
   document.getElementById("app").innerHTML="";
-  hrtMount(hrtMain,p.html,document.getElementById("app"),/^(watch|cal|drops)$/.test(go)?go:"cal");
+  hrtMount(hrtMain,p.html,document.getElementById("app"),/^(watch|cal|drops|cash)$/.test(go)?go:"cal");
  }).catch(function(e){console.error(e);say("That link didn't open the page. Please use the full private link.")});
 })();
 </script></body></html>
