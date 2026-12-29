@@ -497,7 +497,7 @@
  function homeFirst(){
   var FEED = "https://hrt-calendar-pro.pages.dev/marketing_deals.json";
   try{
-   fetch(FEED, { cache:"no-cache" }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+   fetch(FEED, { cache:"no-cache" }).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){ return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); }).then(function(d){
     var n = d && d.first_class_deals;
     if(typeof n !== "number" || !(n > 0)) return;
     $("hmFirst").textContent = n; $("hmFirstWrap").hidden = false;

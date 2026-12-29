@@ -1022,9 +1022,9 @@
     atmos: [["anchorage.jpg", "Anchorage", "HNL to ANC", "15,000 pts", "One way, economy, nonstop", "15 dates open"],
       ["osaka.jpg", "Osaka", "HNL to KIX", "30,000 pts", "One way, economy, nonstop", "15 dates open"],
       ["seattle.jpg", "West Coast in business", "HNL to the U.S. Mainland", "Business class", "One way, nonstop", "See which days have open business seats"]],
-    japan: [["tokyo.jpg", "Tokyo-Haneda", "HNL to HND", "30,000 pts", "One way, economy, nonstop", "22 dates open"],
+    japan: [["fuji.jpg", "Tokyo-Haneda", "HNL to HND", "30,000 pts", "One way, economy, nonstop", "22 dates open"],
       ["osaka.jpg", "Osaka", "HNL to KIX", "30,000 pts", "One way, economy, nonstop", "22 dates open"],
-      ["tokyo-blur.jpg", "Tokyo-Haneda in business", "HNL to HND", "60,000 pts", "One way, business, nonstop", "9 dates open"]],
+      ["fuji-blur.jpg", "Tokyo-Haneda in business", "HNL to HND", "60,000 pts", "One way, business, nonstop", "9 dates open"]],
     mainland: [["vegas.jpg", "Las Vegas", "HNL to LAS", "17,500 pts", "One way, economy, nonstop", "23 dates open"],
       ["seattle.jpg", "Seattle", "HNL to SEA", "15,000 pts", "One way, economy, 1-stop", "7 dates open"],
       ["nyc.jpg", "New York-JFK", "HNL to JFK", "25,000 pts", "One way, economy, 1-stop", "26 dates open"]],
@@ -1047,7 +1047,7 @@
   function loadCal() {
     if (S.cal || S.calLoading) return;
     S.calLoading = true;
-    fetch(CAL_FEED, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    fetch(CAL_FEED, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); })
       .then(function (d) {
         var r = ((d && d.economy) || []).filter(function (x) { return x.origin === "HNL" && x.dest === "HND"; })[0], days = {};
         ((r && r.dates) || []).forEach(function (x) { if (x && x.date && x.miles > 0) days[x.date] = x.miles; });
@@ -1158,7 +1158,7 @@
   }
   /* Photo deal tiles, styled like the right sidebar's deal tiles, from the calendar's free daily feed
      (economy from Honolulu: each route's lowest deal price and how many deal dates). Sample tiles if the feed can't load. */
-  var DPIC = { HND: "tokyo", NRT: "tokyo", TYO: "tokyo", KIX: "osaka", ITM: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", LGA: "nyc", MNL: "manila-blur" };
+  var DPIC = { HND: "fuji", NRT: "fuji", TYO: "fuji", KIX: "osaka", ITM: "osaka", LAS: "vegas", SEA: "seattle", ANC: "anchorage", JFK: "nyc", EWR: "nyc", LGA: "nyc", MNL: "manila-blur" };
   var R_JP = /^(HND|NRT|TYO|KIX|ITM|NGO|FUK|CTS|OKA)$/, R_ISL = /^(OGG|KOA|LIH|ITO|MKK|LNY|JHM|HNM)$/,
     R_GLOB = /^(ICN|GMP|MNL|TPE|HKG|PVG|PEK|SIN|BKK|SYD|MEL|BNE|AKL|PPT|NAN|LHR|CDG|FRA|AMS|FCO|MAD|BCN|DUB|ZRH|MUC|YVR|YYC|YYZ|MEX|SJD|CUN)$/;
   function liveRoutes() {
@@ -1229,7 +1229,7 @@
       } else body = tileStack(sampleTiles("atmos", "Atmos deal"), false);
     } else {
       var jp = L && L.filter(function (r) { return R_JP.test(r.dest); })[0], mp = L ? mainPicks(L) : [];
-      var open = (jp ? routeTile(jp, kick(jp)) : photo("/v2/img/tokyo.jpg", "Atmos deal &middot; Japan", "Tokyo-Haneda from 30,000 points", "Economy, one way")) +
+      var open = (jp ? routeTile(jp, kick(jp)) : photo("/v2/img/fuji.jpg", "Atmos deal &middot; Japan", "Tokyo-Haneda from 30,000 points", "Economy, one way")) +
         (mp[0] ? routeTile(mp[0], kick(mp[0])) : photo("/v2/img/vegas.jpg", "Atmos deal &middot; U.S. Mainland", "Las Vegas from 17,500 points", "Economy, one way"));
       var other = mp[1] || CITY_SAMPLE[(dayOfYear() + 1) % 3], low = { LAS: 12500, JFK: 20000, EWR: 20000, LGA: 20000 }[other.dest] || 10000;
       var locked = isFree ? lockTile("HND", "Tokyo-Haneda", "business", 55000, 45, "pro") + lockTile(other.dest, other.city, "economy", low, 210, "cal")

@@ -164,7 +164,7 @@
     var host = document.getElementById("atTry"); if (!host) return;
     mounted = true;
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-    fetch(FEED, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (feed) {
+    fetch(FEED, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); }).then(function (feed) {
       var data = build(feed, ROUTE);
       if (!data.count) return; /* no data this morning: show nothing rather than an empty calendar */
       host.innerHTML = html(data);

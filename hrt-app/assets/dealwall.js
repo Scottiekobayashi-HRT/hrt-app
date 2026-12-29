@@ -1283,7 +1283,7 @@
     try { var ms = window.$memberstackDom; t = ms && ms.getMemberCookie && ms.getMemberCookie() || ""; } catch (e) {}
     if (!t) return Promise.reject(new Error("no token"));
     return fetch(PRO_FEED + "?mst=" + encodeURIComponent(t), { cache: "no-store", credentials: "include" })
-      .then(function (r) { if (!r.ok) throw new Error("pro feed " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("pro feed " + r.status); return r.text(); }).then(function (t) { return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); })
       .then(function (f) { if (!f || !Array.isArray(f.deals) || !f.deals.length) throw new Error("pro feed empty"); return f; });
   }
 
@@ -1316,7 +1316,7 @@
     var anchor = home.querySelector(".toprow");
 
     fetch(FEED, { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("feed " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("feed " + r.status); return r.text(); }).then(function (t) { return JSON.parse(t.replace(/https:\/\/images\.squarespace-cdn\.com\/[^"]*9d0b0acf-ede1[^"]*/g, "https://tools.hawaiirewardtravel.com/v2/img/fuji.jpg")); })
       .then(function (feed) {
         if (!feed) return;
         var fresh = freshen(feed);

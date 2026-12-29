@@ -127,7 +127,7 @@
   function faqToday() { var t = hiToday(); return FAQS.filter(function (f) { return (!f.from || t >= f.from) && (!f.to || t <= f.to); }); }
   function promos() {
     var v = vals(), hasCal = !!v.calHas, hasWf = !!v.wfHas, free = !!v.isFreeOnly;
-    var face = '<img src="./img/scottie-cutout.png" alt="" draggable="false">';
+    var face = '<img src="/v2/img/scottie-cutout.png" alt="" draggable="false">';
     var tips = todays(TIPS, 5, []).map(function (i) { return { cls: "sw-teal", go: "tip:" + i, k: "How to redeem, tip #" + (i + 1), t: TIPS[i][0], s: i === 1 ? bonusLine() || TIPS[1][1] : i === 13 ? "" : TIPS[i][1], c: i === 13 ? TIPS[13][1].replace(".", "") : "Read the tip" }; });
     var live = faqToday(), faqs = todays(live, 4, []).map(function (i) { var f = live[i]; return { cls: "sw-slate", go: "faq:" + f.n, k: "FAQ", t: f.t, s: f.s, c: "Read the answer" }; });
     var earn = [

@@ -23,7 +23,7 @@ export const DEALS = [
     dates: "March 2027: 1, 3, 4, 5, 6, 7, 8, 10, 15, 17, and 22", flight: "March 4, United 362, leaves 4:35 PM, lands 7:04 AM the next day",
     steps: ["Look on united.com first. Find your date and make sure the seats are still there.", "Is the cash okay? It should be about $6 for each person.", "Transfer 25,000 Chase points for each person to United. You can't transfer them back, so don't skip step 1.", "Book right away on united.com."],
     know: "It's an overnight flight, and Newark is in New Jersey, right across the river from New York City.", checked: "2026-12-28", last: "2027-03-22" },
-  { id: "nrt-nh-0329", pro: true, kind: "Japan, business class", dest: "NRT", img: "tokyo.jpg", route: "Honolulu to Tokyo in business class", air: "ANA", cabin: "Business, nonstop",
+  { id: "nrt-nh-0329", pro: true, kind: "Japan, business class", dest: "NRT", img: "fuji.jpg", route: "Honolulu to Tokyo in business class", air: "ANA", cabin: "Business, nonstop",
     price: "55,000 Air Canada points + about $60", banks: ["chase", "amex", "capone"], need: "55,000 Chase, Amex, or Capital One points",
     why: "United's own price for this same flight was 110,000 miles.",
     dates: "March 29, 2027 only. 1 seat was open.", flight: "March 29, ANA 183, leaves 11:35 AM, lands 3:15 PM the next day at Narita",
