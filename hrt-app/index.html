@@ -366,6 +366,10 @@ html.hrt-guest,html.hrt-guest body{background:#f6f4f1}
 .lp-cost{margin-top:auto;background:#fdf6ef;border:1px solid #f0c9a8;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .lp-cost em{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#a8440f;margin-bottom:2px}
 .lp-cost b{font-size:16px}
+.lp-wf-top{position:relative;display:flex;height:230px;background:#1b2430}.lp-wf-top i{flex:1;background-size:cover;background-position:center}.lp-wf-top:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,36,48,.05) 20%,rgba(27,36,48,.92))}
+.lp-wf-t{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:18px 22px}.lp-wf-t h3{margin:0;color:#fff;font-family:Montserrat,sans-serif;font-weight:800;font-size:28px;line-height:1.15}.lp-wf-t p{margin:6px 0 0;color:#f5c75a;font-family:Montserrat,sans-serif;font-weight:800;font-size:19px;line-height:1.3}
+.lp-wf .lp-tool-b{padding:20px 22px 22px}.lp-tool-b .lp-wf-q{margin-top:6px;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#a8440f}
+.lp-wf-p{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.lp-wf-p>div{background:#fdf6ef;border:1px solid #f0c9a8;border-radius:12px;padding:14px;color:#1b2430}.lp-wf-p em,.lp-wf-p b,.lp-wf-p span{display:block;font-style:normal}.lp-wf-p em{font-weight:700;font-size:16px}.lp-wf-p b{font-family:Montserrat,sans-serif;font-weight:800;font-size:26px;line-height:1.3}.lp-wf-p span{font-size:15px;color:#4a5563}.lp-wf-p p{margin:8px 0 0;font-size:15px;line-height:1.4}.lp-tool-b .lp-wf-n{font-size:15px}
 .lp-tablewrap{overflow-x:auto;border:1px solid #e4e0da;border-radius:14px}
 .lp-table{width:100%;border-collapse:collapse;font-size:15.5px;min-width:640px}
 .lp-table th,.lp-table td{padding:12px 14px;text-align:center;border-bottom:1px solid #eee9e3;vertical-align:middle}
@@ -418,7 +422,7 @@ html.hrt-guest,html.hrt-guest body{background:#f6f4f1}
 .lp-foot{text-align:center;padding:26px 0 8px;font-size:14px;color:#6b7480}
 .lp-foot p{margin:4px 0}
 .lp-foot a{color:#1b2430;font-weight:600}
-@media (max-width:900px){.lp-levels,.lp-tools,.lp-steps{grid-template-columns:1fr}.lp-card-pro{order:-1}}
+@media (max-width:900px){.lp-levels,.lp-tools,.lp-steps{grid-template-columns:1fr}.lp-wf-p{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.lp-logo{height:42px}.lp-btn{width:100%}.lp-card .lp-btn{align-self:stretch}}
 html.hrt-wait #app{visibility:hidden}
 /* Dec 23: the layout always fills the window, so both sidebars reach the bottom on short pages. --uiz = the 7%-smaller zoom. */
@@ -949,19 +953,19 @@ html.hrt-wait #app{visibility:hidden}
 
 
  <section class="lp-sec">
-  <h2 class="lp-h2">Ohana Member or Pro Member</h2>
+  <h2 class="lp-h2">Ohana Member vs. Pro Member</h2>
   <div class="lp-levels">
 
    <article class="lp-card">
     <div class="lp-card-h"><b>Ohana Member</b></div>
-    <p class="lp-what">Your cards, your points, your redemptions, and a coach.<br><span style="font-weight:600">It&rsquo;s free. No credit card needed to sign up.</span></p>
+    <p class="lp-what">Your cards, your points, your redemptions, and a coach.<br><span style="font-weight:400">It&rsquo;s free. No credit card needed to sign up.</span></p>
     <ul class="lp-list">
      <li><b>Personalized coaching:</b> which card to get next, when to apply, how to redeem, what to do about annual fees, and more</li>
      <li><b>Your Wallet:</b> track every card, point &amp; mile balances, renewal fee dates, and use-or-lose credits</li>
      <li><b>Redemption guide by route:</b> how to get there with your points and miles</li>
      <li><b>Live transfer bonuses:</b> every bank to every airline</li>
-     <li><b>Access to live weekly Q&amp;A Zoom with Scottie</b> (starting soon)</li>
      <li><b>Scottie&rsquo;s Atmos Points Calendar:</b> the next 30 days (economy award fares)</li>
+     <li><b>Access to live weekly Q&amp;A Zoom with Scottie</b> (starting soon)</li>
      <li><b>Tools:</b> Staycation Deals Finder, HNL Lounge Map, Resy Hawaii Map, travel news, and more</li>
     </ul>
     <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana</button>
@@ -977,9 +981,9 @@ html.hrt-wait #app{visibility:hidden}
      <li><b>Expanded and early access to global award fare deals,</b> business and economy</li>
      <li><b>Priority access to Scottie&rsquo;s live weekly Q&amp;A Zoom</b> (starting soon)</li>
      <li><b>Scottie&rsquo;s Tokyo Picks:</b> the full 3D map, 457 places</li>
+     <li><b>Cancel anytime</b></li>
     </ul>
     <button type="button" class="lp-btn lp-btn-soft" onclick="window.HRT_ACT&&HRT_ACT.pro(event)">Go Pro</button>
-    <p class="lp-note">Create your login, then choose your Pro plan. Cancel anytime.</p>
    </article>
 
   </div>
@@ -993,29 +997,25 @@ html.hrt-wait #app{visibility:hidden}
  <section class="lp-sec lp-sec-alt">
   <h2 class="lp-h2">Want Scottie to find your actual flights?</h2>
   <p class="lp-sub">Wayfinder is a separate paid tool. Any member can get it, Ohana or Pro.</p>
-  <div class="lp-asked"><b>Often asked:</b><p>&ldquo;Hey Scottie, I&rsquo;m planning a trip with my points but just don&rsquo;t know where to start. Do you by chance do full service with a fee? I don&rsquo;t have the time or expertise. I&rsquo;m busy!!&rdquo;</p><p><b>Me:</b> &ldquo;Sure.&rdquo;</p></div>
-  <div class="lp-tools">
-
-   <article class="lp-tool">
-    <div class="lp-tool-img" style="background-image:linear-gradient(180deg,rgba(27,36,48,.05),rgba(27,36,48,.85)),url('/v2/img/vegas.jpg');height:190px"><span>Wayfinder, one time</span></div>
-    <div class="lp-tool-b">
-     <p class="lp-pain">Just one trip coming up?</p>
-     <p>2 routes with Scottie&rsquo;s Wayfinder tool: one outbound, one return. You can search up to 5 dates for each route, in case the first date doesn&rsquo;t have flights you like.</p>
-     <div class="lp-cost"><em>What does it cost?</em><b>$100 one time</b></div>
+  <div class="lp-asked"><p>&ldquo;Hey Scottie, I&rsquo;m planning a trip with my points but just don&rsquo;t know where to start. Do you by chance do full service with a fee? I don&rsquo;t have the time or expertise for this. I&rsquo;m busy!!&rdquo;</p><p>Me: &ldquo;Sure.&rdquo;</p></div>
+  <article class="lp-tool lp-wf">
+   <div class="lp-wf-top">
+    <i style="background-image:url('/v2/img/vegas.jpg')"></i><i style="background-image:url('/v2/img/tokyo.jpg')"></i>
+    <div class="lp-wf-t"><h3>Wayfinder</h3><p>Save 10 to 20 hours of research per flight, and book with confidence.</p></div>
+   </div>
+   <div class="lp-tool-b">
+    <p class="lp-pain">Spending hours on airline sites trying to make your points work?</p>
+    <p>Let Scottie find your flights: the actual award flights your points can book, and how to book them, step by step. You can search up to 5 dates for each route, in case the first date doesn&rsquo;t have the flights you like.</p>
+    <p class="lp-wf-q">What does it cost?</p>
+    <div class="lp-wf-p">
+     <div><em>One trip</em><b>$100*</b><span>one time</span><p>2 routes: an outbound and a return</p></div>
+     <div><em>Monthly</em><b>$150</b><span>per month</span><p>Up to 6 routes per month</p></div>
+     <div><em>6 months</em><b>$600</b><span>for 6 months</span><p>Up to 6 routes per month</p></div>
+     <div><em>12 months</em><b>$1,000</b><span>for 12 months</span><p>Up to 6 routes per month</p></div>
     </div>
-   </article>
-
-   <article class="lp-tool">
-    <div class="lp-tool-img lp-save" style="background-image:linear-gradient(180deg,rgba(27,36,48,.25),rgba(27,36,48,.9)),url('/v2/img/tokyo.jpg')"><span>Wayfinder subscription<em>Save 10 to 20 hours of research per flight, and book with confidence.</em></span></div>
-    <div class="lp-tool-b">
-     <p class="lp-pain">Spending hours on airline sites trying to make your points work?</p>
-     <p>Let Scottie find your flights: the actual award flights your points can book, and how to book them, step by step. You get up to 6 routes per month. That&rsquo;s 3 round trips, or 6 one-way flights.</p>
-     <div class="lp-cost"><em>What does it cost?</em><b>$150 per month</b><b>$600 for 6 months</b><b>$1,000 for 12 months</b></div>
-     <p class="lp-inc">Pro Membership is included.</p>
-    </div>
-   </article>
-
-  </div>
+    <p class="lp-wf-n">6 routes is 3 round trips, or 6 one-way flights. Pro Membership is included with the monthly, 6-month, and 12-month plans.<br>*Pro Membership is not included with one trip.</p>
+   </div>
+  </article>
  </section>
 
  <section class="lp-sec">
@@ -1043,7 +1043,7 @@ html.hrt-wait #app{visibility:hidden}
   <ol class="lp-steps">
    <li><b>Join our Ohana.</b> Tell Scottie about your cards and where you want to go.</li>
    <li><b>Add your cards and points.</b> See your renewal dates and where your points can take you.</li>
-   <li><b>Go Pro now, or whenever you&rsquo;re ready.</b> Get the full Atmos Points Calendar: 330 days, economy and business.</li>
+   <li><b>Get your coaching.</b> Scottie tells you which card to get next, and how to use the points you earn.</li>
   </ol>
   <div class="lp-cta lp-cta-end">
    <button type="button" class="lp-btn lp-btn-main" onclick="window.HRT_ACT&&HRT_ACT.join(event)">Join our Ohana</button>
