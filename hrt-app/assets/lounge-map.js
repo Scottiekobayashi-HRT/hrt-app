@@ -7,8 +7,8 @@
    cards are picked for them (setWallet); everyone else picks by hand (kept in this browser).
    Everything lives in a shadow root so none of these styles touch the dashboard.
 
-   3D (Dec 25, 2026): with opts.d3 = { level: fn, base: 'assets/' } a "See it in 3D" button shows. Pro members get
-   lounge-3d.js, loaded on the first tap; everyone else sees what Pro adds. The website copy has no d3, so no button.
+   3D (Dec 25, 2026): with opts.d3 = { base: 'assets/' } a "See it in 3D" button shows. Every member gets
+   lounge-3d.js, loaded on the first tap (Scottie, Dec 29: an Ohana tool, not a Pro one). The website copy has no d3, so no button.
 
    mount(host, { lounges, site, d3 }) returns { show(id), mine(), setWallet(cardIds), resize() }.
    The lounge list itself stays in app.js (LOUNGES), shared with My Wallet through connect.js. */
@@ -419,7 +419,7 @@
     /* 3D view */
     '.gl3,.ov3{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .35s}.ov3{pointer-events:none}.gl3{outline:none;touch-action:pan-y}:host(.full) .gl3{touch-action:none}',
     ':host(.is3) .gl3,:host(.is3) .ov3{opacity:1;visibility:visible}:host(.is3) .quick{display:none!important}:host(.is3) .lab{box-shadow:0 2px 8px rgba(10,20,34,.3)}',
-    '.see3{position:absolute;right:12px;bottom:12px;z-index:3;border:2px solid #fff;border-radius:999px;background:#fde7da;color:#9c3f12;font-weight:800;font-size:15px;min-height:48px;padding:0 20px;box-shadow:0 8px 22px rgba(10,20,34,.32);display:flex;align-items:center;gap:8px}.see3 i{font-style:normal;font-size:11.5px;background:#9c3f12;color:#fff;border-radius:6px;padding:2px 7px}.see3[disabled]{opacity:.85}',
+    '.see3{position:absolute;right:12px;bottom:12px;z-index:3;border:2px solid #fff;border-radius:999px;background:#fde7da;color:#9c3f12;font-weight:800;font-size:15px;min-height:48px;padding:0 20px;box-shadow:0 8px 22px rgba(10,20,34,.32);display:flex;align-items:center;gap:8px}.see3[disabled]{opacity:.85}',
     ':host(.is3) .see3,:host(.ph:not(.full)) .see3{display:none}:host(.ph.full) .see3{right:auto;left:12px;top:12px;bottom:auto}',
     '.bar3{position:absolute;left:12px;top:12px;z-index:3;display:none;flex-wrap:wrap;gap:8px;max-width:calc(100% - 80px)}:host(.is3) .bar3{display:flex}:host(.is3.wide.nolist:not(.full)) .bar3{top:60px}',
     '.seg3{display:flex;background:var(--navy);border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(10,20,34,.3)}.seg3 button{border:0;background:none;color:#dbe3eb;font-weight:700;font-size:13.5px;min-height:38px;padding:0 11px;border-radius:9px}.seg3 button[aria-pressed=true]{background:#fff;color:#1b2430}',
@@ -428,7 +428,6 @@
     '.turn{display:none}:host(.is3) .turn{display:grid}' +
     ':host(.ph.is3) .card{max-height:54%}:host(.mid.is3) .card{max-height:62%}',
     ':host(.ph) .seg3 button{font-size:12.5px;padding:0 8px}:host(.ph) .bar3{gap:6px;max-width:calc(100% - 72px)}:host(.ph) .bar3 select,:host(.ph) .tour3{font-size:12.5px;padding:0 9px}:host(.ph) .near3{font-size:12.5px}',
-    '.lock3{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 28px));height:max-content;z-index:7;background:#1b2430;color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 18px 50px rgba(10,20,34,.5)}.lock3 h3{font-family:var(--d);font-weight:800;font-size:21px;line-height:1.2;margin:0 40px 8px 0}.lock3 p{margin:0 0 16px;font-size:15px;line-height:1.5}.lock3 a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:#fde7da;color:#9c3f12;font-weight:800}.lock3 .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:1}',
     '@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}'
   ].join("");
 
@@ -478,8 +477,7 @@
             (D3 ? '<button type="button" class="see3" data-a="go3">See it in 3D</button>' +
               '<div class="bar3"><div class="seg3"><button type="button" data-a="go2" aria-pressed="false">Flat map</button><button type="button" aria-pressed="true">3D</button></div>' +
               '<div class="seg3 t3"><button type="button" data-t="day" aria-pressed="true">Day</button><button type="button" data-t="sunset" aria-pressed="false">Sunset</button><button type="button" data-t="night" aria-pressed="false">Night</button></div>' +
-              '<select class="gate3" aria-label="Find my gate"><option value="">Find my gate</option></select><button type="button" class="tour3" data-a="tour3">Lounge tour</button><p class="near3" hidden></p></div>' +
-              '<div class="lock3" role="dialog" aria-label="3D airport" hidden><button type="button" class="x" data-a="unlock3" aria-label="Close">×</button><h3>The 3D airport is for Pro members</h3><p>You still have the flat map with every gate and every lounge. Pro adds the 3D view, sunset and night, and the lounge tour.</p><a href="/#page=pro" target="_top">See what Pro includes</a></div>' : '') +
+              '<select class="gate3" aria-label="Find my gate"><option value="">Find my gate</option></select><button type="button" class="tour3" data-a="tour3">Lounge tour</button><p class="near3" hidden></p></div>' : '') +
             '<button type="button" class="explore" data-a="full">' + FULL_IC.replace("<svg", '<svg aria-hidden="true"') + 'Tap to explore the map</button>' +
             '<div class="card" role="dialog" aria-live="polite"></div><div class="list" aria-label="All lounges"></div><div class="pick" aria-label="What gets you in"></div>' +
           '</div>' +
@@ -794,7 +792,7 @@
     map.addEventListener("touchmove", function (e) { if (full && !e.target.closest(".card,.list,.pick")) e.preventDefault(); }, { passive: false });
 
     /* ---------- gestures ---------- */
-    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.mapside,.see3,.bar3,.lock3";
+    var pts = new Map(), drag = null, pinch = null, hintT, UI = ".pin,.ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.mapside,.see3,.bar3";
     function showHint(t) { hint.textContent = t; hint.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(function () { hint.classList.remove("on"); }, 1400); }
     map.addEventListener("pointerdown", function (e) {
       if (is3 || busy3 || e.target.closest(UI)) return;
@@ -860,7 +858,7 @@
       e.preventDefault();
     });
     var ACTIONS = {
-      go3: function () { go3(); }, go2: function () { go2(); }, tour3: function () { runTour(); }, unlock3: function () { $(".lock3").hidden = true; },
+      go3: function () { go3(); }, go2: function () { go2(); }, tour3: function () { runTour(); },
       turnl: function () { stopTour(); g3.turn(-.5); }, turnr: function () { stopTour(); g3.turn(.5); },
       in: function (z) { if (is3) { g3.zoom(.68); return; } animateTo({ s: Math.min(fitS * 6, view.s * 1.5), x: z.w / 2 - (z.w / 2 - view.x) * 1.5, y: z.h / 2 - (z.h / 2 - view.y) * 1.5 }, 250); },
       out: function (z) { if (is3) { g3.zoom(1.47); return; } var f = Math.max(fitS * .9, view.s / 1.5) / view.s; animateTo({ s: view.s * f, x: z.w / 2 - (z.w / 2 - view.x) * f, y: z.h / 2 - (z.h / 2 - view.y) * f }, 250); },
@@ -878,18 +876,16 @@
     };
     root.addEventListener("click", function (e) { var a = e.target.closest("[data-a]"); if (a && ACTIONS[a.dataset.a]) ACTIONS[a.dataset.a](size()); });
 
-    /* ---------- 3D (Pro members) ---------- */
+    /* ---------- 3D ---------- */
     var touring = false, hinted = false;
-    function level3() { try { return D3.level() || "guest"; } catch (_) { return "guest"; } }
     function load3(src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = (D3.base || "assets/") + src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(src)); }; document.head.appendChild(s); }); }
     function go3() {
       if (is3 || busy3) return;
-      if (level3() !== "pro") { $(".lock3").hidden = false; return; }
       var b = $(".see3"); busy3 = true; b.disabled = true; b.textContent = "Building the airport...";
       (window.THREE ? Promise.resolve() : load3("vendor/three-0.159.0.min.js")).then(function () { return window.HRT_LOUNGE_3D ? 0 : load3("lounge-3d.js"); })
         .then(function () { return new Promise(function (ok) { setTimeout(ok, 40); }); }).then(function () {
           if (!g3) { g3 = window.HRT_LOUNGE_3D.create({ map: map, osm: OSM, lounges: L, still: reduce, small: window.matchMedia && matchMedia("(pointer: coarse)").matches,
-              skip: function (e) { return !!(e.target.closest && e.target.closest(".ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.see3,.bar3,.lock3")); }, place: placePins, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
+              skip: function (e) { return !!(e.target.closest && e.target.closest(".ctl,.quick,.card,.list,.pick,.explore,.minebar,.legend,.see3,.bar3")); }, place: placePins, touched: stopTour, lost: function () { if (is3) go2(true); g3 = null; root.querySelectorAll(".gl3,.ov3").forEach(function (c) { c.remove(); }); showHint("3D stopped. Tap See it in 3D to start it again."); } });
             $(".gate3").innerHTML = '<option value="">Find my gate</option>' + "ABCDEFG".split("").map(function (k) { return '<optgroup label="Gates ' + k + '">' + g3.gates.filter(function (g) { return g[0] === k; }).sort(function (a, c) { return a.slice(1) - c.slice(1); }).map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</optgroup>"; }).join("");
             if (document.documentElement.getAttribute("data-theme") === "dark") time3("night"); }
           cancelAnimationFrame(anim); g3.sel(selected);
@@ -902,7 +898,7 @@
       var t = clampView(homeView()), end = function () { is3 = false; host.classList.remove("is3"); map.setAttribute("aria-label", "Airport map. Drag to move, use plus and minus to zoom."); view = homeView(); apply(); };
       if (selected) select(null); if (now) { g3.stop(); end(); } else g3.leave(t, end);
     }
-    function label3() { var pro = level3() === "pro"; $(".see3").innerHTML = "See it in 3D" + (pro ? "" : " <i>Pro</i>"); }
+    function label3() { $(".see3").textContent = "See it in 3D"; }
     function time3(k) { g3.time(k); root.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.t === k); }); }
     function stopTour() { if (!tour) return; clearTimeout(tour); tour = 0; $(".tour3").textContent = "Lounge tour"; }
     function runTour() {
