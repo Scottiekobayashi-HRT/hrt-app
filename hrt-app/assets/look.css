@@ -21,12 +21,19 @@
   /* smaller laptops: two rows of two, not three and one */
   /* always 4 across, two rows, every box the same size (Scottie, Dec 29). Only a very narrow page goes to 2 across. */
   .hb-grid,.hb-grid.hb-row2{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
-  @container (max-width:847px){.hb-grid>div:not([class*=wide])>button{padding:18px 16px 16px !important;min-height:158px !important}.hb-grid>div:not([class*=wide])>button>span>b{font-size:18px !important}.hb-grid>div:not([class*=wide])>button>span:last-child{font-size:14px !important}}
+  /* Dec 29, afternoon (Scottie): the bottom 4 are smaller and centered; what opens under them uses the full width */
+  @container (min-width:760px){
+    .hb-grid.hb-row2{grid-template-columns:1fr repeat(4,160px) 1fr !important}
+    .hb-row2>.hb2-c1{grid-column:2}.hb-row2>.hb2-c2{grid-column:3}.hb-row2>.hb2-c3{grid-column:4}.hb-row2>.hb2-c4{grid-column:5}
+    .hb-row2 .cv0{left:calc(50% - 262.5px) !important}.hb-row2 .cv1{left:calc(50% - 88.5px) !important}.hb-row2 .cv2{left:calc(50% + 85.5px) !important}.hb-row2 .cv3{left:calc(50% + 259.5px) !important}
+  }
+  @container (max-width:619px){.hb-row2 .hb-conn{display:none}}
+  @container (max-width:847px){.hb-grid:not(.hb-row2)>div:not([class*=wide])>button{padding:18px 16px 16px !important;min-height:158px !important}.hb-grid:not(.hb-row2)>div:not([class*=wide])>button>span>b{font-size:18px !important}.hb-grid:not(.hb-row2)>div:not([class*=wide])>button>span:last-child{font-size:14px !important}}
   @container (max-width:619px){.hb-grid,.hb-grid.hb-row2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
   @container (min-width:848px){
     main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hrt-hero[style*="--hero"]{min-height:292px;box-sizing:border-box}
     main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hrt-hero[style*="--hero"] h1{font-size:44px !important}
-    main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hb-grid>div>button{min-height:178px !important;padding-bottom:20px !important}
+    main:not(:has(.hb-grid>div>button[aria-expanded="true"])) .hb-grid:not(.hb-row2)>div>button{min-height:178px !important;padding-bottom:20px !important}
   }
 }
 @media (min-width:861px) and (prefers-reduced-motion:reduce){.hb-grid>div>button,#app nav[aria-label="Main"] .n2-subs button{transition:none !important}.hb-grid>div>button:hover{transform:none}}

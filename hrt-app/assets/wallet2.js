@@ -1399,6 +1399,7 @@
     if (root && page === "redeem" && document.body.contains(root)) { root.innerHTML = pageRedeem(); return; }
     if (root && page === "deals" && document.body.contains(root)) { root.innerHTML = pageDeals(); return; }
     if (root && page === "wfbal" && document.body.contains(root)) { root.innerHTML = pageWfBal(); return; }
+    var mn = document.getElementById("hrtMyNext"); if (mn) paintNext(mn);
     paintHome(); var hm = document.getElementById("hrtW2Home"); if (hm && (S.wallet || S.err)) hm.setAttribute("data-done", "1");
     if (!root || !document.body.contains(root)) return;
     var h;
@@ -1635,6 +1636,32 @@
     paintHome(); if (S.wallet || S.err) el.setAttribute("data-done", "1");
   }
 
+  /* My Coaching (Dec 29, Scottie): this member's own next steps, from their wallet and Scottie's next card pick */
+  function paintNext(el) {
+    var smp = el.getAttribute("data-sample") === "1", keep = S.wallet;
+    if (smp && !S.sample) S.wallet = sampleWallet();
+    if (!S.wallet) { S.wallet = keep; if (!S.loading && !S.err) load(); if (S.err) el.innerHTML = '<span class="h2-wait" data-ok="1">' + esc(S.err) + "</span>"; return; }
+    var t = today(), rows = [], list = active(S.wallet), nc = S.wallet.ops && S.wallet.ops.nextCard;
+    var add = function (go, a, b) { rows.push('<button type="button" class="mn-row" data-mn="' + go + '"><span><b>' + a + "</b><small>" + b + "</small></span><em aria-hidden=\"true\">&rsaquo;</em></button>"); };
+    if (!list.length) add("cards", "Add the cards you have", "It takes about 2 minutes. Then Scottie can plan your next steps.");
+    else {
+      var d = nc && nc.date ? parseOpened(nc.date) : null, days = d ? dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d) : null;
+      if (days !== null && days > 0) add("card", "Next card: apply around " + MON[d.m - 1] + " " + d.d, "No action needed yet. Scottie will text you the link and steps when it&#39;s time.");
+      else if (days !== null) add("card", "It&#39;s time for your next card", "See Scottie&#39;s pick and how to apply.");
+      else add("card", "Scottie is picking your next card", "He looks at your cards, your points, and where you want to go.");
+      var fee = list.map(function (e) { return { e: e, f: feeOf(e, t) }; }).filter(function (x) { return x.f && x.f.days <= 90; }).sort(function (a, b) { return a.f.days - b.f.days; })[0];
+      if (fee) { var rec = REC[fee.e.status]; add("fee", nick(fee.e) + ": " + money(cardFor(fee.e).fee) + " annual fee posts " + monDay(fee.f), rec ? "Scottie recommends: " + esc(rec) + "." : "Decide: keep, downgrade, or cancel."); }
+      var cr = creditsAll(t).timed.filter(function (x) { return x.b.unit === "usd" && x.b.amount > 0 && !x.p.bonus; })[0];
+      if (cr) add("credit", "Use it or lose it: " + esc(perkLabel(cr.b)), nick(cr.e) + ". " + (cr.p.activate ? "Activate by " : "Use by ") + MON[cr.p.end.m - 1] + " " + cr.p.end.d + ".");
+      var pts = (S.wallet.points || []).filter(function (p) { return p.balance > 0; }).sort(function (a, b) { return b.balance - a.balance; })[0];
+      if (pts) { var pr = PROGRAMS.filter(function (x) { return x.id === pts.program; })[0]; add("points", "I have " + fmtNum(pts.balance) + " " + esc(pr ? (pr.short || pr.label) : pts.name) + (/point|mile/i.test(pr ? (pr.short || pr.label) : pts.name || "") ? "" : " points"), "See how to turn them into a trip."); }
+      else add("bal", "Add your points and miles", "Then you can see where they can take you.");
+    }
+    S.wallet = keep; el.innerHTML = '<div data-ok="1">' + rows.join("") + "</div>";
+    el.onclick = function (ev) { var b = ev.target.closest("[data-mn]"), g = window.HRT_MYNEXT_GO; if (b && g && g[b.getAttribute("data-mn")]) g[b.getAttribute("data-mn")](); };
+  }
+  function checkNext() { var el = document.getElementById("hrtMyNext"); if (el && !el.querySelector("[data-ok]")) { if (!first && el.getAttribute("data-first")) first = el.getAttribute("data-first"); paintNext(el); } }
+
   /* ---------- mount ---------- */
   function check() {
     var el = document.getElementById("hrtW2");
@@ -1660,8 +1687,8 @@
     if (pg !== page || fn !== first || tr !== S.tier) { page = pg; first = fn; S.tier = tr; S.ui = {}; S.msg = ""; paint(); }
   }
   function start() {
-    new MutationObserver(function () { check(); checkHome(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample", "data-tier"] });
-    check(); checkHome();
+    new MutationObserver(function () { check(); checkHome(); checkNext(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample", "data-tier"] });
+    check(); checkHome(); checkNext();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.HRT_WALLET2 = { _test: { nextRenewal: nextRenewal, nextFeeDate: nextFeeDate, periodEnd: periodEnd, matchCard: matchCard, shortName: shortName } };
