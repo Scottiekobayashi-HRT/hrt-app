@@ -1139,7 +1139,7 @@
       "<span>Consider how many trips you take each year, and decide what that&#39;s worth to you in time saved and money saved.</span>" +
       "<span>Similar services out there typically charge $200 per person, per itinerary.</span></div>" +
       '<div style="' + H.grp + '; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3a4452; line-height: 1.45"><b style="font-size: 14.5px; color: #1b2430">What does it cost?</b>' +
-      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 routes: one going, one coming home. A route is one departure city and one arrival city. You can search up to 5 dates for each route (like your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
+      '<span><b style="color: #1b2430">One time: $100.</b> You get 2 routes: one outbound, one return. A route is one departure city and one arrival city. You can search up to 5 dates for each route (like your date, plus 2 days before and 2 days after). If the research would take you 10 hours, $100 is like valuing your time at $10 an hour.</span>' +
       '<span><b style="color: #1b2430">Plans, up to 6 routes per month:</b> $150 per month, $600 for 6 months, or $1,000 for 12 months. Up to 6 unused routes carry over to the next month. The full Atmos Points Calendar is included.</span>' +
       "<span>Want a longer plan? It starts when your current one ends.</span>" +
       '<span style="font-size: 12.5px; color: #6e6e73">Award seats change all the time. Wayfinder shows what was open when it searched, and you book it yourself. Make sure you have the points for your trip.</span></div>' +
@@ -1241,32 +1241,34 @@
       '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Scottie&#39;s picks for open Hawaiian and Alaska award seats from Honolulu.</span>' +
       '<span style="font-size: 13px; font-weight: 700; color: #0f5c6e; padding: 0 6px">' + note + "</span>" + body + "</section>";
   }
-  /* Dec 21 v2 (Scottie): Global Award Deals = deals on all airlines, booked with points and miles. Not Atmos award seats.
-     Japan: ANA via United. U.S. Mainland: American booked with Atmos points. Global: Hawaiian through a bank travel portal
-     (it's a paid ticket, so it still earns Atmos points and status). SAMPLE content until a weekly deal list is filled in. */
-  var GDEALS = [
-    { k: "Japan", img: "tokyo.jpg", route: "Honolulu to Tokyo (NRT)", air: "ANA", cabin: "Economy, nonstop", how: "Book with <b style=\"color: #1b2430\">United MileagePlus</b>: about 35,000 United miles plus about $40", banks: ["chase"],
-      steps: ["Check the seat first: on united.com, search Honolulu to Tokyo (NRT) with miles on your date and look for ANA flights.", "Open a free United MileagePlus account if you don&#39;t have one. The name must match your bank account.", "Transfer your Chase points to United. Only transfer what you need: transferred points can&#39;t come back.", "Book on united.com with your miles, and pay the taxes and fees with your card."] },
-    { k: "U.S. Mainland", img: "nyc.jpg", route: "Honolulu to New York (JFK)", air: "American Airlines", cabin: "Economy, 1 stop", how: "Book with <b style=\"color: #1b2430\">Atmos points</b>: about 30,000 points plus about $6", prog: "atmos",
-      steps: ["On alaskaair.com, search Honolulu to New York with points on your date. American flights show up next to Alaska&#39;s.", "Pick an American flight. Atmos points book American, a partner airline.", "Book with your Atmos points and pay the taxes and fees with your card. No transfer needed."] },
-    { k: "Global", img: "banner-brisbane.jpg", route: "Honolulu to Sydney", air: "Hawaiian Airlines", cabin: "Economy, nonstop", how: "Book on your <b style=\"color: #1b2430\">bank&#39;s travel portal</b>: a $620 fare is about 41,000 Chase points, 62,000 Capital One miles, or 62,000 Amex points", banks: ["chase", "capone", "amex"],
-      extra: "It&#39;s a paid ticket, so you still earn Atmos points and status for the flight.",
-      steps: ["Log in to Chase Travel, Capital One Travel or Amex Travel.", "Search Honolulu to Sydney on your date and pick the Hawaiian Airlines flight.", "Pay with your points (or part points, part card).", "Add your Atmos number to the booking so the flight earns Atmos points and status."] }];
+  /* Global Award Deals = deals on all airlines, booked with points and miles. Not Atmos award seats.
+     Dec 28 (Scottie): real deals from /api/deals. Ohana Members get the open ones and a count of what Pro has.
+     The server sends the Pro deals only to a Pro login, so they are never in an Ohana Member's page. */
+  function loadGD() {
+    if (S.gd || S.gdLoading) return;
+    S.gdLoading = true;
+    var t = ""; try { var ms = window.$memberstackDom; t = (ms && ms.getMemberCookie && ms.getMemberCookie()) || ""; } catch (e) {}
+    fetch("/api/deals", { headers: t ? { authorization: "Bearer " + t } : {}, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { S.gd = d && d.deals ? d : { deals: [], more: 0, err: 1 }; }, function () { S.gd = { deals: [], more: 0, err: 1 }; })
+      .then(function () { S.gdLoading = false; if (page === "deals") paint(); });
+  }
   var BANKN = { chase: "Chase", amex: "Amex", capone: "Capital One" };
   function gdealCard(d, i, mine) {
-    var key = "gd" + i, open = !!(S.dd && S.dd[key]);
-    var hasAtmos = d.prog === "atmos" && S.wallet && (S.wallet.points || []).some(function (x) { return x.program === "atmos" && x.balance > 0; });
+    var key = "gd" + esc(d.id || i), open = !!(S.dd && S.dd[key]);
     var have = (d.banks || []).filter(function (b) { return mine[b]; }).map(function (b) { return BANKN[b]; });
-    var fit = hasAtmos ? "Works with your Atmos points" : have.length ? "Works with your " + have.join(" and ") + " points" : "";
-    return '<div style="background: #ffffff; border: 1px solid #e3e9f0; border-radius: 16px; overflow: hidden">' +
-      '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'./img/' + d.img + '\') center / cover no-repeat, #1b2430">' +
-      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + d.k + ' deal &middot; Sample</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">' + esc(d.route) + "</b></div>" +
+    var pic = "./img/" + d.img, f = ((S.feed && S.feed.economy) || []).filter(function (x) { return x.dest === d.dest && /^https:\/\/[^'"()\\]+$/.test(x.image || ""); })[0];
+    if (d.dest === "LAX" && f) pic = f.image;
+    var ck = parseOpened(d.checked);
+    return '<div style="background: #ffffff; border: 1px solid ' + (d.pro ? "#d97040" : "#e3e9f0") + '; border-radius: 16px; overflow: hidden">' +
+      '<div style="position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-height: 120px; padding: 12px 14px; color: #ffffff; background: linear-gradient(180deg, rgba(13,27,46,0.05) 0%, rgba(13,27,46,0.55) 50%, rgba(13,27,46,0.95) 100%), url(\'' + pic + '\') center / cover no-repeat, #1b2430">' +
+      '<span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f5c75a">' + (d.pro ? "&#9733; Pro only &middot; " : "") + esc(d.kind) + '</span><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">' + esc(d.route) + "</b></div>" +
       '<div style="padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #3a4452; line-height: 1.45">' +
-      '<span><b style="color: #1b2430">' + esc(d.air) + "</b>, " + esc(d.cabin) + ", one way</span><span>" + d.how + "</span>" + (d.extra ? '<span style="color: #0f5c6e; font-weight: 600">' + d.extra + "</span>" : "") +
-      (fit ? '<span style="font-size: 13px; color: #1f7a3a; font-weight: 700">' + fit + "</span>" : "") +
+      '<span><b style="color: #1b2430">' + esc(d.air) + "</b>, " + esc(d.cabin) + ', one way</span><b style="font-size: 15.5px; color: #1b2430">' + esc(d.price) + "</b><span>For each person: " + esc(d.need) + "</span>" +
+      (have.length ? '<span style="font-size: 13px; color: #1f7a3a; font-weight: 700">Works with your ' + have.join(" and ") + " points</span>" : "") +
+      "<span>" + esc(d.dates) + '</span><span style="color: #0f5c6e; font-weight: 600">' + esc(d.why) + "</span>" +
       '<button type="button" data-act="dd" data-k="' + key + '" aria-expanded="' + open + '" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #c2410c; background: transparent; border: 0; padding: 4px 0 0; cursor: pointer">' + (open ? "Hide the steps &lsaquo;" : "How to book &rsaquo;") + "</button>" +
-      (open ? '<ol style="margin: 4px 0 0; padding-left: 20px; color: #1b2430">' + d.steps.map(function (x) { return '<li style="margin-top: 4px">' + x + "</li>"; }).join("") + '</ol><span style="font-size: 12.5px; color: #6e6e73">Seats and prices change. Check right before you book' + (d.banks && !d.prog && /transfer|Transfer your/.test(d.steps.join(" ")) ? " or transfer points" : "") + ".</span>" : "") +
-      "</div></div>";
+      (open ? "<span><b>The flight I checked:</b> " + esc(d.flight) + '</span><ol style="margin: 4px 0 0; padding-left: 20px; color: #1b2430">' + d.steps.map(function (x) { return '<li style="margin-top: 4px">' + esc(x) + "</li>"; }).join("") + '</ol><span style="background: #fff6dc; border-radius: 10px; padding: 8px 10px; margin-top: 4px"><b>Know this first:</b> ' + esc(d.know) + "</span>" : "") +
+      '<span style="font-size: 12.5px; color: #6e6e73">Checked ' + (ck ? MONTHS[ck.m - 1] + " " + ck.d : "this week") + ". Seats and prices change fast.</span></div></div>";
   }
   /* "Got a trip in mind?" Same card look. The four answers ride along to the Wayfinder page (sessionStorage). */
   function tripCard() {
@@ -1287,10 +1289,15 @@
       "</div></div>";
   }
   function dealsSeats() {
-    var mine = heldBanks();
+    if (!S.gd) loadGD();
+    var mine = heldBanks(), g = S.gd, tier = root.getAttribute("data-tier") || "guest", asOhana = tier === "free" || tier === "guest", grey = '; padding: 14px; font-size: 14.5px; color: #6e6e73">';
+    /* Scottie's "View as: Ohana" shows exactly what an Ohana Member gets. */
+    var list = g ? g.deals.filter(function (d) { return !(asOhana && d.pro); }) : [], more = g ? g.more + (asOhana ? g.deals.length - list.length : 0) : 0;
+    var cards = !g ? '<div style="' + H.grp + grey + "Loading this week&#39;s deals...</div>" : list.length ? list.map(function (d, i) { return gdealCard(d, i, mine); }).join("") : '<div style="' + H.grp + grey + (g.err ? "Deals are unavailable right now. Check back shortly." : "New deals are on the way.") + "</div>";
+    if (more > 0) cards += '<div style="background: #1b2430; color: #ffffff; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-family: Montserrat, sans-serif; font-size: 17px; line-height: 1.25">' + more + " more " + (more === 1 ? "deal" : "deals") + ' for Pro Members</b><span style="font-size: 14px; line-height: 1.45; color: #d6e0ea">Pro Members see every deal I find, business and economy.</span><button type="button" data-act="go" data-pg="pro" style="align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: #f5c75a; background: transparent; border: 0; padding: 4px 0 0; cursor: pointer">See what Pro includes &rsaquo;</button></div>';
     return '<section aria-label="Award seat deals" style="' + H.tile + '">' + H.head("Global Award Deals", "") +
       '<span style="font-size: 13.5px; color: #4a5563; padding: 0 6px">Great deals on all airlines, booked with your points and miles.</span>' +
-      '<div style="display: flex; flex-direction: column; gap: 10px">' + GDEALS.map(function (d, i) { return gdealCard(d, i, mine); }).join("") + tripCard() + "</div></section>";
+      '<div style="display: flex; flex-direction: column; gap: 10px">' + cards + tripCard() + "</div></section>";
   }
   /* Dec 21 (Scottie): the bonus % is the hero, but orange pills mean "tap me". So it's a navy badge with big gold type, not a button look. */
   function hero(pct, small) {
