@@ -144,7 +144,7 @@ def build(member, groups, note=""):
         subject = "%s, %s: now {:,} points".format(m[0] + m[1]) % (leg(k.split("|")[0], w0["dir"] == "out", day(k.split("|")[1]), m[2])["route"], nice(day(k.split("|")[1])))
     lead = "I found Atmos seats for your trip%s." % ("" if len(groups) == 1 else "s")
     btn = "display:inline-block;background:#b4501f;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:99px;padding:10px 20px;font-size:15px"
-    text, body = ([note, ""] if note else []) + [hi, "", lead], []
+    text, body = ["TRIP WATCH FOR ATMOS REWARDS", ""] + ([note, ""] if note else []) + [hi, "", lead], []
     if note:
         subject = "[Test] " + subject
         body.append('<p style="margin:18px 0 0;background:#fdefc8;color:#5f4305;border-radius:12px;padding:12px 16px;font-size:15px">%s</p>' % e(note))
@@ -175,7 +175,7 @@ def build(member, groups, note=""):
     addr = "Yumi Consulting LLC d/b/a Hawaii Reward Travel, Waipahu, HI"
     text += ["", end, "", "See all my trips: " + page, "", "Scottie", "Hawaii Reward Travel", "", foot, addr]
     page_html = ('<div style="background:#eef1f4;padding:20px 10px"><div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1b2430;font-size:17px;line-height:1.5">'
-                 '<div style="background:#13202f;padding:18px 24px"><img src="cid:hrtlogo" alt="Hawaii Reward Travel" style="height:58px;display:block"></div><div style="height:5px;background:#e8924f"></div>'
+                 '<div style="background:#13202f;padding:18px 24px 20px"><img src="cid:hrtlogo" alt="Scottie&#39;s Hawaii Reward Travel" width="172" height="80" style="width:172px;height:80px;display:block;border:0"><div style="margin-top:16px;font-size:26px;line-height:1.2;font-weight:bold;color:#ffffff">Trip Watch <span style="color:#f5c75a;white-space:nowrap">for Atmos Rewards</span></div></div><div style="height:5px;background:#e8924f"></div>'
                  '<div style="padding:22px 24px 26px"><p style="margin:0 0 6px">%s</p><p style="margin:0;font-size:22px;font-weight:bold">%s</p>%s<p style="margin:22px 0 16px">%s</p><a href="%s" style="%s">See all my trips</a><p style="margin:24px 0 0">Scottie<br>Hawaii Reward Travel</p></div>'
                  '<div style="background:#f6f4f1;padding:16px 24px;font-size:13px;color:#4a5563">%s<br><br>%s</div></div></div>') % (e(hi), e(lead), "".join(body), e(end), page, btn, e(foot), addr)
     return subject, "\n".join(text), page_html
@@ -212,7 +212,7 @@ def send(server, sender, to, subject, text, body):
         m["Reply-To"] = os.environ["HRT_REPLY_TO"]
     m.set_content(text)
     m.add_alternative(body, subtype="html")
-    logo = os.path.join(HERE, "assets", "logo.png")
+    logo = os.path.join(HERE, "assets", "trip-watch-logo.png")
     if os.path.exists(logo):
         m.get_payload()[-1].add_related(open(logo, "rb").read(), maintype="image", subtype="png", cid="<hrtlogo>")
     server.send_message(m)
