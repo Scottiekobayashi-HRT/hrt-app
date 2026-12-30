@@ -4,7 +4,7 @@
    GET ?seats=1 with the token: this morning's seats, passed along from the Points Calendar. The calendar checks the same
         login again and gives a shorter page to anyone without the full calendar.
    GET ?pub=1: the public lock used to pack a new file. It can only lock, never open, so it is safe to show.
-   The tools and their seat data are in hrt-app/data/pro-tools.enc. This repo is public, so that file is locked.
+   The tools and their seat data are in hrt-app/data/pro-tools.enc (draft) and pro-tools-live.enc (live). Pack BOTH each time. This repo is public, so that file is locked.
    Only this server can open it: the private half is worked out from MEMBERSTACK_SECRET_KEY and never leaves here.
    If that key is ever changed, pack the file again with the new ?pub=1 value.
    File: 32 bytes one-time public key, 12 bytes IV, then AES-GCM over gzip JSON. NOTHING SECRET IS IN THIS FILE. */
@@ -65,9 +65,11 @@ export async function onRequestGet({ request, env }) {
       if (!c.ok || !c.body) return json({ error: "calendar_" + c.status }, 502);
       return new Response(c.body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex" } });
     }
-    const f = await env.ASSETS.fetch(new URL("/data/pro-tools.enc", request.url));
-    if (!f.ok) return json({ error: "file_missing" }, 502);
-    const tools = await openFile(await f.arrayBuffer(), env);
+    let tools = null; /* the live site and the draft each have their own lock: use the file this server can open */
+    for (const n of ["pro-tools-live.enc", "pro-tools.enc"]) {
+      try { const f = await env.ASSETS.fetch(new URL("/data/" + n, request.url)); if (f.ok) { tools = await openFile(await f.arrayBuffer(), env); break; } } catch (e) { /* not this server's file */ }
+    }
+    if (!tools) return json({ error: "file_missing" }, 502);
     let trips = null; try { trips = JSON.parse((await env.ASK_SCOTTIE.get("tw:" + m.id)) || "null"); } catch (e) { trips = null; }
     return new Response('{"tools":' + tools + ',"trips":' + JSON.stringify(trips) + ',"email":' + JSON.stringify(m.email) + "}", { headers: json({}).headers });
   } catch (e) { return json({ error: "unavailable" }, 502); }
