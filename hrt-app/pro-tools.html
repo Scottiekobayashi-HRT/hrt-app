@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>My Pro Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#msg{color:#1b2430;font:18px/1.5 Inter,system-ui,sans-serif;padding:48px 20px;text-align:center;margin:0}</style></head>
+<body><div id="app"><p id="msg">Opening your Pro tool...</p></div>
+<script>
+/* Shown inside the dashboard (Trip Watch, Weekly Drops, Cash Calendar). The tools come from /api/pro-tools, which checks the
+   login and sends them to Pro Members only. Nothing Pro is in this file. */
+(function(){
+ var app=document.getElementById("app"),up=window.parent!==window?window.parent:null,tool=(location.hash.match(/^#(watch|drops|cash)/)||[])[1]||"watch";
+ var say=function(t){app.innerHTML='<p id="msg">'+t+"</p>"};
+ var tell=function(m){if(up)up.postMessage(m,location.origin)};
+ new ResizeObserver(function(){tell({hrtToolHeight:Math.ceil(app.getBoundingClientRect().height),tool:tool})}).observe(app);
+ var token=function(){try{var w=(up&&up.$memberstackDom)||window.$memberstackDom;return(w&&w.getMemberCookie&&w.getMemberCookie())||""}catch(e){return""}};
+ var tries=0,t="";
+ (function wait(){t=token();if(!t&&tries++<25)return setTimeout(wait,300);if(!t)return say("Please log in to open this Pro tool.");go()})();
+ function go(){
+  var h={authorization:"Bearer "+t};
+  Promise.all([fetch("/api/pro-tools",{headers:h,cache:"no-store"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw d;return d})}),fetch("/api/deals",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.json():{deals:[]}}).catch(function(){return{deals:[]}}),tool==="drops"?null:Promise.race([fetch("/api/pro-tools?seats=1",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.text():null}).catch(function(){return null}),new Promise(function(k){setTimeout(k,12000)})])]).then(function(a){
+   var d=a[0],timer;window.HRT_PAGE=a[2]||null;window.HRT_DEALS=a[1].deals||[];window.HRT_TRIPS=d.trips;window.HRT_EMAIL=d.email||"";
+   window.HRT_SAVE=function(s){clearTimeout(timer);timer=setTimeout(function(){fetch("/api/pro-tools",{method:"PUT",headers:{authorization:"Bearer "+(token()||t),"content-type":"application/json"},body:s}).then(function(r){if(!r.ok)throw 0;window.HRT_SAVED&&HRT_SAVED(true)}).catch(function(){window.HRT_SAVED&&HRT_SAVED(false)})},600)};
+   window.HRT_OPENCAL=function(x){tell({hrtOpenCal:x})};
+   var st=document.createElement("style");st.textContent=d.tools.css;document.head.appendChild(st);
+   var sc=document.createElement("script");sc.textContent="(function(){"+d.tools.js+"})();";document.body.appendChild(sc);
+   app.innerHTML="";hrtMount(hrtMain,d.tools.html,app,tool);
+  }).catch(function(e){say(e&&e.error==="not_pro"?"This tool is for Pro Members.":e&&e.error==="signed_out"?"Please log in to open this Pro tool.":"This tool didn't load. Please refresh the page.")});
+ }
+})();
+</script></body></html>
