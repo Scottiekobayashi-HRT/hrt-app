@@ -17,8 +17,8 @@
  (function wait(){t=token();if(!t&&tries++<25)return setTimeout(wait,300);if(!t)return say("Please log in to open this Pro tool.");go()})();
  function go(){
   var h={authorization:"Bearer "+t};
-  Promise.all([fetch("/api/pro-tools",{headers:h,cache:"no-store"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw d;return d})}),fetch("/api/deals",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.json():{deals:[]}}).catch(function(){return{deals:[]}})]).then(function(a){
-   var d=a[0],timer;window.HRT_DEALS=a[1].deals||[];window.HRT_TRIPS=d.trips;window.HRT_EMAIL=d.email||"";
+  Promise.all([fetch("/api/pro-tools",{headers:h,cache:"no-store"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw d;return d})}),fetch("/api/deals",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.json():{deals:[]}}).catch(function(){return{deals:[]}}),tool==="drops"?null:Promise.race([fetch("/api/pro-tools?seats=1",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.text():null}).catch(function(){return null}),new Promise(function(k){setTimeout(k,12000)})])]).then(function(a){
+   var d=a[0],timer;window.HRT_PAGE=a[2]||null;window.HRT_DEALS=a[1].deals||[];window.HRT_TRIPS=d.trips;window.HRT_EMAIL=d.email||"";
    window.HRT_SAVE=function(s){clearTimeout(timer);timer=setTimeout(function(){fetch("/api/pro-tools",{method:"PUT",headers:{authorization:"Bearer "+(token()||t),"content-type":"application/json"},body:s}).then(function(r){if(!r.ok)throw 0;window.HRT_SAVED&&HRT_SAVED(true)}).catch(function(){window.HRT_SAVED&&HRT_SAVED(false)})},600)};
    window.HRT_OPENCAL=function(x){tell({hrtOpenCal:x})};
    var st=document.createElement("style");st.textContent=d.tools.css;document.head.appendChild(st);

@@ -1,13 +1,15 @@
 /* My Pro Tools: Trip Watch, Weekly Drops, and Cash Calendar (Dec 30, 2026). For Pro Members only.
    GET  with the member's Memberstack token: the tools, plus the trips this member saved.
    PUT  with the token: saves the member's trips (10 at most). Kept in the ASK_SCOTTIE store as "tw:<member id>".
+   GET ?seats=1 with the token: this morning's seats, passed along from the Points Calendar. The calendar checks the same
+        login again and gives a shorter page to anyone without the full calendar.
    GET ?pub=1: the public lock used to pack a new file. It can only lock, never open, so it is safe to show.
    The tools and their seat data are in hrt-app/data/pro-tools.enc. This repo is public, so that file is locked.
    Only this server can open it: the private half is worked out from MEMBERSTACK_SECRET_KEY and never leaves here.
    If that key is ever changed, pack the file again with the new ?pub=1 value.
    File: 32 bytes one-time public key, 12 bytes IV, then AES-GCM over gzip JSON. NOTHING SECRET IS IN THIS FILE. */
 import { isPro } from "./tokyo-map.js";
-const MS_API = "https://admin.memberstack.com", MAX_TRIPS = 10;
+const MS_API = "https://admin.memberstack.com", MAX_TRIPS = 10, CALENDAR = "https://hrt-calendar-pro.pages.dev/calendar";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex" } });
 const te = new TextEncoder();
 const hkdf = async (raw, info) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: te.encode(info) }, await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveBits"]), 256));
@@ -35,12 +37,12 @@ async function proMember(request, env) {
   const m = r.status === 200 ? (await r.json()).data : null;
   if (!m) return { err: json({ error: "member_lookup" }, 502) };
   if (!isPro(m)) return { err: json({ error: "not_pro" }, 403) };
-  return { id: who.id, email: (m.auth && m.auth.email) || "" };
+  return { id: who.id, token: token.trim(), email: (m.auth && m.auth.email) || "" };
 }
 /* Keep only what a trip is made of, so nothing odd is ever stored. */
 export function cleanTrips(d) {
   const str = (x, n) => String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, "").slice(0, n), num = (x, a, b, z) => (Number.isFinite(+x) ? Math.min(b, Math.max(a, Math.round(+x))) : z);
-  const day = (x) => (/^2027-\d\d-\d\d$/.test(x || "") ? x : undefined), mail = (x) => (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x || "") ? str(x, 120) : "");
+  const day = (x) => (/^20\d\d-\d\d-\d\d$/.test(x || "") ? x : undefined), mail = (x) => (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x || "") ? str(x, 120) : "");
   const list = (Array.isArray(d && d.list) ? d.list : []).slice(0, MAX_TRIPS * 3).map((w) => {
     const tos = (Array.isArray(w && w.tos) ? w.tos : []).filter((t) => /^[A-Z]{3}$/.test(t)).slice(0, 3);
     if (!tos.length) return null;
@@ -58,6 +60,11 @@ export async function onRequestGet({ request, env }) {
   try {
     if (new URL(request.url).searchParams.get("pub") === "1") return json({ pub: (await crypto.subtle.exportKey("jwk", await privateKey(env))).x });
     const m = await proMember(request, env); if (m.err) return m.err;
+    if (new URL(request.url).searchParams.get("seats") === "1") {
+      const c = await fetch(CALENDAR + "?mst=" + encodeURIComponent(m.token), { headers: { "sec-fetch-dest": "iframe" } });
+      if (!c.ok || !c.body) return json({ error: "calendar_" + c.status }, 502);
+      return new Response(c.body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex" } });
+    }
     const f = await env.ASSETS.fetch(new URL("/data/pro-tools.enc", request.url));
     if (!f.ok) return json({ error: "file_missing" }, 502);
     const tools = await openFile(await f.arrayBuffer(), env);
