@@ -180,12 +180,13 @@
       if (o.feeAction != null && o.feeAction !== "downgrade" && o.feeAction !== "cancel") throw fail("INVALID", "ops fee action");
       if (o.cardCount != null && !(typeof o.cardCount === "number" && o.cardCount >= 0 && o.cardCount < 100)) throw fail("INVALID", "ops card count");
       /* Dec 29 (Scottie): the card this member is working on right now, filled by HRT once the link is sent.
-         { stage, card, bank, applyUrl, sent, applied, approved, spend, months, deadline, points, until, asOf } */
+         { stage, card, named (true only when Scottie sent a named link), bank, applyUrl, sent, applied, approved, spend, months, deadline, points, until, asOf } */
       if (o.now != null) {
         var nw = o.now;
         if (typeof nw !== "object" || Array.isArray(nw)) throw fail("INVALID", "ops now");
         if (NOW_STAGES.indexOf(nw.stage) < 0) throw fail("INVALID", "ops now stage");
         if (nw.card != null && (typeof nw.card !== "string" || nw.card.length > 60)) throw fail("INVALID", "ops now card");
+        if (nw.named != null && typeof nw.named !== "boolean") throw fail("INVALID", "ops now named");
         if (nw.bank != null && (typeof nw.bank !== "string" || nw.bank.length > 20)) throw fail("INVALID", "ops now bank");
         if (nw.applyUrl != null && !(typeof nw.applyUrl === "string" && nw.applyUrl.length <= 500 && /^https:\/\/[^\s"<>]+$/.test(nw.applyUrl))) throw fail("INVALID", "ops now link");
         ["sent", "applied", "approved", "deadline", "until", "asOf"].forEach(function (k) { if (!isDay(nw[k])) throw fail("INVALID", "ops now " + k); });
