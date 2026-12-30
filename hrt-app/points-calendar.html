@@ -151,14 +151,23 @@
     return t;
   }
   var tries = 0;
-  function get(f) {
+  /* A login check can fail once in a while (Memberstack hiccup), so anything but "signed out" is tried again,
+     up to 3 times, before the page shows a message. Pro members should never see "comes with Pro" by mistake. */
+  function get(f, attempt) {
+    attempt = attempt || 0;
     var t = token();
-    if (!t) return new Promise(function (res, rej) { if (tries++ < 20) setTimeout(function () { get(f).then(res, rej); }, 400); else rej({ code: "signed_out" }); });
+    if (!t) return new Promise(function (res, rej) { if (tries++ < 20) setTimeout(function () { get(f, attempt).then(res, rej); }, 400); else rej({ code: "signed_out" }); });
     return fetch(API + "?f=" + encodeURIComponent(f), { headers: { Authorization: "Bearer " + t }, credentials: "same-origin" })
       .then(function (r) {
         if (r.ok) return r.json();
         return r.json().catch(function () { return {}; }).then(function (b) { throw { code: (b && b.error) || ("http_" + r.status) }; });
-      }, function () { throw { code: "network" }; });
+      }, function () { throw { code: "network" }; })
+      .catch(function (e) {
+        if (e && e.code !== "signed_out" && e.code !== "bad_file" && attempt < 2) {
+          return new Promise(function (res) { setTimeout(res, 1200 * (attempt + 1)); }).then(function () { return get(f, attempt + 1); });
+        }
+        throw e;
+      });
   }
 
   function routesFor(dir) { return (S.index ? S.index.routes : []).filter(function (r) { return dir === "out" ? r.o === "HNL" : r.d === "HNL"; }); }

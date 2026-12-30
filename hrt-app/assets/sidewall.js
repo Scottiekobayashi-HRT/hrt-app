@@ -283,8 +283,12 @@
     if (!pro) showFree();
     else {
       var t = memberToken();
-      fetch("/api/atmos-cal?f=" + encodeURIComponent(o + "-" + d), { headers: { Authorization: "Bearer " + t } })
-        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      var getRoute = function (n) {
+        return fetch("/api/atmos-cal?f=" + encodeURIComponent(o + "-" + d), { headers: { Authorization: "Bearer " + t } })
+          .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+          .catch(function (e) { if (n < 2) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return getRoute(n + 1); }); throw e; });
+      };
+      getRoute(0)
         .then(function (j) {
           var c = j.cabins && j.cabins.economy, band = (c && c.band) || [], f = j.fields || ["date", "miles", "seats", "nonstop"], best = {};
           (c ? c.days : []).forEach(function (a) {
