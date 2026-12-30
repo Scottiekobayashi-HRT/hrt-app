@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scottie's Atmos Points Calendar</title>
+<!-- Dec 30, 2026: the Points Calendar drawn by the dashboard itself, on the dashboard's own address.
+     It replaces the embedded calendar from hrt-calendar-pro.pages.dev, whose cookie Safari, iPhones and
+     strict browsers block. Data: /api/atmos-cal (functions/api/atmos-cal.js) checks the member's login and
+     fetches that member's level (full or free) from the calendar project, server to server.
+     Shown inside the dashboard's Points Calendar page. No seat data is in this file. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --navy: #14202e; --navy2: #1b2430; --ink: #1b2430; --muted: #4a5563; --line: #e4e0da; --paper: #f6f4f1;
+    --gold: #f5c75a; --orange: #d97040; --rust: #a8440f;
+    --best: #f5c75a; --good: #fbe3b0; --fair: #eef0f3; --high: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ffffff; color: var(--ink); font: 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, select { font: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; background: var(--navy); color: #fff; border-radius: 18px; padding: 16px 18px; }
+  .fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .fld > span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #c9d3de; }
+  .seg { display: inline-flex; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 99px; padding: 4px; gap: 4px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; color: #fff; font-weight: 700; font-size: 14px; padding: 8px 14px; min-height: 40px; border-radius: 99px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); }
+  .seg button:disabled { opacity: 0.35; cursor: default; }
+  select { appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231b2430' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--ink); border: 0; border-radius: 99px; padding: 10px 40px 10px 16px; min-height: 44px; font-weight: 700; font-size: 15px; max-width: 100%; cursor: pointer; }
+  .upd { margin-left: auto; font-size: 13px; color: #c9d3de; text-align: right; }
+  .picks { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .picks h3 { flex: none; margin: 0; align-self: center; font: 800 15px Montserrat, sans-serif; color: var(--ink); padding-right: 4px; }
+  .pick { flex: none; border: 1px solid #f0b48c; background: #fdf6ef; border-radius: 14px; padding: 8px 14px; cursor: pointer; text-align: left; min-height: 44px; }
+  .pick b { display: block; font-size: 15px; color: var(--ink); }
+  .pick span { font-size: 13px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); align-items: center; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--line); }
+  .months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .month { border: 1px solid var(--line); border-radius: 18px; padding: 14px; background: #fff; min-width: 0; }
+  .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .mhead h2 { margin: 0; font: 800 19px Montserrat, sans-serif; }
+  .nav { border: 1px solid var(--line); background: #fff; border-radius: 99px; width: 40px; height: 40px; cursor: pointer; font-size: 18px; color: var(--ink); }
+  .nav:disabled { opacity: 0.3; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dow { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; padding: 2px 0 4px; }
+  .day { border: 1px solid transparent; border-radius: 10px; min-height: 56px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: var(--paper); color: #9aa3ad; font-size: 13px; }
+  .day.has { cursor: pointer; color: var(--ink); background: var(--high); border-color: var(--line); }
+  .day.has:hover, .day.sel { outline: 2px solid var(--orange); outline-offset: -1px; }
+  .day.b0 { background: var(--best); border-color: #e2ad3a; }
+  .day.b1 { background: var(--good); border-color: #f0cf88; }
+  .day.b2 { background: var(--fair); }
+  .day .n { font-size: 12px; font-weight: 600; align-self: flex-start; }
+  .day .p { font-weight: 800; font-size: 14px; }
+  .day.blank { background: transparent; }
+  .detail { border: 2px solid var(--ink); border-radius: 18px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; background: #fff; }
+  .detail h3 { margin: 0 0 2px; font: 800 20px Montserrat, sans-serif; }
+  .detail .meta { color: var(--muted); font-size: 15px; }
+  .detail .big { font: 800 28px Montserrat, sans-serif; color: var(--rust); }
+  .book { margin-left: auto; text-decoration: none; font-weight: 700; font-size: 15px; padding: 12px 22px; border-radius: 99px; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); box-shadow: 0 4px 12px rgba(217,112,64,0.28); white-space: nowrap; }
+  .note { font-size: 13px; color: var(--muted); }
+  .msg { border: 1px solid var(--line); border-radius: 18px; padding: 28px; text-align: center; color: var(--muted); background: var(--paper); }
+  .msg button { margin-top: 12px; border: 0; border-radius: 99px; padding: 10px 20px; font-weight: 700; background: linear-gradient(135deg, var(--gold), var(--orange)); color: var(--ink); cursor: pointer; }
+  .free { background: var(--navy2); color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 15px; }
+  @media (max-width: 860px) {
+    .months { grid-template-columns: minmax(0, 1fr); }
+    .upd { margin-left: 0; text-align: left; width: 100%; }
+    .wrap { padding: 12px 12px 32px; }
+    .day { min-height: 50px; }
+    .day .p { font-size: 13px; }
+    .book { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="msg">Opening your calendar...</div></div>
+<script>
+(function () {
+  "use strict";
+  var API = "/api/atmos-cal";
+  var CAB = { economy: "Economy", premium: "Premium Economy", business: "Business", first: "First" };
+  var CAB_ORDER = ["economy", "premium", "business", "first"];
+  var AIR = { AS: "Alaska", HA: "Hawaiian", AA: "American", JL: "JAL", QF: "Qantas" };
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var app = document.getElementById("app");
+  var S = { index: null, route: null, data: {}, dir: "out", dest: "", cab: "economy", m0: 0, sel: "", err: "", loading: true };
+
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function k(n) { if (n == null) return ""; var v = n / 1000; return (Math.round(v * 10) / 10).toString().replace(/\.0$/, "") + "k"; }
+  function pts(n) { return Number(n).toLocaleString("en-US"); }
+  function city(c) { return (S.index && S.index.cities && S.index.cities[c]) || c; }
+  function parseDay(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function nice(s) { var d = parseDay(s); return DOW[d.getDay()] + ", " + MONTHS[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function niceUpd(s) {
+    if (!s) return "";
+    var m = String(s).match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/); if (!m) return "";
+    var d = new Date(+m[1], +m[2] - 1, +m[3]); var t = "";
+    if (m[4]) { var h = +m[4], ap = h < 12 ? "AM" : "PM"; h = h % 12 || 12; t = ", " + h + ":" + m[5] + " " + ap; }
+    return MONTHS[d.getMonth()].slice(0, 3) + " " + d.getDate() + t;
+  }
+  function bookUrl(o, d, day) {
+    return "https://www.alaskaair.com/search/results?A=1&C=0&L=0&O=" + o + "&D=" + d + "&OD=" + day + "&RT=false&ShoppingMethod=onlineaward&awardType=miles";
+  }
+
+  /* The member's Memberstack login. Same site as the dashboard, so it can be read here. */
+  function token() {
+    var t = "";
+    try { var ms = window.parent && window.parent.$memberstackDom; t = (ms && ms.getMemberCookie && ms.getMemberCookie()) || ""; } catch (e) {}
+    if (!t) { try { t = localStorage.getItem("_ms-mid") || ""; } catch (e) {} }
+    if (!t) { try { var m = document.cookie.match(/(?:^|; )_ms-mid=([^;]+)/); if (m) t = decodeURIComponent(m[1]); } catch (e) {} }
+    return t;
+  }
+  var tries = 0;
+  function get(f) {
+    var t = token();
+    if (!t) {
+      return new Promise(function (res, rej) {
+        if (tries++ < 20) setTimeout(function () { get(f).then(res, rej); }, 400);
+        else rej({ code: "signed_out" });
+      });
+    }
+    return fetch(API + "?f=" + encodeURIComponent(f), { headers: { Authorization: "Bearer " + t }, credentials: "same-origin" })
+      .then(function (r) {
+        if (r.ok) return r.json();
+        return r.json().catch(function () { return {}; }).then(function (b) { throw { code: (b && b.error) || ("http_" + r.status), status: r.status }; });
+      }, function () { throw { code: "network" }; });
+  }
+
+  function routesFor(dir) {
+    return (S.index ? S.index.routes : []).filter(function (r) { return dir === "out" ? r.o === "HNL" : r.d === "HNL"; });
+  }
+  function routeKey() { var r = routesFor(S.dir).filter(function (x) { return (S.dir === "out" ? x.d : x.o) === S.dest; })[0]; return r ? r.o + "-" + r.d : ""; }
+  function save() { try { localStorage.setItem("hrtPtsCal", JSON.stringify({ dir: S.dir, dest: S.dest, cab: S.cab })); } catch (e) {} }
+
+  function loadRoute() {
+    var key = routeKey(); if (!key) return;
+    S.sel = "";
+    if (S.data[key]) { S.route = S.data[key]; fixCab(); jumpToFirst(); draw(); return; }
+    S.loading = true; draw();
+    get(key).then(function (d) { S.data[key] = d; if (routeKey() === key) { S.route = d; S.loading = false; fixCab(); jumpToFirst(); draw(); } })
+      .catch(function (e) { S.loading = false; S.err = e.code || "error"; draw(); });
+  }
+  function fixCab() {
+    var c = S.route ? Object.keys(S.route.cabins) : [];
+    if (c.indexOf(S.cab) < 0) S.cab = CAB_ORDER.filter(function (x) { return c.indexOf(x) > -1; })[0] || c[0] || "economy";
+  }
+  function days() {
+    var o = S.route && S.route.cabins[S.cab]; if (!o) return { map: {}, band: [], list: [] };
+    var f = S.route.fields || ["date", "miles", "seats", "nonstop", "air"], map = {}, list = [];
+    o.days.forEach(function (a) { var x = {}; f.forEach(function (n, i) { x[n] = a[i]; }); map[x.date] = x; list.push(x); });
+    return { map: map, band: o.band || [], list: list };
+  }
+  function bandOf(m, b) { if (!b.length) return ""; if (m <= b[0]) return "b0"; if (b[1] && m <= b[1]) return "b1"; if (b[2] && m <= b[2]) return "b2"; return ""; }
+  function startMonth() { var s = parseDay((S.route && S.route.start) || iso(new Date())); return s.getFullYear() * 12 + s.getMonth(); }
+  function endMonth() { var e = parseDay((S.route && S.route.end) || iso(new Date())); return e.getFullYear() * 12 + e.getMonth(); }
+  /* Start on the first month, unless less than a week of it is left: then start on the next one. */
+  function jumpToFirst() {
+    var s = parseDay((S.route && S.route.start) || iso(new Date())), left = new Date(s.getFullYear(), s.getMonth() + 1, 0).getDate() - s.getDate();
+    S.m0 = startMonth() + (left < 7 && startMonth() < endMonth() ? 1 : 0);
+  }
+
+  function monthHtml(mi, D, first, last) {
+    var y = Math.floor(mi / 12), m = mi % 12, d1 = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate();
+    var h = '<div class="month"><div class="mhead">';
+    h += first ? '<button class="nav" data-nav="-1" aria-label="Earlier months"' + (S.m0 <= startMonth() ? " disabled" : "") + '>&lsaquo;</button>' : "<span></span>";
+    h += "<h2>" + MONTHS[m] + " " + y + "</h2>";
+    h += last ? '<button class="nav" data-nav="1" aria-label="Later months"' + (mi >= endMonth() ? " disabled" : "") + '>&rsaquo;</button>' : "<span></span>";
+    h += '</div><div class="grid">';
+    DOW.forEach(function (w) { h += '<div class="dow">' + w + "</div>"; });
+    for (var i = 0; i < d1.getDay(); i++) h += '<div class="day blank"></div>';
+    for (var dd = 1; dd <= n; dd++) {
+      var key = iso(new Date(y, m, dd)), x = D.map[key];
+      if (x) h += '<button type="button" class="day has ' + bandOf(x.miles, D.band) + (S.sel === key ? " sel" : "") + '" data-day="' + key + '" aria-label="' + esc(nice(key) + ", " + pts(x.miles) + " points") + '"><span class="n">' + dd + '</span><span class="p">' + k(x.miles) + "</span></button>";
+      else h += '<div class="day"><span class="n">' + dd + "</span></div>";
+    }
+    return h + "</div></div>";
+  }
+
+  function draw() {
+    if (S.err) {
+      var t = S.err === "signed_out" ? "Please log in again to see your calendar."
+        : S.err === "membership_required" || S.err === "not_pro" ? "The Points Calendar comes with Pro. See Pro plans in My Account."
+        : "We couldn't load the calendar just now.";
+      app.innerHTML = '<div class="msg">' + esc(t) + (S.err === "signed_out" || S.err === "membership_required" ? "" : '<br><button type="button" data-retry="1">Try again</button>') + "</div>";
+      return;
+    }
+    if (!S.index) { app.innerHTML = '<div class="msg">Opening your calendar...</div>'; return; }
+    var rs = routesFor(S.dir);
+    var h = '<div class="bar">';
+    h += '<div class="fld"><span>Trip</span><div class="seg" role="group" aria-label="Direction"><button type="button" data-dir="out" aria-pressed="' + (S.dir === "out") + '">Leaving Honolulu</button><button type="button" data-dir="in" aria-pressed="' + (S.dir === "in") + '">Coming home</button></div></div>';
+    h += '<div class="fld"><span>' + (S.dir === "out" ? "To" : "From") + '</span><select id="dest" aria-label="City">';
+    var regions = {};
+    rs.forEach(function (r) { var c = S.dir === "out" ? r.d : r.o; (regions[r.region || "More"] = regions[r.region || "More"] || []).push({ c: c, r: r }); });
+    Object.keys(regions).forEach(function (g) {
+      h += '<optgroup label="' + esc(g) + '">';
+      regions[g].forEach(function (x) { var f = x.r.from && x.r.from[S.cab]; h += '<option value="' + x.c + '"' + (x.c === S.dest ? " selected" : "") + ">" + esc(city(x.c)) + (f ? " (from " + k(f) + ")" : "") + "</option>"; });
+      h += "</optgroup>";
+    });
+    h += "</select></div>";
+    var have = S.route ? Object.keys(S.route.cabins) : [];
+    h += '<div class="fld"><span>Cabin</span><div class="seg" role="group" aria-label="Cabin">';
+    CAB_ORDER.forEach(function (c) { if (c === "premium" && have.indexOf(c) < 0) return; h += '<button type="button" data-cab="' + c + '" aria-pressed="' + (S.cab === c) + '"' + (have.indexOf(c) < 0 ? " disabled" : "") + ">" + CAB[c] + "</button>"; });
+    h += "</div></div>";
+    h += '<div class="upd">Seats checked ' + esc(niceUpd(S.index.updated)) + "<br>Updated every morning</div></div>";
+    /* Free members: the dashboard shows the "next 30 days, economy" note above this page. */
+
+    if (S.loading || !S.route) { app.innerHTML = h + '<div class="msg">Loading seats...</div>'; return; }
+    var D = days();
+    if (!D.list.length) { app.innerHTML = h + '<div class="msg">No ' + esc(CAB[S.cab] || S.cab) + " seats found on this route right now. Try another cabin or city.</div>"; return; }
+
+    var best = D.list.slice().sort(function (a, b) { return a.miles - b.miles || a.date.localeCompare(b.date); }).slice(0, 6);
+    h += '<div class="picks"><h3>Lowest dates</h3>';
+    best.forEach(function (x) { h += '<button type="button" class="pick" data-day="' + x.date + '"><b>' + k(x.miles) + " points</b><span>" + esc(nice(x.date).replace(/, \d{4}$/, "")) + "</span></button>"; });
+    h += "</div>";
+    var b = D.band;
+    h += '<div class="legend"><span><i style="background:var(--best)"></i>Best deal' + (b[0] ? ", " + k(b[0]) + " or less" : "") + '</span><span><i style="background:var(--good)"></i>Good' + (b[1] ? ", up to " + k(b[1]) : "") + '</span><span><i style="background:var(--fair)"></i>Fair' + (b[2] ? ", up to " + k(b[2]) : "") + '</span><span><i style="background:#fff"></i>Higher</span><span><i style="background:var(--paper)"></i>No seats found</span></div>';
+
+    if (S.sel && D.map[S.sel]) {
+      var x = D.map[S.sel], o = S.route.o, d = S.route.d;
+      h += '<div class="detail" id="detail"><div><h3>' + esc(city(o)) + " to " + esc(city(d)) + "</h3><div class=\"meta\">" + esc(nice(x.date)) + " &middot; " + esc(CAB[S.cab] || S.cab) + "</div></div>";
+      h += '<div><div class="big">' + pts(x.miles) + ' <span style="font-size:16px;color:var(--muted)">Atmos points</span></div><div class="meta">';
+      var bits = [];
+      if (x.seats) bits.push(x.seats >= 9 ? "9 or more seats" : x.seats + (x.seats === 1 ? " seat" : " seats"));
+      if (x.nonstop === true) bits.push("Nonstop"); else if (x.nonstop === false) bits.push("With a stop");
+      if (x.air) bits.push(String(x.air).split(",").map(function (a) { return AIR[a.trim()] || a.trim(); }).join(" and "));
+      h += esc(bits.join(" · ")) + "</div></div>";
+      h += '<a class="book" href="' + esc(bookUrl(o, d, x.date)) + '" target="_blank" rel="noopener">Book on alaskaair.com &rsaquo;</a>';
+      h += '<div class="note" style="width:100%">Seats change fast. These were found when we checked ' + esc(niceUpd(S.route.updated)) + ". Log in to alaskaair.com and search this date to book.</div></div>";
+    }
+
+    var wide = window.innerWidth > 860, show = wide ? 2 : 1, last = Math.min(S.m0 + show - 1, endMonth());
+    h += '<div class="months">';
+    for (var mi = S.m0; mi <= last; mi++) h += monthHtml(mi, D, mi === S.m0, mi === last);
+    h += "</div>";
+    app.innerHTML = h;
+  }
+
+  app.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.retry) { S.err = ""; start(); return; }
+    if (t.dataset.dir && t.dataset.dir !== S.dir) {
+      var prev = S.dest; S.dir = t.dataset.dir;
+      var ok = routesFor(S.dir).some(function (r) { return (S.dir === "out" ? r.d : r.o) === prev; });
+      if (!ok) { var r0 = routesFor(S.dir)[0]; S.dest = r0 ? (S.dir === "out" ? r0.d : r0.o) : ""; }
+      save(); loadRoute(); return;
+    }
+    if (t.dataset.cab && !t.disabled) { S.cab = t.dataset.cab; S.sel = ""; save(); draw(); return; }
+    if (t.dataset.nav && !t.disabled) { S.m0 += +t.dataset.nav; draw(); return; }
+    if (t.dataset.day) {
+      S.sel = t.dataset.day; var d = parseDay(S.sel), mi = d.getFullYear() * 12 + d.getMonth();
+      var show = window.innerWidth > 860 ? 2 : 1; if (mi < S.m0 || mi > S.m0 + show - 1) S.m0 = mi;
+      draw(); var el = document.getElementById("detail"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+  app.addEventListener("change", function (e) { if (e.target.id === "dest") { S.dest = e.target.value; save(); loadRoute(); } });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 150); });
+
+  function start() {
+    S.loading = true; draw();
+    get("index").then(function (ix) {
+      S.index = ix;
+      var saved = {}; try { saved = JSON.parse(localStorage.getItem("hrtPtsCal") || "{}") || {}; } catch (e) {}
+      /* Links into the calendar (Trip Watch and older links): #o=HNL&d=SEA&c=economy, or #r=HNL-SEA */
+      var q = {}; String(location.hash || "").replace(/^#/, "").split("&").forEach(function (kv) { var a = kv.split("="); if (a[0]) q[a[0]] = decodeURIComponent(a[1] || ""); });
+      var rm = /^([A-Z]{3})-([A-Z]{3})$/.exec(q.r || ""); if (rm) { q.o = rm[1]; q.d = rm[2]; }
+      var ho = /^[A-Z]{3}$/.test(q.o || "") ? q.o : "", hd = /^[A-Z]{3}$/.test(q.d || "") ? q.d : "";
+      if (ho || hd) { if ((ho || "HNL") === "HNL") { S.dir = "out"; S.dest = hd; } else { S.dir = "in"; S.dest = ho; } }
+      else { S.dir = saved.dir === "in" ? "in" : "out"; S.dest = saved.dest || ""; }
+      if (CAB[q.c]) S.cab = q.c; else if (CAB[saved.cab]) S.cab = saved.cab;
+      var ok = routesFor(S.dir).some(function (r) { return (S.dir === "out" ? r.d : r.o) === S.dest; });
+      if (!ok) { var pref = routesFor(S.dir).filter(function (r) { return (S.dir === "out" ? r.d : r.o) === "SEA"; })[0] || routesFor(S.dir)[0]; S.dest = pref ? (S.dir === "out" ? pref.d : pref.o) : ""; }
+      loadRoute();
+    }).catch(function (e) { S.loading = false; S.err = e.code || "error"; draw(); });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
