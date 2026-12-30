@@ -13,8 +13,10 @@
  var tell=function(m){if(up)up.postMessage(m,location.origin)};
  new ResizeObserver(function(){tell({hrtToolHeight:Math.ceil(app.getBoundingClientRect().height),tool:tool})}).observe(app);
  var token=function(){try{var w=(up&&up.$memberstackDom)||window.$memberstackDom;return(w&&w.getMemberCookie&&w.getMemberCookie())||""}catch(e){return""}};
- var tries=0,t="";
- (function wait(){t=token();if(!t&&tries++<25)return setTimeout(wait,300);if(!t)return say("Please log in to open this Pro tool.");go()})();
+ var tries=0,again=0,t="",LOGIN='Please log in to open this Pro tool.<br><br><button type="button" onclick="location.reload()" style="min-height:46px;border:0;border-radius:99px;background:#fde3d2;color:#9a3a0b;font:800 16px Inter,system-ui,sans-serif;padding:0 20px;cursor:pointer">Try again</button>';
+ /* the login can be slow to load: wait up to 24 seconds, and if the server says "signed out", ask 3 more times */
+ function wait(){t=token();if(!t&&tries++<80)return setTimeout(wait,300);if(!t)return say(LOGIN);go()}
+ wait();
  function go(){
   var h={authorization:"Bearer "+t};
   Promise.all([fetch("/api/pro-tools",{headers:h,cache:"no-store"}).then(function(r){return r.json().then(function(d){if(!r.ok)throw d;return d})}),fetch("/api/deals",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.json():{deals:[]}}).catch(function(){return{deals:[]}}),tool==="drops"?null:Promise.race([fetch("/api/pro-tools?seats=1",{headers:h,cache:"no-store"}).then(function(r){return r.ok?r.text():null}).catch(function(){return null}),new Promise(function(k){setTimeout(k,12000)})])]).then(function(a){
@@ -24,7 +26,7 @@
    var st=document.createElement("style");st.textContent=d.tools.css;document.head.appendChild(st);
    var sc=document.createElement("script");sc.textContent="(function(){"+d.tools.js+"})();";document.body.appendChild(sc);
    app.innerHTML="";hrtMount(hrtMain,d.tools.html,app,tool);
-  }).catch(function(e){say(e&&e.error==="not_pro"?"This tool is for Pro Members.":e&&e.error==="signed_out"?"Please log in to open this Pro tool.":"This tool didn't load. Please refresh the page.")});
+  }).catch(function(e){if(e&&e.error!=="not_pro"&&again++<3)return setTimeout(wait,1500);say(e&&e.error==="not_pro"?"This tool is for Pro Members.":e&&e.error==="signed_out"?LOGIN:"This tool didn't load. Please refresh the page.")});
  }
 })();
 </script></body></html>
