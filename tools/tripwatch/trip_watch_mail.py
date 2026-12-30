@@ -94,6 +94,8 @@ def matches(S, w):
             back = None
             if q and w["home"]:
                 lo, hi = LEN[w["len"]]
+                if w.get("h1"):  # they picked the days to fly back
+                    lo, hi = max(1, (day(w["h1"]) - d).days), (day(w["h2"]) - d).days
                 for n in range(lo, hi + 1):
                     z = best(S, w, to, not out, d + D.timedelta(n))
                     if z and (back is None or z["miles"] < back[0]["miles"]):
@@ -105,7 +107,7 @@ def matches(S, w):
 
 
 def sig(w):
-    return hashlib.sha256(json.dumps([w.get(k) for k in ("dir", "tos", "when", "cab", "seats", "tier", "non", "air", "home", "len", "kind", "r1", "r2", "max")]).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([w.get(k) for k in ("dir", "tos", "when", "cab", "seats", "tier", "non", "air", "home", "len", "kind", "r1", "r2", "max", "h1", "h2")]).encode()).hexdigest()[:16]
 
 
 def trip(w):
@@ -133,7 +135,7 @@ def build(member, groups):
     total = sum(len(g[1]) for g in groups)
     w0 = groups[0][0]
     subject = "%s: %d date%s to look at" % (w0.get("name") or trip(w0), total, "" if total == 1 else "s") if len(groups) == 1 else "New dates for %d of your trips" % len(groups)
-    lead = "I found something for your trip%s." % ("" if len(groups) == 1 else "s")
+    lead = "I found Atmos seats for your trip%s." % ("" if len(groups) == 1 else "s")
     btn = "display:inline-block;background:#b4501f;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:99px;padding:10px 20px;font-size:15px"
     text, body = [hi, "", lead], []
     for w, rows in groups:
@@ -159,7 +161,7 @@ def build(member, groups):
             body.append('<p style="font-size:15px;color:#4a5563">%s</p>' % e(stop))
     page = SITE + "/#page=tripwatch"
     end = "Seats can go fast, so check Alaska before you make plans or transfer any points."
-    foot = "You're getting this because you saved a trip in Trip Watch, part of HRT Pro. To change a trip or stop these emails, open Trip Watch and tap Edit, Pause, or Remove."
+    foot = "You're getting this because you saved a trip in Trip Watch for Atmos Rewards, part of HRT Pro. To change a trip or stop these emails, open Trip Watch and tap Edit, Pause, or Remove."
     addr = "Yumi Consulting LLC d/b/a Hawaii Reward Travel, Waipahu, HI"
     text += ["", end, "", "See all my trips: " + page, "", "Scottie", "Hawaii Reward Travel", "", foot, addr]
     page_html = ('<div style="background:#eef1f4;padding:20px 10px"><div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1b2430;font-size:17px;line-height:1.5">'

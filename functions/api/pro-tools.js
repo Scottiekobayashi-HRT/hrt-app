@@ -48,6 +48,8 @@ export function cleanTrips(d) {
     if (!tos.length) return null;
     const o = { id: num(w.id, 1, 1e6, 1), dir: w.dir === "in" ? "in" : "out", tos, when: num(w.when, -1, 99, -1), cab: num(w.cab, 0, 1, 0), seats: num(w.seats, 1, 9, 1), tier: w.tier === 2 ? 1 : num(w.tier, 0, 3, 0), non: !!w.non, air: str(w.air || "any", 24), home: !!w.home, len: num(w.len, 0, 3, 1), kind: w.kind === "once" ? "once" : "keep", name: str(w.name, 40) };
     if (o.when === 99) { o.r1 = day(w.r1); o.r2 = day(w.r2); if (!o.r1 || !o.r2) return null; }
+    if (w.fx !== undefined) o.fx = num(w.fx, 0, 7, 3); /* days before or after */
+    if (o.home && day(w.h1) && day(w.h2)) { o.h1 = day(w.h1); o.h2 = day(w.h2); } /* the days they can fly back */
     if (o.tier === 3) o.max = num(w.max, 1000, 1e6, 25000);
     if (w.off) o.off = true; if (w.done) o.done = str(w.done, 20); if (w.just) o.just = true;
     return o;
