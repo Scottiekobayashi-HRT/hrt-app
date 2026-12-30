@@ -309,29 +309,29 @@
   {n:"Bar Acuda",i:"Kauaʻi",a:"Hanalei",ad:"Hanalei",c:"Tapas",s:"unconfirmed",lat:22.2039,lng:-159.4993,u:"https://resy.com/cities/hanalei-hi-hi/venues/bar-acuda"}
  ];
  var RS = { isl:"all", st:"all", q:"", all:false, active:-1, map:null, markers:[] };
- var RS_LABEL = { eligible:"Credit eligible", pending:"Not yet eligible", unconfirmed:"Verify in app" };
+ var RS_LABEL = { eligible:"Credit works", pending:"Not yet", unconfirmed:"Unconfirmed" };
  var RS_ISL = ["Oahu","Maui","Hawaii Island","Kauaʻi"];
  var RS_BOUNDS = { oahu:[[-158.17,21.25],[-157.72,21.42]], maui:[[-156.72,20.60],[-156.35,21.03]], hawaii:[[-155.25,19.55],[-154.95,19.85]], kauai:[[-159.65,21.85],[-159.30,22.25]], all:[[-160.0,19.5],[-154.9,22.3]] };
  function rsMatch(v){ if(RS.isl !== "all" && v.i !== RS.isl) return false; if(RS.st !== "all" && v.s !== RS.st) return false; if(RS.q && (v.n+" "+v.a+" "+v.ad+" "+v.c+" "+v.i).toLowerCase().indexOf(RS.q) < 0) return false; return true; }
  function rsList(){ var rank = { eligible:0, pending:1, unconfirmed:2 }; return V.map(function(v,i){ return { v:v, i:i }; }).filter(function(o){ return rsMatch(o.v); }).sort(function(a,b){ return rank[a.v.s] - rank[b.v.s] || a.v.n.localeCompare(b.v.n); }); }
  function rsHost(v){ return v.u.indexOf("exploretock") > -1 ? "Tock" : "Resy"; }
- function rsPop(v){ return '<div class="rs-pop"><b>'+esc(v.n)+'</b><span>'+esc(v.c)+'<br>'+esc(v.ad)+'<br><strong>'+RS_LABEL[v.s]+'</strong></span><a href="'+esc(v.u)+'" target="_blank" rel="noopener">Open on '+rsHost(v)+' &rarr;</a></div>'; }
+ function rsPop(v){ return '<div class="rs-pop s-'+v.s+'"><em class="st">'+RS_LABEL[v.s]+'</em><b>'+esc(v.n)+'</b><span>'+esc(v.c)+' &middot; '+esc(v.a)+'<br>'+esc(v.ad)+'</span><a href="'+esc(v.u)+'" target="_blank" rel="noopener">Book on '+rsHost(v)+' &#8599;</a></div>'; }
  function rsChips(){
   var base = V.filter(function(v){ return (RS.st === "all" || v.s === RS.st) && (!RS.q || (v.n+" "+v.a+" "+v.c+" "+v.i).toLowerCase().indexOf(RS.q) > -1); });
   $("rsIsl").innerHTML = '<button type="button" class="chipf'+(RS.isl==="all"?'':' plain')+'" data-r-isl="all">All<span class="n">'+base.length+'</span></button>' + RS_ISL.map(function(k){ var on = RS.isl === k; return '<button type="button" class="chipf'+(on?'':' plain')+'" data-r-isl="'+k+'">'+k+'<span class="n">'+base.filter(function(v){ return v.i === k; }).length+'</span></button>'; }).join("");
-  var st = [["all","All"],["eligible","Eligible"],["pending","Not yet"],["unconfirmed","Unconfirmed"]];
+  var st = [["all","Any"],["eligible","Credit works"],["pending","Not yet"],["unconfirmed","Unconfirmed"]];
   $("rsStat").innerHTML = st.map(function(s){ var on = RS.st === s[0]; return '<button type="button" class="chipf'+(on?'':' plain')+'" data-r-st="'+s[0]+'">'+s[1]+'</button>'; }).join("");
  }
  function rsRender(fit){
   var list = rsList(), elig = list.filter(function(o){ return o.v.s === "eligible"; }).length;
   rsChips();
-  $("rsCount").innerHTML = list.length + " " + (list.length === 1 ? "venue" : "venues") + ' <span class="hl">&middot; ' + elig + ' credit eligible</span>';
-  var shown = RS.all ? list : list.slice(0, 24);
+  $("rsCount").innerHTML = list.length + " " + (list.length === 1 ? "restaurant" : "restaurants") + ' <span class="hl">&middot; ' + elig + ' take your credit</span>';
+  var shown = list; /* Dec 30: the new list scrolls, so show every match */
   $("rsGrid").innerHTML = list.length ? shown.map(function(o){ var v = o.v;
-   return '<button type="button" class="rsi s-'+v.s+(RS.active === o.i ? ' on' : '')+'" data-r-i="'+o.i+'"><i></i><span><b>'+esc(v.n)+'</b><small>'+esc(v.a)+' &middot; '+esc(v.c)+'</small></span>'
+   return '<button type="button" class="rsi s-'+v.s+(RS.active === o.i ? ' on' : '')+'" data-r-i="'+o.i+'"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></svg></i><span><b>'+esc(v.n)+'</b><small>'+esc(v.a)+' &middot; '+esc(v.i)+' &middot; '+esc(v.c)+'</small></span><em class="st">'+RS_LABEL[v.s]+'</em>'
     + '<a href="'+esc(v.u)+'" target="_blank" rel="noopener" aria-label="Open '+esc(v.n)+' on '+rsHost(v)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></button>';
   }).join("") : '<div class="rs-empty">No venues match that. Try clearing the search or switching islands.</div>';
-  $("rsMore").hidden = list.length <= 24; $("rsMore").textContent = RS.all ? "Show fewer" : "Show all " + list.length + " venues";
+  $("rsMore").hidden = true; $("rsMore").textContent = RS.all ? "Show fewer" : "Show all " + list.length + " venues";
   rsPins(list, fit);
  }
  function rsPins(list, fit){
@@ -364,12 +364,12 @@
   var it = t.closest("[data-r-i]"); if(it && !t.closest("a")){
    RS.active = +it.getAttribute("data-r-i"); rsHighlight();
    var v = V[RS.active], m = RS.markers[RS.active];
-   if(RS.map){ RS.map.flyTo({ center:[v.lng, v.lat], zoom:15.5, duration:700 }); if(m) setTimeout(function(){ if(!m.getPopup().isOpen()) m.togglePopup(); }, 720); $("resyMap").scrollIntoView({ behavior:"smooth", block:"center" }); }
+   if(RS.map){ RS.map.flyTo({ center:[v.lng, v.lat], zoom:15.5, duration:700 }); if(m) setTimeout(function(){ if(!m.getPopup().isOpen()) m.togglePopup(); }, 720); if(window.innerWidth < 860) $("resyMap").scrollIntoView({ behavior:"smooth", block:"center" }); }
   }
  });
  (function(){ var c = { eligible:0, pending:0, unconfirmed:0 }; V.forEach(function(v){ c[v.s]++; });
   $("rsS1").textContent = V.length; $("rsS2").textContent = c.eligible; $("rsS3").textContent = c.pending; $("rsS4").textContent = c.unconfirmed;
-  $("navResy").textContent = V.length; $("ttResy").textContent = c.eligible + " credit eligible spots";
+  $("navResy").textContent = V.length; $("ttResy").textContent = c.eligible + " spots take your credit";
   rsChips(); rsRender(false);
  })();
  /* Live reminder of how long Resy credits have left. With a wallet, it shows the
