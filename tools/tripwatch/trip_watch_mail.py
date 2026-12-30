@@ -135,6 +135,9 @@ def build(member, groups):
     total = sum(len(g[1]) for g in groups)
     w0 = groups[0][0]
     subject = "%s: %d date%s to look at" % (w0.get("name") or trip(w0), total, "" if total == 1 else "s") if len(groups) == 1 else "New dates for %d of your trips" % len(groups)
+    if total == 1 and len(groups) == 1:  # one flight: say it all in the subject
+        k, m, _ = groups[0][1][0]
+        subject = "%s, %s: now {:,} points".format(m[0] + m[1]) % (leg(k.split("|")[0], w0["dir"] == "out", day(k.split("|")[1]), m[2])["route"], nice(day(k.split("|")[1])))
     lead = "I found Atmos seats for your trip%s." % ("" if len(groups) == 1 else "s")
     btn = "display:inline-block;background:#b4501f;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:99px;padding:10px 20px;font-size:15px"
     text, body = [hi, "", lead], []
