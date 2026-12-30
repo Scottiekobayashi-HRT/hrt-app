@@ -2,7 +2,7 @@ import test from "node:test"; import assert from "node:assert/strict";
 import { DEALS, current, view, onRequestGet } from "../functions/api/deals.js";
 test("Ohana never receives a Pro deal", () => { const v = view(DEALS, false); assert.ok(v.deals.length > 0); assert.ok(v.deals.every((d) => !d.pro)); assert.equal(v.more, DEALS.filter((d) => d.pro).length); });
 test("Pro gets all", () => assert.equal(view(DEALS, true).deals.length, DEALS.length));
-test("old deals hide", () => { assert.equal(current(DEALS, "2027-01-11").length, 4); assert.equal(current(DEALS, "2027-01-30").length, 0); });
+test("old deals hide", () => { assert.equal(current(DEALS, "2027-01-11").length, DEALS.length); assert.equal(current(DEALS, "2027-01-30").length, 0); });
 test("no login, bad login, or broken check means not Pro", async () => {
   const old = globalThis.fetch; const req = (h) => new Request("https://x/api/deals", { headers: h || {} });
   try {
