@@ -1504,7 +1504,8 @@ class Component extends DCLogic {
     Object.keys(LIVE).forEach((k) => { v['toolSrc_' + k] = _host + 'classic?embed=1#' + LIVE[k][0]; });
     /* Dec 15: members with the calendar add-on see the real calendar on its page. The embedded dashboard page checks their
        Memberstack plan and hands the calendar their login, the same way the old dashboard does. */
-    v.calLiveSrc = _host + 'classic?embed=1#atmos';
+    /* Dec 30, 2026: this older page (#page=calendar, reached by old links) shows the new calendar too, not the old one. */
+    v.calLiveSrc = '/points-calendar.html';
     const _lv = LIVE[this.state.pg];
     v.pg_live = !!_lv; v.liveLounge = this.state.pg === 'lounges'; v.livePlain = !!_lv && this.state.pg !== 'lounges'; v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
 
