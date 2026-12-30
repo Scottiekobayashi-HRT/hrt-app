@@ -7,7 +7,7 @@
 
 It never pulls seats itself: it reads finder_data.json. If that file isn't from today or yesterday, it stops.
 A trip's first run only takes notes, so nobody gets an email about dates they could already see. After that, an email goes
-out only for a date that is new or cheaper. One email per member per day, at most.
+out only when a date in the member's price range has new seats or a lower price. One email per member per day, at most.
 TEST_MODE: while it is True, only HRT admin logins get mail. Set it to False to turn this on for every Pro Member.
 No email address is written in this file. The sender is the one send_report.py already uses.
 """
@@ -15,7 +15,7 @@ import os, sys, json, ssl, smtplib, hashlib, secrets, datetime as D, html, urlli
 from email.message import EmailMessage
 
 HERE = os.environ.get("HRT_TRACKER") or os.path.expanduser("~/award-tracker")
-SITE = os.environ.get("HRT_SITE") or "https://v2-test.hrt-app.pages.dev"
+SITE = os.environ.get("HRT_SITE") or "https://tools.hawaiirewardtravel.com"
 TEST_MODE = True
 KEY, STATE = os.path.join(HERE, "tripwatch_key.txt"), os.path.join(HERE, "tripwatch_state.json")
 CITY = {"HND": "Tokyo", "KIX": "Osaka", "LAS": "Las Vegas", "LAX": "Los Angeles", "SFO": "San Francisco", "SAN": "San Diego", "LGB": "Long Beach", "SEA": "Seattle", "PDX": "Portland", "PHX": "Phoenix", "SLC": "Salt Lake City", "JFK": "New York", "ANC": "Anchorage", "MNL": "Manila", "SYD": "Sydney"}
@@ -170,12 +170,21 @@ def build(member, groups):
 
 
 def compare(S, w, old):
+    """Notes to keep, and what's worth an email. A note is the lowest price seen for a date, in range or not. Above the
+    member's limit it is kept as a minus number, so a date that falls into range is reported as a price drop."""
     now = matches(S, w)
-    price = {k: m[0] + m[1] for k, m in now.items()}
+    note = {k: -(m[0] + m[1]) for k, m in matches(S, dict(w, tier=2)).items()}
+    note.update({k: m[0] + m[1] for k, m in now.items()})
     if old is None and w["kind"] != "once":
-        return price, []
-    old = old or {}
-    return price, [(k, m, "Open now" if w["kind"] == "once" else "Just opened" if k not in old else "Price drop: it was {:,} points".format(old[k])) for k, m in now.items() if k not in old or price[k] < old[k]]
+        return note, []
+    old, news = old or {}, []
+    for k, m in now.items():
+        was, cost = old.get(k), m[0] + m[1]
+        if was is not None and abs(was) > cost:
+            news.append((k, m, "Price drop: was {:,} points{}, now {:,}".format(abs(was), " both ways" if m[3] else "", cost)))
+        elif was is None or was < 0:
+            news.append((k, m, "Open now" if w["kind"] == "once" else "Seats just opened"))
+    return note, news
 
 
 def api(method="GET", data=None):

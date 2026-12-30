@@ -46,7 +46,7 @@ export function cleanTrips(d) {
   const list = (Array.isArray(d && d.list) ? d.list : []).slice(0, MAX_TRIPS * 3).map((w) => {
     const tos = (Array.isArray(w && w.tos) ? w.tos : []).filter((t) => /^[A-Z]{3}$/.test(t)).slice(0, 3);
     if (!tos.length) return null;
-    const o = { id: num(w.id, 1, 1e6, 1), dir: w.dir === "in" ? "in" : "out", tos, when: num(w.when, -1, 99, -1), cab: num(w.cab, 0, 1, 0), seats: num(w.seats, 1, 9, 1), tier: num(w.tier, 0, 3, 0), non: !!w.non, air: str(w.air || "any", 24), home: !!w.home, len: num(w.len, 0, 3, 1), kind: w.kind === "once" ? "once" : "keep", name: str(w.name, 40) };
+    const o = { id: num(w.id, 1, 1e6, 1), dir: w.dir === "in" ? "in" : "out", tos, when: num(w.when, -1, 99, -1), cab: num(w.cab, 0, 1, 0), seats: num(w.seats, 1, 9, 1), tier: w.tier === 2 ? 1 : num(w.tier, 0, 3, 0), non: !!w.non, air: str(w.air || "any", 24), home: !!w.home, len: num(w.len, 0, 3, 1), kind: w.kind === "once" ? "once" : "keep", name: str(w.name, 40) };
     if (o.when === 99) { o.r1 = day(w.r1); o.r2 = day(w.r2); if (!o.r1 || !o.r2) return null; }
     if (o.tier === 3) o.max = num(w.max, 1000, 1e6, 25000);
     if (w.off) o.off = true; if (w.done) o.done = str(w.done, 20); if (w.just) o.just = true;

@@ -2,10 +2,10 @@
    GET  the saved trips of members who are Pro right now.
    POST {id, done: {"<trip id>": "January 5"}}: marks trips finished (the one email went out, or the dates have passed).
    The job proves itself with a long random key that stays on the Mac. Only the key's SHA-256 fingerprint is here, and a
-   fingerprint can't be turned back into the key. An empty fingerprint means this is switched off. */
+   fingerprint can't be turned back into the key. An empty fingerprint would switch this off. */
 import { isPro } from "./tokyo-map.js";
 const MS_API = "https://admin.memberstack.com";
-export const FINGERPRINT = "";
+export const FINGERPRINT = "5a1921ae157dceeea8c4384b75c744e04df5af8b5cfaaaf5c1c108c548836c8a";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 export async function allowed(request, print = FINGERPRINT) {
   const key = ((request.headers.get("authorization") || "").match(/^Bearer\s+([A-Za-z0-9_-]{40,})$/) || [])[1];
