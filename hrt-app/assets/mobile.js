@@ -126,7 +126,7 @@
     if (c) { var n = ["hb-c1", "hb-c2", "hb-c3", "hb-c4"].indexOf(c.parentElement.className.split(" ")[0]); if (n > -1) { e.preventDefault(); e.stopPropagation(); goTab(c.getAttribute("aria-expanded") === "true" ? TABS[0] : TABS[n + 1]); return; } }
     /* the menu's Home links are the same as the tabs, and picking anything in the menu closes it */
     var mb = el.closest('nav[aria-label="Main"] button');
-    if (mb) { var name = mb.textContent.trim(), hit = { "Home": 0, "My Stuff": 1, "Build Points": 2, "Redeem Points": 3, "Deals & Transfer Bonuses": 4 }[name];
+    if (mb) { var name = mb.textContent.trim(), hit = { "Home": 0, "My Stuff": 1, "Build My Points": 2, "Redeem My Points": 3, "Deals & Transfer Bonuses": 4 }[name];
       if (hit !== undefined) { e.preventDefault(); e.stopPropagation(); goTab(TABS[hit]); return; }
       setTimeout(function () { window.scrollTo(0, 0); }, 0); }
     if (el.closest('nav[aria-label="Main"]') && el.closest("button,a,[role=link]")) setTimeout(function () { if (app().state.navOpen) app().setState({ navOpen: false }); }, 0);

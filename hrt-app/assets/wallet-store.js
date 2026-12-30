@@ -32,6 +32,7 @@
                    member decides what it means). perkId "other" is the card's
                    Other perks & benefits box.
                    ...future fields kept } ],
+       profile: spend rate and travel goals, step: the member's own card status, ops.now: the card they are on,
        points: [ { program, balance, asOf } ] }
          program: one of POINT_PROGRAMS ("chase", "atmos", ...) once each, or "other"
          with its own id ("o-...") and name (up to 40 characters). balance: whole
@@ -49,6 +50,8 @@
   var MAX_BYTES = 900000; /* Memberstack allows 1MB per member; stop well short */
   /* Card status, set by the member or by HRT. Labels live in wallet.js. */
   var STATUSES = ["keep", "keep-for-now", "min-spend", "min-spend-almost", "downgrade", "cancel", "next", "closed"];
+  /* Where a member is with their current card. Labels live in wallet2.js (My Coaching). */
+  var NOW_STAGES = ["apply", "review", "approved", "spend", "close", "bonus", "denied", "done", "ready", "pause"];
   var PERK_ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
   var OPENED_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
   /* Points and miles programs (Nov 11, Eddie review). Labels live in wallet.js. */
@@ -176,6 +179,39 @@
       /* Nov 16 (Eddie): what to do with that card, and Scottie's application link for the next card */
       if (o.feeAction != null && o.feeAction !== "downgrade" && o.feeAction !== "cancel") throw fail("INVALID", "ops fee action");
       if (o.cardCount != null && !(typeof o.cardCount === "number" && o.cardCount >= 0 && o.cardCount < 100)) throw fail("INVALID", "ops card count");
+      /* Dec 29 (Scottie): the card this member is working on right now, filled by HRT once the link is sent.
+         { stage, card, bank, applyUrl, sent, applied, approved, spend, months, deadline, points, until, asOf } */
+      if (o.now != null) {
+        var nw = o.now;
+        if (typeof nw !== "object" || Array.isArray(nw)) throw fail("INVALID", "ops now");
+        if (NOW_STAGES.indexOf(nw.stage) < 0) throw fail("INVALID", "ops now stage");
+        if (nw.card != null && (typeof nw.card !== "string" || nw.card.length > 60)) throw fail("INVALID", "ops now card");
+        if (nw.bank != null && (typeof nw.bank !== "string" || nw.bank.length > 20)) throw fail("INVALID", "ops now bank");
+        if (nw.applyUrl != null && !(typeof nw.applyUrl === "string" && nw.applyUrl.length <= 500 && /^https:\/\/[^\s"<>]+$/.test(nw.applyUrl))) throw fail("INVALID", "ops now link");
+        ["sent", "applied", "approved", "deadline", "until", "asOf"].forEach(function (k) { if (!isDay(nw[k])) throw fail("INVALID", "ops now " + k); });
+        [["spend", 1e6], ["months", 24], ["points", 1e7]].forEach(function (k) { var x = nw[k[0]]; if (x != null && !(typeof x === "number" && x >= 0 && x <= k[1])) throw fail("INVALID", "ops now " + k[0]); });
+      }
+    }
+    /* Dec 29 (Scottie): spend rate and travel goals, kept by the member in My Stuff.
+       { spend, whose, big: [], where, when, people, asOf, checked } */
+    if (w.profile != null) {
+      var pf = w.profile, day = function (x) { return x == null || x === "" || (typeof x === "string" && DAY_RE.test(x)); };
+      if (typeof pf !== "object" || Array.isArray(pf)) throw fail("INVALID", "profile");
+      ["spend", "whose", "when"].forEach(function (k) { if (pf[k] != null && (typeof pf[k] !== "string" || pf[k].length > 20)) throw fail("INVALID", "profile " + k); });
+      if (pf.big != null && !(Array.isArray(pf.big) && pf.big.length <= 6 && pf.big.every(function (x) { return typeof x === "string" && x.length <= 20; }))) throw fail("INVALID", "profile big");
+      if (pf.where != null && (typeof pf.where !== "string" || pf.where.length > 500)) throw fail("INVALID", "profile where");
+      if (pf.people != null && !(typeof pf.people === "number" && pf.people >= 1 && pf.people <= 20)) throw fail("INVALID", "profile people");
+      if (!day(pf.spendAsOf) || !day(pf.goalsAsOf) || !day(pf.checked)) throw fail("INVALID", "profile date");
+    }
+    /* Dec 29: the member's own answer to "where are you with this card?" { key, stage, on, until, say } */
+    if (w.step != null) {
+      var sp = w.step;
+      if (typeof sp !== "object" || Array.isArray(sp)) throw fail("INVALID", "step");
+      if (typeof sp.key !== "string" || sp.key.length > 120) throw fail("INVALID", "step key");
+      if (NOW_STAGES.indexOf(sp.stage) < 0) throw fail("INVALID", "step stage");
+      if (!(typeof sp.on === "string" && DAY_RE.test(sp.on))) throw fail("INVALID", "step date");
+      if (sp.until != null && !(typeof sp.until === "string" && DAY_RE.test(sp.until))) throw fail("INVALID", "step until");
+      if (sp.say != null && (typeof sp.say !== "string" || sp.say.length > 200)) throw fail("INVALID", "step say");
     }
     return w;
   }
