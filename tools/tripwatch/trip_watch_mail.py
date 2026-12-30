@@ -3,7 +3,10 @@
 
   python3 trip_watch_mail.py --setup     make the key (first time only) and print its fingerprint
   python3 trip_watch_mail.py --dry-run   show what would be sent, send nothing, remember nothing
+  python3 trip_watch_mail.py --test      send one test email, right now, to Scottie only
   python3 trip_watch_mail.py             send
+
+A file named tripwatch_test_request.txt in this folder makes the next morning run send that same test email once.
 
 It never pulls seats itself: it reads finder_data.json. If that file isn't from today or yesterday, it stops.
 A trip's first run only takes notes, so nobody gets an email about dates they could already see. After that, an email goes
@@ -15,9 +18,10 @@ import os, sys, json, ssl, smtplib, hashlib, secrets, datetime as D, html, urlli
 from email.message import EmailMessage
 
 HERE = os.environ.get("HRT_TRACKER") or os.path.expanduser("~/award-tracker")
+sys.path.insert(0, HERE)
 SITE = os.environ.get("HRT_SITE") or "https://tools.hawaiirewardtravel.com"
 TEST_MODE = True
-KEY, STATE = os.path.join(HERE, "tripwatch_key.txt"), os.path.join(HERE, "tripwatch_state.json")
+KEY, STATE, ASK = os.path.join(HERE, "tripwatch_key.txt"), os.path.join(HERE, "tripwatch_state.json"), os.path.join(HERE, "tripwatch_test_request.txt")
 CITY = {"HND": "Tokyo", "KIX": "Osaka", "LAS": "Las Vegas", "LAX": "Los Angeles", "SFO": "San Francisco", "SAN": "San Diego", "LGB": "Long Beach", "SEA": "Seattle", "PDX": "Portland", "PHX": "Phoenix", "SLC": "Salt Lake City", "JFK": "New York", "ANC": "Anchorage", "MNL": "Manila", "SYD": "Sydney"}
 BIZ = {"HND", "KIX", "MNL", "SYD"}
 LEN = [(3, 5), (6, 9), (10, 14), (15, 30)]
@@ -128,7 +132,7 @@ def leg(to, out, d, q):
             "url": link("HNL" if out else to, to if out else "HNL", d.isoformat())}
 
 
-def build(member, groups):
+def build(member, groups, note=""):
     """groups = [(trip, [(key, match, why)])]. Returns the subject, the plain text, and the designed version."""
     e = html.escape
     hi = "Aloha" + (" " + member["first"] if member.get("first") else "") + ","
@@ -140,7 +144,10 @@ def build(member, groups):
         subject = "%s, %s: now {:,} points".format(m[0] + m[1]) % (leg(k.split("|")[0], w0["dir"] == "out", day(k.split("|")[1]), m[2])["route"], nice(day(k.split("|")[1])))
     lead = "I found Atmos seats for your trip%s." % ("" if len(groups) == 1 else "s")
     btn = "display:inline-block;background:#b4501f;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:99px;padding:10px 20px;font-size:15px"
-    text, body = [hi, "", lead], []
+    text, body = ([note, ""] if note else []) + [hi, "", lead], []
+    if note:
+        subject = "[Test] " + subject
+        body.append('<p style="margin:18px 0 0;background:#fdefc8;color:#5f4305;border-radius:12px;padding:12px 16px;font-size:15px">%s</p>' % e(note))
     for w, rows in groups:
         rows = sorted(rows, key=lambda r: (r[1][0] + r[1][1], r[0].split("|")[1]))
         out, people = w["dir"] == "out", w["seats"]
@@ -212,11 +219,38 @@ def send(server, sender, to, subject, text, body):
 
 
 def connect():
-    sys.path.insert(0, HERE)
     from send_report import SENDER, app_password
     s = smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=60)
     s.login(SENDER, app_password())
     return s, SENDER
+
+
+def test(S):
+    """One email to Scottie (the first name on the daily report) through the same steps a member's email takes. The flight and
+    its price are real. Yesterday's price is made up, 5,000 points higher, so there is a drop to report. Changes no notes."""
+    from send_report import RECIPIENTS
+    trips, site = [], "The website link worked."
+    try:
+        trips = [w for m in api()["members"] if m.get("admin") for w in m["list"] if not w.get("done") and not w.get("off")]
+        site += " I found %d saved trip%s to use." % (len(trips), "" if len(trips) == 1 else "s")
+    except Exception as x:
+        site = "The website link did NOT work (%s), so saved trips can't be read yet." % type(x).__name__
+    sample = [dict(id=0, dir="out", tos=[c], when=-1, cab=0, seats=1, tier=0, non=False, air="any", home=False, len=1, kind="keep", name="") for c in ("HND", "LAX", "LAS")]
+    for w in trips + sample:
+        now = matches(S, w)
+        far = sorted((k for k in now if day(k.split("|")[1]) >= today() + D.timedelta(30)), key=lambda k: k.split("|")[1])
+        if not far:
+            continue
+        k = far[0]
+        _, news = compare(S, w, {**{x: m[0] + m[1] for x, m in now.items()}, k: -(now[k][0] + now[k][1] + 5000)})
+        note = "This is a test. The flight and today's price are real. Yesterday's price is made up. " + site
+        subject, text, body = build({"first": "Scottie"}, [(w, news)], note)
+        server, sender = connect()
+        send(server, sender, RECIPIENTS[:1], subject, text, body)
+        server.quit()
+        print("trip_watch: test email sent. " + site)
+        return
+    print("trip_watch: no flight fit the test, nothing sent. " + site)
 
 
 def main():
@@ -229,6 +263,14 @@ def main():
         return
     dry = "--dry-run" in sys.argv
     S = load_seats()
+    if "--test" in sys.argv:
+        return test(S)
+    if os.path.exists(ASK) and not dry:
+        os.replace(ASK, ASK + ".done")  # once only, even if the test fails
+        try:
+            test(S)
+        except Exception as x:
+            print("trip_watch: test email FAILED,", type(x).__name__, x)
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     members, server, sender, sent = api()["members"], None, "", 0
     try:
