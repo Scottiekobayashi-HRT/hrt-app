@@ -11,7 +11,7 @@ A file named tripwatch_test_request.txt in this folder makes the next morning ru
 It never pulls seats itself: it reads finder_data.json. If that file isn't from today or yesterday, it stops.
 A trip's first run only takes notes, so nobody gets an email about dates they could already see. After that, an email goes
 out only when a date in the member's price range has new seats or a lower price. One email per member per day, at most.
-TEST_MODE: while it is True, only HRT admin logins get mail. Set it to False to turn this on for every Pro Member.
+TEST_MODE: while it is True, only HRT admin logins get mail. False sends to every Pro Member.
 No email address is written in this file. The sender is the one send_report.py already uses.
 """
 import os, sys, json, ssl, smtplib, hashlib, secrets, datetime as D, html, urllib.request, urllib.parse
@@ -20,7 +20,7 @@ from email.message import EmailMessage
 HERE = os.environ.get("HRT_TRACKER") or os.path.expanduser("~/award-tracker")
 sys.path.insert(0, HERE)
 SITE = os.environ.get("HRT_SITE") or "https://tools.hawaiirewardtravel.com"
-TEST_MODE = True
+TEST_MODE = False  # Scottie, Dec 30, 2026, 2:49 AM: on for every Pro Member
 KEY, STATE, ASK = os.path.join(HERE, "tripwatch_key.txt"), os.path.join(HERE, "tripwatch_state.json"), os.path.join(HERE, "tripwatch_test_request.txt")
 CITY = {"HND": "Tokyo", "KIX": "Osaka", "LAS": "Las Vegas", "LAX": "Los Angeles", "SFO": "San Francisco", "SAN": "San Diego", "LGB": "Long Beach", "SEA": "Seattle", "PDX": "Portland", "PHX": "Phoenix", "SLC": "Salt Lake City", "JFK": "New York", "ANC": "Anchorage", "MNL": "Manila", "SYD": "Sydney"}
 BIZ = {"HND", "KIX", "MNL", "SYD"}
@@ -272,50 +272,59 @@ def main():
         except Exception as x:
             print("trip_watch: test email FAILED,", type(x).__name__, x)
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
-    members, server, sender, sent = api()["members"], None, "", 0
+    members, server, sender, sent, bad = api()["members"], None, "", 0, 0
     try:
         for mb in members:
-            if TEST_MODE and not mb.get("admin"):
-                continue
-            mine, fresh, groups, done = state.get(mb["id"], {}), {}, [], {}
-            for w in mb["list"]:
-                key = "%s:%s" % (w["id"], sig(w))
-                if w.get("done"):
+            try:
+                if TEST_MODE and not mb.get("admin"):
                     continue
-                if w.get("off"):
-                    if key in mine:
-                        fresh[key] = mine[key]
-                    continue
-                if w["when"] != -1 and span(w)[1] < today():
-                    done[str(w["id"])] = nice(today())
-                    continue
-                price, news = compare(S, w, mine.get(key))
-                fresh[key] = price
-                if news:
-                    groups.append((w, news))
-                    if w["kind"] == "once":
+                mine, fresh, groups, done = state.get(mb["id"], {}), {}, [], {}
+                for w in mb["list"]:
+                    key = "%s:%s" % (w["id"], sig(w))
+                    if w.get("done"):
+                        continue
+                    if w.get("off"):
+                        if key in mine:
+                            fresh[key] = mine[key]
+                        continue
+                    if w["when"] != -1 and span(w)[1] < today():
                         done[str(w["id"])] = nice(today())
-            if groups:
-                subject, text, body = build(mb, groups)
-                to = [a for a in dict.fromkeys([mb["m1"], mb["m2"]]) if a]
+                        continue
+                    price, news = compare(S, w, mine.get(key))
+                    fresh[key] = price
+                    if news:
+                        groups.append((w, news))
+                        if w["kind"] == "once":
+                            done[str(w["id"])] = nice(today())
+                if groups:
+                    subject, text, body = build(mb, groups)
+                    to = [a for a in dict.fromkeys([mb["m1"], mb["m2"]]) if a]
+                    if dry:
+                        print("WOULD SEND to %d address(es): %s\n%s\n" % (len(to), subject, text))
+                    else:
+                        if server is None:
+                            server, sender = connect()
+                        send(server, sender, to, subject, text, body)
+                    sent += 1
                 if dry:
-                    print("WOULD SEND to %d address(es): %s\n%s\n" % (len(to), subject, text))
-                else:
-                    if server is None:
-                        server, sender = connect()
-                    send(server, sender, to, subject, text, body)
-                sent += 1
-            if dry:
-                continue
-            state[mb["id"]] = fresh
-            with open(STATE + ".tmp", "w") as f:
-                json.dump(state, f)
-            os.replace(STATE + ".tmp", STATE)  # saved right after each send, so nobody is emailed twice
-            if done:
-                api("POST", {"id": mb["id"], "done": done})
+                    continue
+                state[mb["id"]] = fresh
+                with open(STATE + ".tmp", "w") as f:
+                    json.dump(state, f)
+                os.replace(STATE + ".tmp", STATE)  # saved right after each send, so nobody is emailed twice
+                if done:
+                    api("POST", {"id": mb["id"], "done": done})
+            except Exception as x:  # one member's problem never stops the rest; theirs is tried again tomorrow
+                bad += 1
+                print("trip_watch: skipped one member,", type(x).__name__)
+                if isinstance(x, (smtplib.SMTPServerDisconnected, OSError)):
+                    server = None  # sign in again for the next one
     finally:
         if server:
-            server.quit()
+            try:
+                server.quit()
+            except Exception:
+                pass
     print("trip_watch: %d member(s) with trips, %d email(s) %s" % (len(members), sent, "previewed" if dry else "sent"))
 
 
