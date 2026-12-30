@@ -1063,7 +1063,7 @@ div[style*="--bnr: 1"] h2 span{color:#f2a057 !important}
 
 </div></div>
 <div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css?v=11"><link rel="stylesheet" href="/assets/mobile.css?v=3"><link rel="stylesheet" href="/assets/look.css?v=7"><script src="/assets/citypick.js?v=1" defer></script><script src="/assets/news.js?v=2" defer></script>
-<script src="/assets/routeguide.js?v=4" defer></script><script src="/assets/wayfinder.js?v=22" defer></script><script src="/assets/dictate.js" defer></script><script src="/assets/mobile.js?v=1" defer></script><script src="/assets/sidewall.js?v=17" defer></script><script src="/v2/runtime.js"></script><script>
+<script src="/assets/routeguide.js?v=4" defer></script><script src="/assets/wayfinder.js?v=22" defer></script><script src="/assets/dictate.js" defer></script><script src="/assets/mobile.js?v=1" defer></script><script src="/assets/sidewall.js?v=18" defer></script><script src="/v2/runtime.js"></script><script>
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', shown: null, nav: 'home', open: {}, viewer: 'free', dark: (function () { try { return localStorage.getItem('hrtTheme') === 'dark'; } catch (e) { return false; } })() }; }
@@ -1833,7 +1833,7 @@ class Component extends DCLogic {
       const econ = [];
       ((f && f.economy) || []).forEach((d) => {
         const ds = (d.dates || []).filter((t) => t && String(t.date) >= HI && t.miles > 0);
-        if (d && d.dest && ds.length) econ.push({ dest: d.dest, city: d.city || d.dest, image: d.image, n: ds.length, miles: Math.min(...ds.map((t) => t.miles)) });
+        if (d && d.dest && ds.length) econ.push({ origin: d.origin || 'HNL', dest: d.dest, city: d.city || d.dest, image: d.image, n: ds.length, dates: ds, miles: Math.min(...ds.map((t) => t.miles)) });
       });
       econ.sort((a, b) => b.n - a.n || a.miles - b.miles);
       /* Dec 16 (Scottie): the three Today tiles always rotate Atmos deals, in this order:
@@ -1869,7 +1869,9 @@ class Component extends DCLogic {
         const jp = econ.filter((e) => JP.test(e.dest)), lv = econ.filter((e) => e.dest === 'LAS');
         const ml = econ.filter((e) => MAINL.test(e.dest)), gl = econ.filter((e) => GLOB.test(e.dest));
         const S = [];
-        const dt = (e, kick) => ({ img: pic(e.dest, e.image), kick, title: e.city + ' from ' + fmt(e.miles) + ' points', sub: e.n + (e.n === 1 ? ' deal date' : ' deal dates'), cta: 'See dates', go: v.goP_calendar });
+        /* Dec 30, 2026: deal tiles carry their route and next-30-day dates, so tapping one opens the real dates (assets/sidewall.js openDeal). */
+        const dt = (e, kick) => { const t = { img: pic(e.dest, e.image), kick, title: e.city + ' from ' + fmt(e.miles) + ' points', sub: e.n + (e.n === 1 ? ' deal date' : ' deal dates'), cta: 'See dates', o: e.origin || 'HNL', d: e.dest, dates: e.dates || [] };
+          t.go = (ev) => { if (window.HRT_openDeal) { if (ev && ev.preventDefault) ev.preventDefault(); window.HRT_openDeal(t); } else v.goP_calendar(ev); }; return t; };
         S.push(jp.length ? dt(jp[0], 'Japan deal') : { img: '/v2/img/fuji.jpg', kick: 'Japan deal', title: 'Tokyo and Osaka from HNL', sub: 'Every open seat', cta: 'See dates', go: v.goP_calendar });
         S.push(lv.length ? dt(lv[0], 'Las Vegas deal') : { img: '/v2/img/vegas.jpg', kick: 'Las Vegas deal', title: 'Las Vegas from HNL', sub: 'Every open seat', cta: 'See dates', go: v.goP_calendar });
         const m1 = rot(ml);

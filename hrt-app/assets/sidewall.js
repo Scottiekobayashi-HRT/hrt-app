@@ -169,9 +169,9 @@
   }
   function deals() { return (vals().sw_deals || []).slice(); }
 
-  function dealHTML(d) {
+  function dealHTML(d, i) {
     var url = String(d.img).replace(/['"()\\<>]/g, "");
-    return '<button type="button" class="sw-t sw-deal" data-go="calendar" style="background-image:linear-gradient(180deg,rgba(13,27,46,.02) 0%,rgba(13,27,46,.45) 45%,rgba(13,27,46,.96) 100%),url(\'' + esc(url) + '\')">' +
+    return '<button type="button" class="sw-t sw-deal" data-go="' + (d.d && i != null ? "deal:" + i : "calendar") + '" style="background-image:linear-gradient(180deg,rgba(13,27,46,.02) 0%,rgba(13,27,46,.45) 45%,rgba(13,27,46,.96) 100%),url(\'' + esc(url) + '\')">' +
       '<span class="sw-k">' + esc(d.kick) + '</span><b class="sw-h">' + esc(d.title) + '</b><span class="sw-f"><span>' + esc(d.sub) + '</span><span class="sw-c">' + esc(d.cta) + " &rsaquo;</span></span></button>";
   }
   function promoHTML(p) {
@@ -202,7 +202,13 @@
     ".swt-x{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer}.swt-b{padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px}.swt-b p{margin:0;font-size:17px;line-height:1.55}" +
     ".swt-p{background:#f6f4f1;border:1.5px solid #e8915a;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.swt-p b{font:800 18px/1.3 Montserrat,sans-serif}.swt-p p{font-size:16px}.swt-p ul{margin:4px 0 2px;padding-left:20px;font-size:15.5px;line-height:1.5}.swt-p .swt-c{font-size:15px;font-weight:700}.swt.faq .swt-t{background:linear-gradient(150deg,#36424f,#475564)}.swt.olive .swt-t{background:linear-gradient(150deg,#293f30,#38543f)}.swt-p button{margin-top:8px;font:800 16px Inter,sans-serif;padding:11px 20px;min-height:44px;border:1px solid #f3c6a5;border-radius:99px;background:#fdeadd;color:#a8440f;cursor:pointer}.swt-p button:hover{border-color:#d97040}" +
     "html[data-theme=dark] .swt{background:#16202d;color:#e8edf3}html[data-theme=dark] .swt-p{background:#101a27;border-color:#8a5530}html[data-theme=dark] .swt-p button{background:#3a2417;border-color:#6b3f22;color:#ffb98a}" +
-    ".sw-cal{display:block;background:#fff;border-radius:12px;padding:8px}.sw-calh{display:flex;justify-content:space-between;align-items:center;color:#1b2430;font-size:12.5px;padding:0 2px 6px}.sw-calh i{font-style:normal;font-size:11px;color:#5d6874}" +
+".swd .swt-b{gap:12px}.swd-n{font-size:15px!important;color:#4a5563}.swd-l{list-style:none;margin:0;padding:0;max-height:min(52vh,460px);overflow:auto;display:flex;flex-direction:column;gap:6px}" +
+    ".swd-m{font:800 14px Montserrat,sans-serif;color:#1b2430;margin:8px 0 2px}.swd-r{display:grid;grid-template-columns:1fr auto;grid-template-areas:'d p' 'i b';gap:2px 10px;align-items:center;border:1px solid #1f9d57;border-left-width:5px;background:#effaf3;border-radius:12px;padding:9px 12px}" +
+    ".swd-r.low{border-color:#ff6b6b;box-shadow:0 0 0 1.5px #ff6b6b}.swd-d{grid-area:d;font-weight:700;font-size:15px}.swd-p{grid-area:p;font:800 17px Montserrat,sans-serif;color:#1f9d57;text-align:right}.swd-i{grid-area:i;font-size:13.5px;color:#4a5563}" +
+    ".swd-b{grid-area:b;justify-self:end;font-size:14px;font-weight:700;color:#a8440f;text-decoration:none;padding:4px 12px;border-radius:99px;background:#fdeadd;border:1px solid #f3c6a5}.swd-b:hover{border-color:#d97040}" +
+    ".swd-f button{font:800 16px Inter,sans-serif;padding:12px 20px;min-height:44px;border:0;border-radius:99px;background:linear-gradient(135deg,#f5c75a,#d97040);color:#1b2430;cursor:pointer;width:100%}" +
+    "html[data-theme=dark] .swd-r{background:#12261b}html[data-theme=dark] .swd-m{color:#e8edf3}" +
+        ".sw-cal{display:block;background:#fff;border-radius:12px;padding:8px}.sw-calh{display:flex;justify-content:space-between;align-items:center;color:#1b2430;font-size:12.5px;padding:0 2px 6px}.sw-calh i{font-style:normal;font-size:11px;color:#5d6874}" +
     ".sw-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sw-calg>span{display:flex;flex-direction:column;align-items:center;border-radius:6px;padding:3px 0;font-size:9.5px;font-weight:700;line-height:1.2;animation:swPop 9s ease-out infinite both}.sw-calg b{font-size:11px;color:#1b2430}" +
     ".sw-calg .g{background:#c6e9cd;color:#17652f}.sw-calg .y{background:#fbe6b0;color:#6f5300}.sw-calg .r{background:#f6cfcb;color:#9c1f14}" +
     "@keyframes swPop{0%{opacity:0;transform:scale(.5)}4%{opacity:1;transform:scale(1.12)}7%,94%{opacity:1;transform:none}100%{opacity:0;transform:none}}" +
@@ -239,7 +245,73 @@
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   }
+
+  /* Dec 30, 2026 (Scottie): a deal tile opens its real dates right here instead of an empty calendar.
+     Pro members get every deal date (up to 330 days) from /api/atmos-cal; everyone else gets the next-30-day
+     deal dates from the public feed, plus a short note about Pro. Each date links straight to Alaska. */
+  var DOWS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function memberToken() {
+    try { var ms = window.$memberstackDom, t = ms && ms.getMemberCookie && ms.getMemberCookie(); if (t) return t; } catch (e) {}
+    try { return localStorage.getItem("_ms-mid") || ""; } catch (e) { return ""; }
+  }
+  function niceDay(iso) { var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]); return DOWS[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); }
+  function kpts(m) { var k = m / 1000; return (Number.isInteger(k) ? k : k.toFixed(1)) + "k"; }
+  function bookUrl(o, d, iso) { return "https://www.alaskaair.com/search/results?A=1&C=0&L=0&O=" + o + "&D=" + d + "&OD=" + iso + "&RT=false&ShoppingMethod=onlineaward&awardType=miles"; }
+  function dateRows(list, o, d) {
+    var last = "";
+    return list.map(function (x) {
+      var p = x.date.split("-"), mo = MON[+p[1] - 1] + " " + p[0], head = mo !== last ? '<li class="swd-m">' + esc(mo) + "</li>" : ""; last = mo;
+      var s = x.seats, low = s != null && s <= 2, seat = s == null ? "" : (s >= 9 ? "9+ seats" : s + (s === 1 ? " seat" : " seats"));
+      return head + '<li class="swd-r' + (low ? " low" : "") + '"><span class="swd-d">' + esc(niceDay(x.date)) + '</span><span class="swd-p">' + esc(kpts(x.miles)) + '</span><span class="swd-i">' + (x.nonstop === false ? "1 stop" : "Nonstop") + (seat ? " &middot; " + esc(seat) : "") + '</span><a class="swd-b" href="' + esc(bookUrl(o, d, x.date)) + '" target="_blank" rel="noopener">Book &rsaquo;</a></li>';
+    }).join("");
+  }
+  function openDeal(dl) {
+    var v = vals(), pro = !!v.calHas, o = dl.o || "HNL", d = dl.d, old = document.getElementById("swTip"); if (old) old.remove();
+    var feedDates = (dl.dates || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var dg = document.createElement("dialog"); dg.id = "swTip"; dg.className = "swt swd"; dg.setAttribute("aria-labelledby", "swTipH");
+    dg.innerHTML = '<div class="swt-t"><span>' + esc(dl.kick || "Deal") + '</span><h2 id="swTipH">' + esc(dl.title) + '</h2><button type="button" class="swt-x" aria-label="Close">&times;</button></div><div class="swt-b"><p class="swd-n" id="swdN">' + (pro ? "Loading every deal date..." : "") + '</p><ul class="swd-l" id="swdL"></ul><div id="swdF"></div></div>';
+    document.body.appendChild(dg);
+    var L = dg.querySelector("#swdL"), N = dg.querySelector("#swdN"), F = dg.querySelector("#swdF");
+    var foot = function (count) {
+      if (pro) F.innerHTML = '<div class="swd-f"><button type="button" data-cal="1">Open ' + esc(o) + " to " + esc(d) + " in my calendar &rsaquo;</button></div>";
+      else F.innerHTML = '<div class="swt-p"><b>Pro shows every deal date</b><p>Up to 330 days ahead, plus business and First, with First Class upgrade dates. This list is the next 30 days.</p><button type="button" data-pro="1">See what Pro includes</button></div>';
+    };
+    var showFree = function () {
+      N.textContent = feedDates.length ? feedDates.length + (feedDates.length === 1 ? " deal date" : " deal dates") + " in the next 30 days, economy." : "No deal dates in the next 30 days right now.";
+      L.innerHTML = dateRows(feedDates, o, d); foot();
+    };
+    if (!pro) showFree();
+    else {
+      var t = memberToken();
+      fetch("/api/atmos-cal?f=" + encodeURIComponent(o + "-" + d), { headers: { Authorization: "Bearer " + t } })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) {
+          var c = j.cabins && j.cabins.economy, band = (c && c.band) || [], f = j.fields || ["date", "miles", "seats", "nonstop"], best = {};
+          (c ? c.days : []).forEach(function (a) {
+            var x = {}; f.forEach(function (n, i) { x[n] = a[i]; }); x.nonstop = !(x.nonstop === 0 || x.nonstop === false);
+            if (!band.length || x.miles > band[0]) return;
+            var b = best[x.date]; if (!b || x.miles < b.miles || (x.miles === b.miles && x.nonstop && !b.nonstop)) best[x.date] = x;
+          });
+          var list = Object.keys(best).sort().map(function (k) { return best[k]; });
+          if (!list.length) { showFree(); return; }
+          N.textContent = list.length + (list.length === 1 ? " deal date" : " deal dates") + ", economy, " + kpts(band[0]) + " points or less.";
+          L.innerHTML = dateRows(list, o, d); foot();
+        }).catch(function () { showFree(); });
+    }
+    dg.addEventListener("click", function (e) {
+      if (e.target === dg || e.target.closest(".swt-x")) dg.close();
+      else if (e.target.closest("[data-cal]")) {
+        try { localStorage.setItem("hrtPtsCal", JSON.stringify({ dir: o === "HNL" ? "out" : "in", dest: o === "HNL" ? d : o, cab: "economy", stops: "best", upg: false })); } catch (x) {}
+        dg.close(); GO.calendar();
+      } else if (e.target.closest("[data-pro]")) { dg.close(); GO.pro(); }
+    });
+    dg.addEventListener("close", function () { dg.remove(); });
+    dg.showModal();
+  }
+  window.HRT_openDeal = openDeal; /* the home page's deal tiles use this too */
+
   function open(go) {
+    if (go.indexOf("deal:") === 0) { var dl = deals()[+go.slice(5)]; return dl ? openDeal(dl) : GO.calendar(); }
     if (go.indexOf("tip:") === 0) openTip(+go.slice(4));
     else if (go.indexOf("faq:") === 0) openFaq(go.slice(4));
     else GO[go]();
@@ -273,7 +345,7 @@
       var s = JSON.stringify([D.map(function (d) { return [d.kick, d.title, d.sub, d.img]; }), P]);
       if (s === sig) return;
       sig = s;
-      for (var i = 0; i < n; i++) h += dealHTML(D[i % D.length]) + promoHTML(P[i % P.length]);
+      for (var i = 0; i < n; i++) h += dealHTML(D[i % D.length], i % D.length) + promoHTML(P[i % P.length]);
       track.innerHTML = '<div class="sw-set">' + h + '</div><div class="sw-set" aria-hidden="true">' + h + "</div>";
       track.lastChild.querySelectorAll("button").forEach(function (b) { b.tabIndex = -1; });
       track.querySelectorAll('[data-type="wf"]').forEach(function (e) { e.closest(".sw-t").classList.add("sw-tall"); });
