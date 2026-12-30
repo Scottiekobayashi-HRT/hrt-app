@@ -29,6 +29,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="assets/app.css" rel="stylesheet">
+<link href="assets/hx.css?v=1230a" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="assets/ask-scottie.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -535,45 +536,44 @@ html.ms-client .pl.ohana .btn{display:none}
 <!-- ================= RESY MAP ================= -->
 <section class="view" data-page="resy" id="v-resy">
 <div class="content">
- <div class="hero slim">
-  <svg class="fp" viewBox="0 0 1000 220" preserveAspectRatio="none"><path d="M-40 190 C 240 110, 470 60, 1100 22" fill="none" stroke="#9fc1d4" stroke-width="1.5" stroke-dasharray="1 9" stroke-linecap="round" opacity=".55"/></svg>
-  <div class="hs-text">
-   <h1>The Amex Platinum <span class="wave">Resy Credit</span> Map</h1>
-   <p>Every Hawaii restaurant on Resy, and whether your Amex Resy credit works there.</p>
-   <button type="button" class="ag-jump rg-jump" data-ag="rs-guide">New to the Resy credit? See how it works</button>
+ <!-- Dec 30 (Scottie): new look. Photo header, filters on top, list on the left and map on the right. -->
+ <div class="hx-hero hx-resy">
+  <span class="hx-tag">Ohana Member tool &middot; Dining</span>
+  <h1>Resy Hawaii <span>Map</span></h1>
+  <p>Every Hawaii restaurant on Resy, and whether your Resy credit works there.</p>
+  <div class="hx-stats">
+   <span><b class="tnum" id="rsS1">&ndash;</b>restaurants</span>
+   <span><b class="tnum hx-g" id="rsS2">&ndash;</b>take your credit</span>
+   <span><b class="tnum" id="rsS5">4</b>islands</span>
+   <button type="button" class="ag-jump hx-link" data-ag="rs-guide">New to the Resy credit? See how it works</button>
   </div>
-  <div class="hstats">
-   <div class="hstat"><b class="tnum" id="rsS1">&ndash;</b><span><i style="background:#9fc1d4"></i>Venues</span></div>
-   <div class="hstat"><b class="tnum" id="rsS2">&ndash;</b><span><i style="background:#3fce7f"></i>Credit eligible</span></div>
-   <div class="hstat"><b class="tnum" id="rsS3">&ndash;</b><span><i style="background:#e8c15e"></i>Not yet eligible</span></div>
-   <div class="hstat"><b class="tnum" id="rsS4">&ndash;</b><span><i style="background:#f2726e"></i>Unconfirmed</span></div>
-  </div>
+  <span hidden><b id="rsS3"></b><b id="rsS4"></b></span>
  </div>
 
-
- <div class="card mapcard rs-mapcard">
-  <div class="maphead">
-   <h2>Restaurant map</h2>
-   <div class="mapkinds rs-legend"><span class="mk"><i style="background:#1F7A55"></i>Credit eligible</span><span class="mk"><i style="background:#C8871A"></i>Not yet</span><span class="mk"><i style="background:#6B7684"></i>Unconfirmed</span></div>
+ <div class="hx-tool">
+  <div class="hx-bar">
+   <label class="hx-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search restaurants</span><input type="text" id="rsQ" placeholder="Search a restaurant, town, or cuisine" autocomplete="off"></label>
+   <div class="hx-row">
+    <div class="hx-chips" id="rsIsl" role="group" aria-label="Island"></div>
+    <div class="hx-seg" id="rsStat" role="group" aria-label="Resy credit"></div>
+   </div>
   </div>
-  <div class="mapisl" id="rsJump">
-   <button type="button" data-r-fly="oahu" aria-pressed="true">Oahu</button>
-   <button type="button" data-r-fly="maui" aria-pressed="false">Maui</button>
-   <button type="button" data-r-fly="hawaii" aria-pressed="false">Hawaii Island</button>
-   <button type="button" data-r-fly="kauai" aria-pressed="false">Kauaʻi</button>
-   <button type="button" data-r-fly="all" aria-pressed="false">All islands</button>
+  <div class="hx-split">
+   <div class="hx-list">
+    <div class="hx-lh"><b id="rsCount"></b></div>
+    <div class="hx-rows" id="rsGrid"></div>
+    <button type="button" class="hx-more" id="rsMore" hidden>Show all</button>
+   </div>
+   <div class="hx-map">
+    <div id="resyMap" aria-label="Map of Resy restaurants in Hawaii"></div><div class="mapmsg" id="resyMsg">Loading the map&hellip;</div>
+    <div class="hx-legend" aria-hidden="true"><span class="g">Credit works</span><span class="y">Not yet</span><span class="n">Unconfirmed</span></div>
+   </div>
   </div>
-  <div class="mapwrap"><div id="resyMap" aria-label="Map of Resy restaurants in Hawaii"></div><div class="mapmsg" id="resyMsg">Loading the map&hellip;</div></div>
- </div>
-
- <div class="card">
-  <div class="rs-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="rsQ" placeholder="Search a restaurant, town or cuisine" autocomplete="off"></div>
-  <div class="qrow"><span class="flab">Island</span><div class="fchips" id="rsIsl"></div></div>
-  <div class="qrow"><span class="flab">Resy credit</span><div class="fchips" id="rsStat"></div></div>
-  <div class="sec-h"><h2 id="rsCount"></h2></div>
-  <div class="rs-grid" id="rsGrid"></div>
-  <div class="more-row"><button type="button" class="chipf plain" id="rsMore" hidden>Show all</button></div>
-  <p class="calc-note" style="padding:0 20px 18px">Before you pay, open the venue on Resy and check it says it qualifies for the Resy credit. Venues marked not yet eligible joined from Tock in August 2026, and Amex is adding them in batches.</p>
+  <div class="hx-tips">
+   <div><i class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></i><b>Green means your credit works</b><span>Our latest check shows the Resy credit works at these spots.</span></div>
+   <div><i class="y"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><b>Check before you pay</b><span>Open the venue on Resy and make sure it still qualifies. Spots marked not yet came over from Tock in August 2026, and Amex is adding them in batches.</span></div>
+   <div><i class="o"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><path d="M4 12a8 8 0 1 0 2.3-5.6L4 9"/><path d="M4 4v5h5"/></svg></i><b>Use it or lose it</b><span>Unused Resy credit never rolls over, so plan a dinner before it resets.</span></div>
+  </div>
  </div>
 
 
@@ -905,28 +905,25 @@ html.ms-client .pl.ohana .btn{display:none}
 <div class="content">
 
 
- <!-- ===== TITLE BANNER ===== -->
- <div class="hero slim">
-  <svg class="fp" viewBox="0 0 1000 220" preserveAspectRatio="none"><path d="M-40 190 C 240 110, 470 60, 1100 22" fill="none" stroke="#9fc1d4" stroke-width="1.5" stroke-dasharray="1 9" stroke-linecap="round" opacity=".55"/></svg>
-  <div class="hs-text">
-   <h1>Staycation Deals <span class="wave">Finder</span></h1>
-   <p class="kama-sub">Kamaʻaina rates</p>
-   <p>Every kamaʻaina rate across the islands. Move the map and the list follows, or tap a deal to see the details.</p>
-   <p class="kfresh" id="kFresh" hidden><span class="kdot" aria-hidden="true"></span><span id="kFreshTxt"></span></p>
+ <!-- ===== TITLE BANNER (Dec 30 new look) ===== -->
+ <div class="hx-hero hx-stay">
+  <span class="hx-tag">Ohana Member tool &middot; Deals</span>
+  <h1>Staycation <span>Deals</span></h1>
+  <p>Every kamaʻaina rate across the islands. Move the map and the list follows, or tap a deal to see the details.</p>
+  <div class="hx-stats">
+   <span><b class="tnum" id="kHotels">0</b>hotel deals</span>
+   <span><b class="tnum hx-g" id="kTop">0</b>top-rated hotels</span>
+   <span><b class="tnum" id="kActs">0</b>things to do &amp; dining</span>
+   <span class="kfresh" id="kFresh" hidden><span class="kdot" aria-hidden="true"></span><span id="kFreshTxt"></span></span>
   </div>
-  <div class="hstats">
-   <div class="hstat"><b class="tnum" id="kHotels">0</b><span><i style="background:#9fc1d4"></i>Hotel deals</span></div>
-   <div class="hstat"><b class="tnum" id="kTop">0</b><span><i style="background:#3fce7f"></i>Top-rated hotels</span></div>
-   <div class="hstat"><b class="tnum" id="kSoon">0</b><span><i style="background:#f2726e"></i>Ending soon</span></div>
-   <div class="hstat"><b class="tnum" id="kActs">0</b><span><i style="background:#e8c15e"></i>Activities &amp; dining</span></div>
-  </div>
+  <span hidden><b id="kSoon"></b></span>
  </div>
 
  <!-- ===== DEAL OF THE DAY + LATEST CHANGES (kamaaina.js renderFresh) ===== -->
  <div class="kday" id="kDay" hidden>
   <button type="button" class="kdotd" id="kDotd"></button>
   <div class="card kfeed">
-   <div class="sec-h"><h2>Latest <span class="hl">changes</span></h2><span class="note" id="kFeedNote"></span></div>
+   <div class="sec-h"><h2>What&rsquo;s <span class="hl">new</span></h2><span class="note" id="kFeedNote"></span></div>
    <div class="kfl" id="kFeed"></div>
   </div>
  </div>

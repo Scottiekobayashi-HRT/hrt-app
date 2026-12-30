@@ -1507,7 +1507,7 @@ class Component extends DCLogic {
     /* Dec 30, 2026: this older page (#page=calendar, reached by old links) shows the new calendar too, not the old one. */
     v.calLiveSrc = '/points-calendar.html';
     const _lv = LIVE[this.state.pg];
-    v.pg_live = !!_lv; v.liveLounge = this.state.pg === 'lounges'; v.livePlain = !!_lv && this.state.pg !== 'lounges'; v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
+    v.pg_live = !!_lv; v.liveLounge = this.state.pg === 'lounges'; v.livePlain = !!_lv && this.state.pg !== 'lounges' && this.state.pg !== 'resy' && this.state.pg !== 'stay'; /* Dec 30: Resy and Staycations show their own photo header inside the frame */ v.liveTitle = _lv ? _lv[1] : ''; v.liveSub = _lv ? _lv[2] : ''; v.liveSrc = _lv ? v['toolSrc_' + this.state.pg] : 'about:blank';
 
     PAGES.forEach((k) => { v['pg_' + k] = this.state.pg === k; v['goP_' + k] = (e) => { if (e && e.preventDefault) e.preventDefault(); const st = { pg: k, shown: null, addOpen: false, wAdd: false, wEdit: null, wRm: null, wSw: false, balMsg: '' }; if (PHOME[k] !== undefined) { st.nav = 'cards'; st.sub = PHOME[k]; st.open = { cards: true }; } jump(st); }; });
     /* Dec 16: calendar members always land on their live calendar (Atmos > Calendar), never the sales page. */
