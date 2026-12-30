@@ -35,6 +35,8 @@
   .upg { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.1); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
   .upg[aria-pressed="true"] { background: linear-gradient(135deg, #f6d98a, #e0a96d); color: #4a2f00; border-color: transparent; }
   .upg .bx { width: 18px; height: 18px; border-radius: 5px; border: 2px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
+  .swap { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #f0b48c; background: #fdf6ef; color: var(--orange); font-size: 20px; font-weight: 800; cursor: pointer; line-height: 1; }
+  .swap:hover { background: #fdeadd; }
   .upd { margin-left: auto; font-size: 13px; color: #c9d3de; text-align: right; }
   .upd b { color: #fff; }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -223,15 +225,25 @@
     var rs = routesFor(S.dir), have = S.route ? Object.keys(S.route.cabins) : [];
     var hasUpg = !!(S.route && S.route.upg && S.route.upg.length);
     var h = '<div class="bar">';
-    h += '<div class="fld"><span>Trip</span><div class="seg" role="group" aria-label="Direction"><button type="button" data-dir="out" aria-pressed="' + (S.dir === "out") + '">Leaving Honolulu</button><button type="button" data-dir="in" aria-pressed="' + (S.dir === "in") + '">Coming home</button></div></div>';
-    h += '<div class="fld"><span>' + (S.dir === "out" ? "To" : "From") + '</span><select id="dest" aria-label="City">';
-    var regions = {};
-    rs.forEach(function (r) { (regions[r.region || "More"] = regions[r.region || "More"] || []).push(r); });
-    Object.keys(regions).forEach(function (g) {
-      h += '<optgroup label="' + esc(g) + '">';
-      regions[g].forEach(function (r) { var c = other(r), f = r.from && r.from[S.cab]; h += '<option value="' + c + '"' + (c === S.dest ? " selected" : "") + ">" + esc(city(c)) + (f ? " (from " + k(f) + ")" : "") + "</option>"; });
-      h += "</optgroup>";
-    });
+    /* From and To boxes with a swap button, like the old calendar (Scottie, Dec 30). Every route has Honolulu on one end. */
+    var inb = routesFor("in"), outb = routesFor("out"), lab = function (c) { return esc(c) + " &middot; " + esc(city(c)); };
+    var fromVal = S.dir === "out" ? "HNL" : S.dest;
+    h += '<div class="fld"><span>Depart from</span><select id="from" aria-label="Depart from"><option value="HNL"' + (fromVal === "HNL" ? " selected" : "") + ">" + lab("HNL") + "</option>";
+    inb.forEach(function (r) { h += '<option value="' + r.o + '"' + (r.o === fromVal ? " selected" : "") + ">" + lab(r.o) + "</option>"; });
+    h += '</select></div>';
+    h += '<div class="fld"><span>&nbsp;</span><button type="button" class="swap" data-swap="1" aria-label="Swap departure and arrival" title="Swap">&#8646;</button></div>';
+    h += '<div class="fld"><span>To</span><select id="dest" aria-label="To">';
+    if (S.dir === "out") {
+      var regions = {};
+      outb.forEach(function (r) { (regions[r.region || "More"] = regions[r.region || "More"] || []).push(r); });
+      Object.keys(regions).forEach(function (g) {
+        h += '<optgroup label="' + esc(g) + '">';
+        regions[g].forEach(function (r) { var f = r.from && r.from[S.cab]; h += '<option value="' + r.d + '"' + (r.d === S.dest ? " selected" : "") + ">" + lab(r.d) + (f ? " (from " + k(f) + ")" : "") + "</option>"; });
+        h += "</optgroup>";
+      });
+    } else {
+      h += '<option value="HNL" selected>' + lab("HNL") + "</option>";
+    }
     h += "</select></div>";
     h += '<div class="fld"><span>Cabin</span><div class="seg" role="group" aria-label="Cabin">';
     CAB_ORDER.forEach(function (c) { if (c === "premium" && have.indexOf(c) < 0) return; h += '<button type="button" data-cab="' + c + '" aria-pressed="' + (S.cab === c) + '"' + (have.indexOf(c) < 0 ? " disabled" : "") + ">" + CAB[c] + "</button>"; });
@@ -286,8 +298,8 @@
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.retry) { S.err = ""; start(); return; }
-    if (t.dataset.dir && t.dataset.dir !== S.dir) {
-      var prev = S.dest; S.dir = t.dataset.dir;
+    if (t.dataset.swap) {
+      var prev = S.dest; S.dir = S.dir === "out" ? "in" : "out";
       if (!routesFor(S.dir).some(function (r) { return other(r) === prev; })) { var r0 = routesFor(S.dir)[0]; S.dest = r0 ? other(r0) : ""; }
       save(); loadRoute(); return;
     }
@@ -299,7 +311,14 @@
       var el = document.getElementById("detail"); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   });
-  app.addEventListener("change", function (e) { if (e.target.id === "dest") { S.dest = e.target.value; save(); loadRoute(); } });
+  app.addEventListener("change", function (e) {
+    var v = e.target.value;
+    if (e.target.id === "from") {
+      if (v === "HNL") { S.dir = "out"; if (!routesFor("out").some(function (r) { return r.d === S.dest; })) { var r0 = routesFor("out")[0]; S.dest = r0 ? r0.d : ""; } }
+      else { S.dir = "in"; S.dest = v; }
+      save(); loadRoute();
+    } else if (e.target.id === "dest" && S.dir === "out") { S.dest = v; save(); loadRoute(); }
+  });
 
   function start() {
     S.loading = true; draw();
