@@ -17,7 +17,7 @@
   var PAGE_TAB = { wallet: "cards", points: "cards", alerts: "cards", credits: "cards", whichcard: "build", route: "redeem", howredeem: "redeem", airlines: "redeem", wayfinder: "redeem", calendar: "redeem", transfers: "deals", stay: "deals" };
   /* shorter names for the section buttons; anything not listed shows its own title */
   var SHORT = {
-    "My Points & Miles": "Points & Miles", "My Credits & Perks": "Credits & Perks", "Which card should I get next?": "Next Card", "Why have Scottie recommend your cards?": "Why Scottie", "Quick Start Guide": "Quick Start",
+    "My Points & Miles": "Points & Miles", "My Renewal Fees": "Renewal Fees", "My Credits & Perks": "Credits & Perks", "Which card should I get next?": "Next Card", "Why have Scottie recommend your cards?": "Why Scottie", "Quick Start Guide": "Quick Start",
     "Scottie's Atmos Points Calendar": "Atmos Calendar", "Wayfinder: Finds Your Award Flights": "Wayfinder", "Global Award Deals": "Global Deals", "Live Transfer Bonuses": "Transfer Bonuses",
     "What coaching means": "What it means", "What it costs": "Cost", "Coaching example": "Example", "Find your exact award flights": "Award Flights", "Find best Atmos fares & seats": "Atmos Calendar",
     "HNL Lounge Map": "Lounges", "Staycation Deals Finder": "Staycations", "Resy Hawaii Map": "Resy", "See all tools": "All Tools", "About Ask Scottie AI": "Ask Scottie", "Get our newsletter": "Newsletter",

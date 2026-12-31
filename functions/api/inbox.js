@@ -7,6 +7,7 @@
    POST {to, text} or {to, done: true}   staff only: answer a member, or take them off the "needs an answer" list.
    With ask: true, Ask Scottie AI tries to answer first (from: "a"). What it can't answer goes to Scottie, and so does everything else.
    What goes to Scottie also waits in "ibq:<member>:<time>-<random>" until the job on his Mac sends it to him as an iMessage (inbox-run.js).
+   The email is only there so the Mac can look up the phone number on its own list. No phone number is ever kept here.
    Kept in the ASK_SCOTTIE store: "ib:<member>:<time>-<random>" for messages, "ibp:<member>:<random>" for photos.
    Photos delete themselves after 90 days, because a bank's letter has private details on it. NOTHING SECRET IS IN THIS FILE. */
 import { onRequestPost as askScottie } from "./ask-scottie.js";
@@ -27,7 +28,7 @@ async function who(request, env) {
   const m = r.status === 200 ? (await r.json()).data : null;
   if (!m) return { err: json({ error: "member_lookup" }, 502) };
   const cf = m.customFields || {}, n = [cf["first-name"] || cf.firstName, cf["last-name"] || cf.lastName].filter(Boolean).join(" ");
-  return { token: token.trim(), id: t.id, name: clean(n || (m.auth && m.auth.email) || "Member", 60), staff: !!(m.metaData && m.metaData.wfAdmin === true) };
+  return { token: token.trim(), id: t.id, email: clean(m.auth && m.auth.email, 120).toLowerCase(), name: clean(n || (m.auth && m.auth.email) || "Member", 60), staff: !!(m.metaData && m.metaData.wfAdmin === true) };
 }
 async function keys(env, prefix) {
   const out = []; let cursor;
@@ -59,7 +60,7 @@ async function save(env, id, m, name) {
 }
 const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function queue(env, m, msg) {
-  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 7 * 86400 });
+  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, email: m.email, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 7 * 86400 });
 }
 /* Ask Scottie AI's answer, or "" when it hands off or can't be reached. */
 async function aiAnswer(request, env, m, now) {
