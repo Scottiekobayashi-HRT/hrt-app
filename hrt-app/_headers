@@ -1,3 +1,13 @@
+# Pictures: browsers keep them for a day and refresh them quietly in the background after that.
+/v2/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/logos/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/vendor/*
+  Cache-Control: public, max-age=2592000, immutable
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
 /embed/*
   Access-Control-Allow-Origin: *
 

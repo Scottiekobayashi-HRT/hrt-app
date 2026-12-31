@@ -105,7 +105,8 @@
 
   /* ---- keep in step with the dashboard ---- */
   function sync() {
-    var on = mq.matches && !!app(); root.classList.toggle("hm", on);
+    if (mq.matches && !app()) return; /* dashboard not drawn yet: keep the phone layout index.html started with */
+    var on = mq.matches; root.classList.toggle("hm", on);
     if (!on) { root.classList.remove("hm-hasjump", "hm-more", "hm-box", "hm-menu", "hm-kb"); return; }
     build(); var s = app().state, cur = current(), box = openBox();
     var bar = document.querySelector("#app header"); if (bar) root.style.setProperty("--hm-top", Math.round(bar.getBoundingClientRect().height) + "px");
