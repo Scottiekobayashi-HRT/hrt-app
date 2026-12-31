@@ -302,31 +302,26 @@
     return h;
   }
 
+  /* One box per card, soonest fee first (Scottie, Dec 30): the date, his pick, what to do, then the buttons. */
   function pageAlerts() {
-    var w = S.wallet, t = today();
-    var rows = active(w).map(function (e) { var c = cardFor(e); return { e: e, c: c, r: nextRenewal(e.opened, t), f: nextFeeDate(e, t) }; })
-      .filter(function (x) { return hasFee(x.c); });
-    rows.sort(function (a, b) { var da = (a.f || a.r || { days: 1e9 }).days, db = (b.f || b.r || { days: 1e9 }).days; return da - db; });
+    var w = S.wallet, t = today(), first1 = first || "";
+    var rows = active(w).map(function (e) { var c = cardFor(e); return { e: e, c: c, d: nextFeeDate(e, t) || nextRenewal(e.opened, t) }; }).filter(function (x) { return hasFee(x.c); });
+    rows.sort(function (a, b) { return (a.d || { days: 1e9 }).days - (b.d || { days: 1e9 }).days; });
     var h = '<section style="' + ST.sec + '">' + banner("banner-greatwall.jpg", "55%", "My renewal", "fee alerts", "Decide before each annual fee posts: keep it, downgrade it, or cancel it.");
-    h += '<h2 style="' + ST.h2 + '">The next 12 months</h2><p style="' + ST.p + '">Every card with an annual fee, in the order the fees post. Pick what you plan to do, or ask Scottie first.</p>';
-    if (!rows.length) {
-      h += '<div style="' + ST.row + '">No annual fees to watch right now. Cards with a fee show up here once they&#39;re in My Cards with the date opened.</div>';
-    } else {
-      h += '<div style="' + ST.tblWrap + '"><table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 16px"><thead><tr style="background: #1b2430; color: #ffffff; text-align: left">' +
-        ["Card", "Owner", "Fee/yr", "Fee posts", "Scottie recommends", "Your decision"].map(function (x) { return '<th style="padding: 10px 14px; font-weight: 700; font-size: 14px">' + x + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        rows.map(function (x) {
-          var td = "padding: 12px 14px; border-top: 1px solid #eeebe6; vertical-align: top";
-          var when = x.f ? MON[x.f.m - 1] + " " + x.f.d + ", " + x.f.y : x.r ? monYr(x.r) : '<span style="' + ST.warn + '">Add the date opened</span>';
-          var rec = REC[x.e.status] || "Not decided yet";
-          var recHtml = '<span style="color: #b4501f; font-weight: 600">' + esc(rec) + "</span>" + (x.e.plan ? '<span style="display: block; font-size: 14px; color: #4a5563; font-weight: 400; margin-top: 4px">' + esc(x.e.plan) + "</span>" : "");
-          var btns = ["keep", "downgrade", "cancel"].map(function (k) {
-            return '<button type="button" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (x.e.decision === k) + '" style="' + (x.e.decision === k ? ST.pillOn : ST.pill) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>";
-          }).join("") + '<button type="button" data-act="chat" style="' + ST.pill + '">Ask Scottie</button>';
-          return '<tr><td style="' + td + '; font-weight: 700">' + esc(x.c.name) + '</td><td style="' + td + '">' + esc(owner(x.e)) + '</td><td style="' + td + '">' + money(x.c.fee) + '</td><td style="' + td + '">' + when + '</td><td style="' + td + '">' + recHtml + '</td><td style="' + td + '"><span style="display: flex; flex-wrap: wrap; gap: 6px">' + btns + "</span></td></tr>";
-        }).join("") + "</tbody></table></div>";
-    }
-    h += '<span style="' + ST.note + '">Your decision goes to Scottie, the same as texting him.</span>' + msgLine() + "</section>";
-    return h;
+    if (!rows.length) h += '<div style="' + ST.row + '">No annual fees to watch right now. Cards with a fee show up here once they&#39;re in My Cards with the date opened.</div>';
+    rows.forEach(function (x) {
+      var st = x.e.status, rec = REC[st], act = st === "downgrade" || st === "cancel", soon = act && x.d && x.d.days <= 30, dec = x.e.decision;
+      var date = !x.d ? "" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "") + (x.d.y !== t.y || !x.d.exact ? ", " + x.d.y : "");
+      var who = x.e.holder && x.e.holder !== first1 ? " &middot; " + esc(x.e.holder) : "";
+      h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
+        '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie recommends: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Scottie hasn&#39;t decided on this card yet") + "</span>" +
+        (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
+        '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Pick what you plan to do, or ask Scottie first.") + '</span><div class="mc-btns">' +
+        ["keep", "downgrade", "cancel"].map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>"; }).join("") +
+        '<button type="button" class="mc-b" data-act="chat">Ask Scottie</button></div></div></div></article>';
+    });
+    if (rows.length) h += '<span style="' + ST.note + '">Scottie sees what you pick.</span>';
+    return h + msgLine() + "</section>";
   }
 
   function pagePoints() {
@@ -408,20 +403,18 @@
       });
       if (c.otherPerks) perks.push({ e: e, c: c, list: c.otherPerks.split(/;\s*/).filter(Boolean) });
     });
-    timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || a.c.name.localeCompare(b.c.name); });
+    timed.sort(byWorth);
     var h = '<section style="' + ST.sec + '">' + banner("banner-palms.jpg", "60%", "My credits/perks", "to use or lose", "What your cards give you. Use them before they reset.");
-    h += '<h2 style="' + ST.h2 + '">When your credits reset</h2><p style="' + ST.p + '">Use each credit before its date. Monthly credits are the ones people lose most often.</p>';
+    h += '<h2 style="' + ST.h2 + '">My credits and perks</h2><p style="' + ST.p + '">The most valuable ones are at the top.</p>';
     if (!timed.length) h += '<div style="' + ST.row + '">No credits with reset dates yet. They show up here once your cards are in My Cards.</div>';
     var lastHead = "";
     timed.forEach(function (x) {
-      var head = (x.p.end.y === t.y && x.p.end.m === t.m ? "This month: " : "") + MONTHS[x.p.end.m - 1] + " " + x.p.end.y;
-      if (head !== lastHead) { h += '<b style="font-size: 16px; margin-top: 4px">' + head + "</b>"; lastHead = head; }
       var nx = addDays(x.p.end, 1);
       var when = x.p.bonus ? "Posts on your card anniversary" + (x.p.approx ? "" : ", " + MON[x.p.end.m - 1] + " " + x.p.end.d) :
         x.p.activate ? "Activate by " + MON[x.p.end.m - 1] + " " + x.p.end.d :
         x.p.anniv ? "Resets on your card anniversary, " + MON[nx.m - 1] + " " + nx.d : "Resets " + MON[nx.m - 1] + " " + nx.d;
       h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) +
-        "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + "</span>" +
+        "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + perYr(x.b) + "</span>" +
         (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") +
         (x.b.enroll === "yes" ? '<span style="display: block; font-size: 13.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span></span>" +
         '<span style="' + ST.warn + '">' + when + "</span></div>";
@@ -490,7 +483,7 @@
       var c = byId()[e.cardId]; if (!c) return;
       (byCard[e.cardId] || []).forEach(function (b) { var p = periodEnd(b, e.opened, t); if (p && b.unit === "usd" && b.amount > 0) timed.push({ c: c, b: b, p: p }); });
     });
-    timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d); });
+    timed.sort(byWorth);
     h += '<section style="' + ST.secW + '">' + miniHead("My credits/perks", "to use or lose", "What your cards give you. Use them before they reset.");
     h += timed.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + timed.slice(0, 5).map(function (x) {
       var nx = addDays(x.p.end, 1);
@@ -657,6 +650,16 @@
     return h + "</section>";
   }
 
+  /* About how much a credit is worth in a year, so the best ones go on top (Scottie, Dec 30). Only used to put them in order. */
+  function creditWorth(b) {
+    var n = b.perYear || 1, a = b.amount || 0, l = b.label || "", pt = /([\d,]+)[ -]point/i.exec(l);
+    if (b.unit === "usd") return a * n;
+    if (b.unit === "points") return a * 0.015 * n;
+    if (b.unit === "certificates") return (pt ? parseInt(pt[1].replace(/,/g, ""), 10) * 0.012 : /night/i.test(l) ? 250 : 200) * Math.max(1, a) * n;
+    return b.unit === "passes" ? 35 * Math.max(1, a) * n : 0;
+  }
+  function byWorth(a, b) { return creditWorth(b.b) - creditWorth(a.b) || a.c.name.localeCompare(b.c.name); }
+  function perYr(b) { return b.unit === "usd" && b.perYear > 1 && b.amount > 0 ? " &middot; up to " + money(b.amount * b.perYear) + " per year" : ""; }
   function creditsAll(t) {
     var byCard = {}, timed = [], perks = [];
     (catalog().benefits || []).forEach(function (b) { (byCard[b.card] = byCard[b.card] || []).push(b); });
@@ -671,7 +674,7 @@
       if (c.otherPerks) other = other.concat(c.otherPerks.split(/;\s*/).filter(Boolean));
       if (other.length) perks.push({ e: e, c: c, list: other });
     });
-    timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || (b.b.amount || 0) - (a.b.amount || 0) || a.c.name.localeCompare(b.c.name); });
+    timed.sort(byWorth);
     return { timed: timed, perks: perks };
   }
   function useBy(x, t) {
@@ -681,13 +684,13 @@
   }
   function credRow(x, t, last, full) {
     return '<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; ' + (last ? "" : H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500; color: #111111">' + esc(perkLabel(x.b)) + "</span>" +
-      '<span style="display: block; font-size: 13px; color: #8e8e93">' + nick(x.e) + (full && x.b.note ? " &middot; " + esc(x.b.note) : "") + "</span>" +
+      '<span style="display: block; font-size: 13px; color: #8e8e93">' + nick(x.e) + perYr(x.b) + (full && x.b.note ? " &middot; " + esc(x.b.note) : "") + "</span>" +
       (x.b.enroll === "yes" ? '<span style="display: block; font-size: 12.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span>" + useBy(x, t) + "</div>";
   }
   function homeCredits(t, all) {
     var top = all.timed.filter(function (x) { return x.b.unit === "usd" && x.b.amount > 0 && !x.p.bonus; }).slice(0, 5);
     var h = '<section id="hrtW2Cred" aria-label="My Credits and Perks" style="' + H.tile + '; scroll-margin-top: 80px">' + H.head("My Credits &amp; Perks", "Use by");
-    h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">The next credits to use before they reset.</span><div style="' + H.grp + '">';
+    h += '<span style="font-size: 13px; color: #4a5563; padding: 0 6px">The most valuable ones are at the top.</span><div style="' + H.grp + '">';
     h += top.length ? top.map(function (x, i) { return credRow(x, t, i === top.length - 1, false); }).join("") : '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No credits to track yet. They show up once your cards are added.</div>';
     h += "</div>";
     if (all.timed.length || all.perks.length) h += '<button type="button" data-act="hAll" aria-expanded="' + !!S.allOpen + '" aria-controls="hrtW2All" style="' + H.btn + '">' + (S.allOpen ? "Hide all my credits and perks" : "See all my credits and perks") + ' <span style="font-size: 18px; line-height: 1">' + (S.allOpen ? "&uarr;" : "&darr;") + "</span></button>";
@@ -696,16 +699,8 @@
   function homeAll(t, all) {
     if (!S.allOpen || (!all.timed.length && !all.perks.length)) return "";
     var h = '<section id="hrtW2All" aria-label="All my credits and perks" style="' + H.tile + '; scroll-margin-top: 80px">' + H.head("All My Credits &amp; Perks", "") +
-      '<span style="font-size: 14px; color: #4a5563; padding: 0 6px">Every credit your cards give you, in the order to use them. Then each card&#39;s other perks.</span>';
-    var months = [], byM = {};
-    all.timed.forEach(function (x) { var k = x.p.end.y + "-" + x.p.end.m; if (!byM[k]) { byM[k] = []; months.push(k); } byM[k].push(x); });
-    months.forEach(function (k) {
-      var x0 = byM[k][0].p.end, label = (x0.y === t.y && x0.m === t.m ? "Use by the end of this month" : "Use by " + MONTHS[x0.m - 1] + " " + x0.y);
-      h += '<b style="font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; padding: 6px 6px 0">' + label + "</b>";
-      h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px">' + byM[k].map(function (x) {
-        return '<div style="' + H.grp + '">' + credRow(x, t, true, true) + "</div>";
-      }).join("") + "</div>";
-    });
+      '<span style="font-size: 14px; color: #4a5563; padding: 0 6px">Every credit your cards give you, with the most valuable ones at the top. Then each card&#39;s other perks.</span>';
+    h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px">' + all.timed.map(function (x) { return '<div style="' + H.grp + '">' + credRow(x, t, true, true) + "</div>"; }).join("") + "</div>";
     if (all.perks.length) {
       h += '<b style="font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; padding: 10px 6px 0">Other perks, card by card</b>';
       h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; align-items: start">' + all.perks.map(function (x) {
@@ -1471,6 +1466,7 @@
     if (act === "edit") { S.ui = { edit: id, open: page === "home" ? id : undefined }; paint(); return; }
     if (act === "rm") { S.ui = { rm: id, open: page === "home" ? id : undefined }; paint(); return; }
     if (act === "rmSwOpen") { S.ui.sw = true; paint(); return; }
+    if (act === "goCards") { location.hash = "page=wallet"; return; }
     if (act === "chat") { location.hash = "page=chat"; return; }
     if (act === "go") { var why = b.getAttribute("data-why"); try { if (why) sessionStorage.setItem("hrtCalWhy", why); else sessionStorage.removeItem("hrtCalWhy"); } catch (e3) {} location.hash = "page=" + b.getAttribute("data-pg"); return; }
     if (act === "nav") { location.hash = b.getAttribute("data-h"); return; }
@@ -1519,7 +1515,10 @@
     }
     if (act === "decide") {
       var v = b.getAttribute("data-v");
-      save(function (w) { var e = w.cards.filter(function (x) { return x.id === id; })[0]; if (!e) return; if (e.decision === v) delete e.decision; else e.decision = v; }, "Got it. Scottie sees your decision.");
+      var dc = S.wallet.cards.filter(function (x) { return x.id === id; })[0], on = dc && dc.decision !== v, sm = S.sample, fd = dc && (nextFeeDate(dc, today()) || nextRenewal(dc.opened, today()));
+      var tx = dc && on ? "I plan to " + v + " my " + shortName(cardFor(dc).name) + "." + (fd ? " The annual fee posts " + monDay(fd) + "." : "") : "";
+      save(function (w) { var e = w.cards.filter(function (x) { return x.id === id; })[0]; if (!e) return; if (e.decision === v) delete e.decision; else e.decision = v; }, "Got it. Scottie sees your decision.")
+        .then(function () { if (tx && !sm) api("", { kind: "status", text: tx }).catch(function () {}); });
       return;
     }
     if (act === "noteSave") {
@@ -1624,7 +1623,7 @@
         var c = byId()[e.cardId]; if (!c) return;
         (byCard[e.cardId] || []).forEach(function (b) { var p = periodEnd(b, e.opened, t); if (p && b.unit === "usd" && b.amount > 0) timed.push({ e: e, c: c, b: b, p: p }); });
       });
-      timed.sort(function (a, b) { return dayNum(a.p.end.y, a.p.end.m, a.p.end.d) - dayNum(b.p.end.y, b.p.end.m, b.p.end.d) || a.c.name.localeCompare(b.c.name); });
+      timed.sort(byWorth);
       var top = timed.slice(0, 5);
       ce.innerHTML = top.length ? top.map(function (x, i) {
         var nx = addDays(x.p.end, 1), soon = dayNum(x.p.end.y, x.p.end.m, x.p.end.d) - dayNum(t.y, t.m, t.d) <= 14;
@@ -1961,7 +1960,7 @@
     loan: ["I&#39;m applying for a loan", "Good call to wait. A new card can affect a home or car loan.", "I'm applying for a loan, so", 0, "score"],
     paying: ["I&#39;m paying down my cards first", "Smart. Points are never worth paying interest.", "I'm paying down my cards first, so", 0, "pay"],
     over: ["I&#39;m overwhelmed with cards", "", "I'm overwhelmed with cards, so", 1, "over"],
-    redeem: ["I don&#39;t know how to use my points", "A lot of people feel that way. See where your points can take you first, then decide on the card.", "I don't know how to use my points yet, so", 1],
+    redeem: ["I don&#39;t know how to use my points", "A lot of people feel that way. Let&#39;s get you a little more comfortable with redeeming your points before you decide on your next card.", "I don't know how to use my points yet, so", 1],
     another: ["I got a different card", "My coaching works only when we choose each card together. Please let me know how we should approach moving forward.", ""],
     any: ["I just need a break", "Take the time you need.", ""]
   };
@@ -1969,12 +1968,12 @@
   function calm(w, t) {
     var f = nextFee(w, t), rec = f && REC[f.e.status], c = active(w).length, li = function (a, b) { return "<li><b>" + a + "</b> " + b + "</li>"; };
     return '<b class="mc-q">You don&#39;t have to keep track of it all. That&#39;s what this dashboard is for.</b><ul class="mc-ul mc-calm">'
-      + li("All your cards in one place.", (c > 1 ? "My Stuff has your " + c + " cards and" : "My Stuff shows your cards and") + " when you got each one.")
-      + li("No surprise annual fees.", "You&#39;ll see when each fee is due, and if Scottie recommends keeping the card, downgrading it to a card with a $0 annual fee, or canceling it. He texts you too." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next one: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
+      + li("All your cards in one place.", "My Stuff shows " + (c > 1 ? "your " + c + " cards" : "your cards") + " and when you got each one.")
+      + li("No surprises on annual fees.", "You&#39;ll clearly see when each annual fee is due, and you&#39;ll get an alert too. Scottie will tell you if he recommends keeping the card, downgrading it to a card with a $0 annual fee, or canceling it. This is what coaching is all about." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next annual fee: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
       + li("One card at a time.", "You never have to figure out which card is next, or when to apply. Scottie does that.")
-      + li("Your credits before they run out.", "We list the ones to use first.")
-      + li("How to use your points.", "Redeem My Points walks you through it, step by step.")
-      + '</ul><div class="mc-btns">' + mbtn("cards", "See my cards") + mbtn("fee", "See my annual fees") + mbtn("points", "Show me how to use my points") + "</div>";
+      + li("Your credits and perks.", "My Stuff lists what your cards come with, and the most valuable ones are at the top.")
+      + li("How to use your points.", "Redeem My Points shows you how, step by step, so the points you build turn into real trips.")
+      + '</ul><div class="mc-btns">' + mbtn("cards", "Show me my cards") + mbtn("fee", "Show my annual fees") + mbtn("points", "Show me how to use my points") + "</div>";
   }
   /* A box to type (or talk) in, with a photo if they want. It goes to Scottie's inbox: functions/api/inbox.js. */
   function msgBox(label, key, hint) {
@@ -1993,7 +1992,7 @@
   function redo() { var el = document.getElementById("hrtMyNext"); if (el) paintNext(el); }
   function post(m) { /* the preview has no login, so there it only looks sent */
     var show = function (d) { (NX.th = NX.th || []).push({ at: d && d.at || new Date().getTime(), from: "m", kind: m.kind, text: m.text, about: m.about, photo: d && d.photo, pic: d && d.photo ? "" : m.photo }); };
-    return isSmp() ? Promise.resolve().then(function () { show(); }) : api("", m).then(show);
+    return isSmp() ? Promise.resolve().then(function () { show(); return {}; }) : api("", m).then(function (d) { show(d); if (d.answer) NX.th.push({ at: d.at + 1, from: "a", kind: "message", text: d.answer }); return d; });
   }
   function getInbox() {
     if (NX.got || isSmp()) return; NX.got = 1;
@@ -2006,13 +2005,14 @@
     list.forEach(function (m) { if (m.kind === "status" && m.text === OOPS) { for (var i = keep.length - 1; i >= 0; i--) if (keep[i].kind === "status") { keep.splice(i, 1); return; } } else keep.push(m); });
     list = keep.filter(function (m) { return m.kind !== "done" && (me !== "m" || m.kind !== "status"); }); /* members see their messages, not every tap */
     return list.length ? '<ol class="mc-th">' + list.slice(-20).map(function (m) {
-      var own = (m.from === "m") === (me === "m"), src = m.pic || (NX.ph || {})[m.photo];
-      return '<li class="' + (own ? "me" : "") + '"><small>' + (own ? "You" : m.from === "s" ? "Scottie" : "Member") + ", " + when(m.at) + "</small>" + (m.about ? "<i>" + esc(m.about) + "</i>" : "") + (m.text ? "<span>" + esc(m.text) + "</span>" : "") + (src ? '<img src="' + src + '" alt="Photo">' : m.photo ? '<button type="button" class="mc-x" data-nx="photo" data-v="' + esc(m.photo) + '">Show the photo</button>' : "") + "</li>";
+      var own = me === "m" ? m.from === "m" : m.from !== "m", src = m.pic || (NX.ph || {})[m.photo];
+      return '<li class="' + (own ? "me" : "") + '"><small>' + (m.from === "a" ? "Ask Scottie AI" : m.from === "s" ? (me === "m" ? "Scottie" : "You") : own ? "You" : "Member") + ", " + when(m.at) + "</small>" + (m.about ? "<i>" + esc(m.about) + "</i>" : "") + (m.text ? "<span>" + esc(m.text) + "</span>" : "") + (src ? '<img src="' + src + '" alt="Photo">' : m.photo ? '<button type="button" class="mc-x" data-nx="photo" data-v="' + esc(m.photo) + '">Show the photo</button>' : "") + "</li>";
     }).join("") + "</ol>" : "";
   }
   function inboxBox() {
     getInbox();
-    if (!NX.staff) return cbox("Message Scottie", "", "", "Got any questions for me?", "", thread(NX.th || [], "m") + msgBox("", "ask", "Type or talk"));
+    var last = (NX.th || []).filter(function (m) { return m.kind !== "status"; }).slice(-1)[0];
+    if (!NX.staff) return cbox("Message Scottie", "", "", "Got any questions for me?", "", thread(NX.th || [], "m") + (last && last.from === "a" ? '<div class="mc-btns" style="margin-top:10px"><button type="button" class="mc-b" data-nx="human">Send this to Scottie too</button></div>' : "") + msgBox("", "ask", "Type or talk"));
     var wait = (NX.ppl || []).filter(function (p) { return p.wait; }).length, w = NX.wi;
     if (w) return cbox("My inbox", "", "Only you can see this", esc(w.name || "Member"), "", '<button type="button" class="mc-x" data-nx="inback">&lsaquo; Everyone</button>' + (w.list ? thread(w.list, "s") : '<p class="mc-p">Loading...</p>') +
       '<div class="mc-msg"><textarea data-nt="note:reply" rows="3" maxlength="1500" aria-label="Your answer" placeholder="Type or talk" class="mc-ta">' + esc((NX.n || {}).reply || "") + '</textarea><div class="mc-btns"><button type="button" class="mc-b on" data-nx="reply">Send my answer</button><button type="button" class="mc-b" data-nx="indone">No answer needed</button></div>' + (NX.inMsg ? '<span class="mc-sm mc-st" role="status">' + NX.inMsg + "</span>" : "") + "</div>");
@@ -2051,7 +2051,7 @@
     if (k === "another") h += msgBox(leaf[1]);
     else {
       h += (k === "over" ? calm(w, t) : "<p>" + leaf[1] + "</p>") + faq(leaf[4]);
-      if (k === "redeem") h += '<div class="mc-btns">' + mbtn("route", "Show me where my points can go", 1) + mbtn("points", "Show me how to use my points") + "</div>";
+      if (k === "redeem") h += '<div class="mc-btns">' + mbtn("points", "Show me how to use my points", 1) + "</div>";
       h += '<div class="fl-or">' + (k === "over" ? "<b>Still want a break? When should Scottie check back?</b>" : CHK) + timeRow("pause") + "</div>" + otherTime();
     }
     return h + "</div>" + (leaf[3] ? V + '<div class="fl-n fl-back"><b>Ready to get back on track?</b>' + main + "</div>" : "");
@@ -2078,12 +2078,12 @@
           rec ? (keep ? "Scottie recommends keeping it." : "Scottie recommends: " + esc(rec.toLowerCase()) + ".") : act ? "Decide if you want to keep, downgrade, or cancel it." : "We&#39;ll go over it before it posts.",
           B(mbtn("fee", act ? (rec ? "Show me the steps" : "Help me decide") : "See all my annual fees", act)));
       }
-      var c = usdCredits(t), c0 = c[0];
+      var c = usdCredits(t), c0 = c.slice().sort(function (a, b) { return endDays(a, t) - endDays(b, t); })[0]; /* c = most valuable first, c0 = the one that runs out first */
       if (!c0) h += cbox("My credits to use or lose", "", "Nothing to do", "No credits to use right now", "");
       else {
-        var hot = endDays(c0, t) <= 14, val = 0, near = c.filter(function (x) { return endDays(x, t) === endDays(c0, t); }); near.forEach(function (x) { val += x.b.amount; });
+        var hot = endDays(c0, t) <= 14, val = 0, near = c.filter(function (x) { return endDays(x, t) === endDays(c0, t); }); near.forEach(function (x) { val += x.b.amount; }); near.sort(function (x, y) { return y.b.amount - x.b.amount; }); /* what each one is worth right now */
         h += cbox("My credits to use or lose", hot ? "hot" : endDays(c0, t) <= 45 ? "soon" : "", hot ? "Use it or lose it" : "Coming up",
-          near.length === 1 ? esc(perkLabel(c0.b)) + (c0.p.activate ? ": activate by " : ": use by ") + endTxt(c0) : near.length + " credits run out " + endTxt(c0), near.length > 1 ? "Here are a few of them:" : nick(c0.e),
+          near.length === 1 ? esc(perkLabel(c0.b)) + (c0.p.activate ? ": activate by " : ": use by ") + endTxt(c0) : near.length + " credits run out " + endTxt(c0), near.length > 1 ? "The most valuable ones:" : nick(c0.e),
           (near.length > 1 ? '<ul class="mc-ul">' + near.slice(0, 3).map(function (x) { return "<li><b>" + esc(perkLabel(x.b)) + "</b>, " + nick(x.e) + "</li>"; }).join("") + "</ul>" : "") + B(mbtn("credit", c.length > 1 ? "See all " + c.length + " credits" : "See my credits", hot)));
       }
     }
@@ -2091,7 +2091,7 @@
     else if (I.done < I.all || I.pre) h += (/^(bonus|done)$/.test(X.stage) && (bump(w, X) || !(X.mine && (X.mine.added || X.mine.base != null))) ? pointsBox(w, X, t, B) : "") + (I.empty ? "" : infoBox(I, false));
     else h += pointsBox(w, X, t, B);
     h += tripBox(w);
-    return h + '<button type="button" class="mn-row mc-gl" data-mn="how"><span><i>How my coaching works</i><b>What Scottie will be doing, and what you will be doing</b><small>Need a refresher on our coaching plan?</small></span><em aria-hidden="true">&rsaquo;</em></button>';
+    return h + '<button type="button" class="mn-row mc-gl" data-mn="how"><span><i>How my coaching works</i><b>What Scottie will be doing.</b><b>What you will be doing.</b><small>Here&#39;s a refresher on our coaching plan.</small></span><em aria-hidden="true">&rsaquo;</em></button>';
   }
   /* A bonus we know about means their balance should have jumped. Offer the new number instead of making them do the math. */
   function bump(w, X) {
@@ -2109,11 +2109,11 @@
         B('<button type="button" class="mc-b on" data-nx="bump">Yes, update it</button>' + mbtn("bal", "No, I&#39;ll type it in") + '<button type="button" class="mc-b" data-nx="nobump">It&#39;s already updated</button>'));
       return cbox(k, "good", "Your points went up", "Add your " + fmtNum(b.plus) + " new " + b.name + " points", "They came from your " + b.card + " bonus.", B('<button type="button" class="mc-b on" data-nx="bump">Add them for me</button>' + mbtn("bal", "I&#39;ll type it in")));
     }
-    if (X.stage === "done" && !(X.mine && (X.mine.added || X.mine.base != null))) return cbox(k, "hot", "Action needed now", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with, and he can help you turn it into your next trip. <b>Hint:</b> You recently got a welcome bonus, so your points and miles balances probably need to be updated.", B(mbtn("bal", "Update my points", 1)));
+    if (X.stage === "done" && !(X.mine && (X.mine.added || X.mine.base != null))) return cbox(k, "hot", "Action needed now", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with. Then he can help you redeem your points for your next trip, and recommend the next card that builds the points you still need. <b>Hint:</b> You recently got a welcome bonus, so your points and miles balances probably need to be updated.", B(mbtn("bal", "Update my points", 1)));
     if (b) return cbox(k, "", "More points on the way", "About " + fmtNum(b.plus) + " " + b.name + " points are coming", (b.had != null ? "You have " + fmtNum(b.had) + " now, so you&#39;ll have about " + fmtNum(b.had + b.plus) + ". " : "") + "Tap “My bonus points posted” at the top when they show up.", B(mbtn("bal", "Update my points")));
     if (old > 45) return cbox(k, "soon", "Time for an update", "Are your points balances still right?", old >= 999 ? "We don&#39;t know when these were last checked." : "You last updated them " + (old >= 60 ? "about " + Math.round(old / 30) + " months ago." : old + " days ago."), B(mbtn("bal", "Update my points", 1)));
     if (sp != null && sp > 180) return cbox(k, "soon", "Time for an update", "Is your spend rate still right?", lbl(SPEND, prof(w).spend) + " per month. You set this over 6 months ago.", B(mbtn("spend", "Update my spend rate", 1)));
-    return cbox(k, "", "Up to date", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with, and he can help you turn it into your next trip.", B(mbtn("bal", "Update my points and miles")));
+    return cbox(k, "", "Up to date", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with. Then he can help you redeem your points for your next trip, and recommend the next card that builds the points you still need.", B(mbtn("bal", "Update my points and miles")));
   }
   function tripBox(w) {
     var top = (w.points || []).filter(function (x) { return x.balance > 0; }).sort(function (a, b) { return b.balance - a.balance; })[0], pro = NX.tier === "pro", wf = NX.wf === "1", p = prof(w), nm = "", d = NX.trip || {};
@@ -2140,7 +2140,6 @@
     if (k === "sched" || k === "pause") { if (k === "pause") w.step = { key: "next|" + w.ops.nextCard.date, stage: "pause", on: ago(3), until: iso(addDays(t, 60)) }; return w; }
     if (k === "due") { w.ops.nextCard.date = ago(1); return w; }
     var st0 = k; if (k === "steps") k = "apply";
-    if (k === "apply") w.cards[0].status = "downgrade"; /* so the preview shows a fee that needs action */
     if (k === "review") { delete w.profile.where; delete w.profile.when; delete w.profile.home; }
     var ap = addDays(t, -sent + 2);
     w.ops = { now: { stage: k, card: "Sample Travel Card", named: st0 !== "steps", bank: "chase", applyUrl: "https://www.hawaiirewardtravel.com/", sent: ago(sent), spend: 5000, months: 3, points: 75000, fee: 95, program: "chase", asOf: ago(sent) } };
@@ -2184,7 +2183,7 @@
     NX.msg = "Saving..."; NX.tell = ""; paintNext(el);
     store().update(change).then(function (w) {
       if (S.sample) S.realW = w; else S.wallet = w; NX.msg = msg;
-      return tell ? post({ kind: "status", text: tell }).then(told, function () { NX.tell = "Hi Scottie, " + tell; }) : null;
+      return tell ? post({ kind: "status", text: tell, push: /approved|denied|ready for my next|pause|wrong button/i.test(tell) || undefined }).then(told, function () { NX.tell = "Hi Scottie, " + tell; }) : null;
     }, function () { NX.msg = "That didn&#39;t save. Check your connection and try again."; }).then(redo);
   }
   function nxClick(ev) {
@@ -2201,9 +2200,9 @@
       var nt = String((NX.n || {})[v] || "").trim(), pic = (NX.pics || {})[v], pick = v !== "tree" ? "" : /^soon/.test(NX.tree) ? "I've been busy" : STALL[NX.tree] ? STALL[NX.tree][0].replace(/&#39;/g, "'") : "";
       var about = v === "ask" ? "" : v === "why" ? "I was denied for " + cd : v === "pause" ? "I want to pause my cards" : "About " + cd + (pick ? ". " + pick : "");
       NX.noteAt = v; if (!nt && !pic) { NX.noteMsg = "Type your message first."; paintNext(el); return; }
-      if (NX.busy) return; NX.busy = 1; NX.noteMsg = "Sending..."; paintNext(el);
-      post({ kind: "message", text: nt, about: about, photo: pic || undefined }).then(function () {
-        NX.busy = 0; NX.n[v] = ""; if (NX.pics) delete NX.pics[v]; NX.noteMsg = "Mahalo! I&#39;ll take a look and get back to you, here or by text.";
+      if (NX.busy) return; NX.busy = 1; var ai = !pic && (v === "ask" || NX.tree === "other"); NX.noteMsg = ai ? "One moment. Ask Scottie AI is checking for an answer..." : "Sending..."; paintNext(el);
+      post({ kind: "message", text: nt, about: about, photo: pic || undefined, ask: ai || undefined }).then(function (d) {
+        NX.busy = 0; NX.n[v] = ""; if (NX.pics) delete NX.pics[v]; NX.noteMsg = d && d.answer ? (v === "ask" ? "" : "Ask Scottie AI answered you. It&#39;s at the bottom of this page.") : "Mahalo! I&#39;ll take a look and get back to you, here or by text.";
         if (v === "why") nxSave(el, function (x) { var y = nowOf(x, t); setStep(x, { key: y.key, stage: "denied", on: iso(t), plan: "told" }); }, "Mahalo! I&#39;ll take a look and work on your Plan B."); else redo();
       }, function () { NX.busy = 0; NX.noteMsg = 'That didn&#39;t send. <a href="' + sms("Hi Scottie, " + (about ? about + ": " : "") + nt) + '">Text it to Scottie instead</a>.'; redo(); });
       return;
@@ -2216,6 +2215,7 @@
       else if (X.mine) { var so = X.mine.say || X.mine.plan === "told"; nxSave(el, function (x) { undoStep(x, t); }, "Okay, we took you back a step.", so ? OOPS : ""); return; }
       paintNext(el); return;
     }
+    if (k === "human") { NX.noteAt = "ask"; NX.noteMsg = "Sending..."; paintNext(el); post({ kind: "message", text: "I'd like Scottie to answer this one.", human: true }).then(function () { NX.noteMsg = "Mahalo! I&#39;ll take a look and get back to you, here or by text."; redo(); }, function () { NX.noteMsg = "That didn&#39;t send. Try again."; redo(); }); return; }
     if (k === "nopic") { if (NX.pics) delete NX.pics[v]; paintNext(el); return; }
     if (k === "photo") { api("?photo=" + encodeURIComponent(v)).then(function (b) { (NX.ph = NX.ph || {})[v] = URL.createObjectURL(b); redo(); }, function () { b.textContent = "This photo is gone. Photos are deleted after 90 days."; }); return; }
     if (k === "still2") { NX.den = 1; paintNext(el); return; }

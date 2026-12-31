@@ -5,8 +5,11 @@
    GET  ?photo=<key>   a photo, for the member who sent it or for staff.
    POST {kind, text, about, photo}   the member writes to Scottie. kind: "message" (they typed it) or "status" (they tapped a button).
    POST {to, text} or {to, done: true}   staff only: answer a member, or take them off the "needs an answer" list.
+   With ask: true, Ask Scottie AI tries to answer first (from: "a"). What it can't answer goes to Scottie, and so does everything else.
+   What goes to Scottie also waits in "ibq:<member>:<time>-<random>" until the job on his Mac sends it to him as an iMessage (inbox-run.js).
    Kept in the ASK_SCOTTIE store: "ib:<member>:<time>-<random>" for messages, "ibp:<member>:<random>" for photos.
    Photos delete themselves after 90 days, because a bank's letter has private details on it. NOTHING SECRET IS IN THIS FILE. */
+import { onRequestPost as askScottie } from "./ask-scottie.js";
 const MS_API = "https://admin.memberstack.com", PHOTO_DAYS = 90, MAX_TEXT = 1500, MAX_PHOTO = 1500000, PER_DAY = 40;
 const head = { "cache-control": "private, no-store", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...head, "content-type": "application/json; charset=utf-8" } });
@@ -24,7 +27,7 @@ async function who(request, env) {
   const m = r.status === 200 ? (await r.json()).data : null;
   if (!m) return { err: json({ error: "member_lookup" }, 502) };
   const cf = m.customFields || {}, n = [cf["first-name"] || cf.firstName, cf["last-name"] || cf.lastName].filter(Boolean).join(" ");
-  return { id: t.id, name: clean(n || (m.auth && m.auth.email) || "Member", 60), staff: !!(m.metaData && m.metaData.wfAdmin === true) };
+  return { token: token.trim(), id: t.id, name: clean(n || (m.auth && m.auth.email) || "Member", 60), staff: !!(m.metaData && m.metaData.wfAdmin === true) };
 }
 async function keys(env, prefix) {
   const out = []; let cursor;
@@ -45,7 +48,7 @@ export function people(ks) {
     if (d.n) o.name = d.n;
     if (at < o.at) return;
     o.at = at; if (d.k !== "done") { o.last = d.t || ""; o.mine = d.f === "s"; }
-    if (d.f === "s") o.wait = false; else if (d.k === "message") o.wait = true;
+    if (d.f === "s" || d.f === "a") o.wait = false; else if (d.k === "message") o.wait = true;
   });
   return Object.values(by).sort((a, b) => (b.wait - a.wait) || (b.at - a.at)).slice(0, 200);
 }
@@ -53,6 +56,21 @@ async function save(env, id, m, name) {
   const rnd = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const meta = { f: m.from, k: m.kind, t: (m.text || (m.photo ? "Sent a photo" : "")).slice(0, 120) }; if (name) meta.n = name;
   await env.ASK_SCOTTIE.put("ib:" + id + ":" + m.at + "-" + rnd, JSON.stringify(m), { metadata: meta });
+}
+const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function queue(env, m, msg) {
+  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 7 * 86400 });
+}
+/* Ask Scottie AI's answer, or "" when it hands off or can't be reached. */
+async function aiAnswer(request, env, m, now) {
+  try {
+    const old = (await thread(env, m.id, false)).filter((x) => x.kind === "message" && x.text && x.at < now.at).slice(-5);
+    const messages = [...old, now].map((x) => ({ role: x.from === "m" ? "user" : "assistant", content: (x.about ? x.about + ". " : "") + x.text }));
+    if (!messages.length || messages[messages.length - 1].role !== "user") return "";
+    const r = await askScottie({ env, request: new Request(new URL("/api/ask-scottie", request.url), { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + m.token }, body: JSON.stringify({ messages, inbox: true }) }) });
+    const d = r.status === 200 ? await r.json() : null;
+    return d && d.reply && !d.handoff ? clean(d.reply, 3000) : "";
+  } catch (e) { return ""; }
 }
 /* Only a real JPEG gets in. The page turns every picture into one before it sends it. */
 export function jpeg(s) {
@@ -100,6 +118,14 @@ export async function onRequestPost({ request, env }) {
       const id = m.id + ":" + [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, "0")).join("");
       await env.ASK_SCOTTIE.put("ibp:" + id, pic, { expirationTtl: PHOTO_DAYS * 86400 }); msg.photo = id;
     }
-    await save(env, m.id, msg, m.name); return json({ sent: true, at, photo: msg.photo });
+    await save(env, m.id, msg, m.name);
+    let answer = "";
+    if (d.ask === true && msg.kind === "message" && !pic) {
+      /* the store can take a moment to list a new message, so hand the AI this one directly */
+      answer = await aiAnswer(request, env, m, msg);
+      if (answer) await save(env, m.id, { at: Math.max(Date.now(), at + 1), from: "a", kind: "message", text: answer }, "");
+    }
+    if (!answer && (msg.kind === "message" || d.push === true)) await queue(env, m, msg);
+    return json({ sent: true, at, photo: msg.photo, answer });
   } catch (e) { return json({ error: "unavailable" }, 502); }
 }

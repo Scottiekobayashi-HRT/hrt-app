@@ -1244,6 +1244,12 @@ export async function onRequestPost({ request, env }) {
     "If something needs a person (a denial, a reconsideration call, a change to their plan, timing of their next card), tell them my team has it and will follow up by text. " +
     "Never name a card they did not name themselves, and never suggest a specific card to apply for next.";
 
+  /* Message box in My Coaching (Dec 30): this AI gets the first try, and the real Scottie gets what it can't answer. */
+  if (body.inbox === true) system[2].text += "\n\nMESSAGE BOX: the member typed this in the box called Message Scottie, hoping to reach the real Scottie. You get the first try. " +
+    "Answer only if my rules, my FAQ knowledge, or their own wallet above fully answers it. " +
+    "Hand off, and don't guess, if it's about their own application, a denial, which card to get next or when, a change to their coaching plan, billing or their account, a complaint, anything personal, anything they want me to do for them, or anything you're not sure about. " +
+    "When you hand off, write one short sentence and add " + HANDOFF + " on its own line.";
+
   let convo = messages.slice();
   let seats = null;
   let trip = null;
