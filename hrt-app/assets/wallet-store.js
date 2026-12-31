@@ -180,12 +180,13 @@
       if (o.feeAction != null && o.feeAction !== "downgrade" && o.feeAction !== "cancel") throw fail("INVALID", "ops fee action");
       if (o.cardCount != null && !(typeof o.cardCount === "number" && o.cardCount >= 0 && o.cardCount < 100)) throw fail("INVALID", "ops card count");
       /* Dec 29 (Scottie): the card this member is working on right now, filled by HRT once the link is sent.
-         { stage, card, named (true only when Scottie sent a named link), bank, applyUrl, sent, applied, approved, spend, months, deadline, points, until, asOf } */
+         { stage, card, named (true only when Scottie sent a named link), bank, applyUrl, sent, applied, approved, spend, months, deadline, points, program (which balance the bonus lands in), until, asOf } */
       if (o.now != null) {
         var nw = o.now;
         if (typeof nw !== "object" || Array.isArray(nw)) throw fail("INVALID", "ops now");
         if (NOW_STAGES.indexOf(nw.stage) < 0) throw fail("INVALID", "ops now stage");
         if (nw.card != null && (typeof nw.card !== "string" || nw.card.length > 60)) throw fail("INVALID", "ops now card");
+        if (nw.program != null && POINT_PROGRAMS.indexOf(nw.program) < 0) throw fail("INVALID", "ops now program");
         if (nw.named != null && typeof nw.named !== "boolean") throw fail("INVALID", "ops now named");
         if (nw.bank != null && (typeof nw.bank !== "string" || nw.bank.length > 20)) throw fail("INVALID", "ops now bank");
         if (nw.applyUrl != null && !(typeof nw.applyUrl === "string" && nw.applyUrl.length <= 500 && /^https:\/\/[^\s"<>]+$/.test(nw.applyUrl))) throw fail("INVALID", "ops now link");
@@ -212,6 +213,9 @@
       if (NOW_STAGES.indexOf(sp.stage) < 0) throw fail("INVALID", "step stage");
       if (!(typeof sp.on === "string" && DAY_RE.test(sp.on))) throw fail("INVALID", "step date");
       if (sp.until != null && !(typeof sp.until === "string" && DAY_RE.test(sp.until))) throw fail("INVALID", "step until");
+      ["plan", "why"].forEach(function (k) { if (sp[k] != null && !(typeof sp[k] === "string" && /^[a-z0-9]{1,16}$/.test(sp[k]))) throw fail("INVALID", "step " + k); });
+      if (sp.base != null && !(typeof sp.base === "number" && sp.base >= 0 && sp.base <= 1e9)) throw fail("INVALID", "step base");
+      if (sp.added != null && typeof sp.added !== "boolean") throw fail("INVALID", "step added");
       if (sp.say != null && (typeof sp.say !== "string" || sp.say.length > 200)) throw fail("INVALID", "step say");
     }
     return w;
