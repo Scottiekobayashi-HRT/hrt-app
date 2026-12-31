@@ -1788,7 +1788,7 @@
   }
   function stageBox(X, w, t) {
     var n0 = X.n || {}, hide = /^(apply|review|denied)$/.test(X.stage) && n0.named !== true && X.key.indexOf("now|") === 0, n = hide ? { applyUrl: "" } : n0, card = n.card ? esc(n.card) : "your new card", bk = BANKS[n.bank], st = X.stage;
-    var tag = "", title = "", body = "", list = [], facts = [], main = "", btns = [], next = "", foot = "", tone = "", flow = 0, link = "";
+    var tag = "", title = "", body = "", list = [], facts = [], main = "", btns = [], next = "", foot = "", tone = "", flow = 0, link = "", box = "";
     var pts = n.points ? fmtNum(n.points) + " points" : n.reward ? esc(n.reward) : "your welcome bonus", dl = n.deadline ? until(n.deadline, t) : null;
     var call = bk ? '<a class="mc-call" href="tel:+1' + bk[1].replace(/\D/g, "") + '">Call ' + bk[0] + ": " + bk[1] + "</a>" : "";
     var B = function (k, l) { btns.push([k, l]); };
@@ -1843,7 +1843,7 @@
       list = ["Please don&#39;t apply again yet.", "Find the reason. It&#39;s on the result page, in your email, or in a letter that comes 7 to 10 days later.", "Send Scottie the reason. A screenshot or a photo of the letter works. No card numbers, please."];
       if (bk && n.bank !== "capone") { list.push("Call " + bk[0] + " and ask for the reconsideration team. They can take a second look."); main = call; }
       link = "denied"; body = "It happens to people with great credit too. Please don&#39;t apply again yet. Send Scottie the reason the bank gave you, and he&#39;ll send you a Plan B.";
-      B("sent", "Send Scottie the reason"); B("approved", "They changed it to approved"); B("still2", "Still denied");
+      box = msgBox("What reason did the bank give you?", "why"); B("approved", "They changed it to approved"); B("still2", "Still denied");
       next = "Scottie sends you a Plan B. One denial doesn&#39;t end your card plan.";
     } else if (st === "sched") {
       tag = "Nothing to do right now"; title = "Nothing to apply for yet. Your next card comes around " + MONTHS[X.u.d.m - 1] + ".";  if (n.bonusPts) facts.push(["Bonus we&#39;re aiming for", fmtNum(n.bonusPts) + " points"]);
@@ -1883,8 +1883,8 @@
     }
     h += main ? '<div class="mc-act">' + main + "</div>" : "";
     if (foot) h += '<p class="mc-foot">' + foot + "</p>";
-    h += tell;
-    if (NX.ask) h += '<div class="mc-ask"><b>No problem. For how long?</b>' + howLong() + "</div>";
+    h += tell + box;
+    if (NX.ask) h += '<div class="mc-ask"><b>No problem. When should Scottie check back?</b>' + howLong() + "</div>";
     else h += '<div class="mc-ask"><b>' + (at != null && at < 5 ? "What&#39;s happening with this card?" : "What do you want to do?") + '</b><div class="mc-btns">' + btns.map(function (x) { return '<button type="button" class="mc-b" data-nx="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
     h += more;
     if (NX.more) {
@@ -1906,7 +1906,7 @@
     var ap = st === "apply", back = ap && X.mine && X.mine.plan && X.mine.until ? until(X.mine.until, t) : null, said = back && back.n >= 0 ? "Scottie checks back " + MON[back.d.m - 1] + " " + back.d.d : "Tell me what&#39;s up";
     h += '<div class="fl-3' + (ap ? " fl-4" : "") + '">' + R("approved", "Approved", "You got the card", at === 2 && !live, at < 2 && !live) + R("review", "Under review", "Usually 7 to 10 days", st === "review", !live) + R("denied", "Denied", "Might be fixable", st === "denied", !live && st !== "denied") +
       (ap ? '<div class="fl-c"><button type="button" class="fl-r later' + (NX.tree ? " on" : "") + '" data-nx="' + (NX.tree ? "untree" : "tree") + '" data-v="when" aria-expanded="' + !!NX.tree + '"><b>I haven&#39;t applied yet</b><small>' + said + "</small></button></div>" : "") + "</div>";
-    if (ap && NX.tree) h += tree(main, n);
+    if (ap && NX.tree) h += tree(main, w, t);
     else if (full) {
       var spend = n.spend ? "Spend " + money(n.spend) + (dl ? " by about " + dl.txt : n.months ? " in " + n.months + " months" : "") : "Reach the minimum required spend";
       h += '<div class="fl-low' + (ap ? " fl-low4" : "") + '"><div class="fl-l">' + (at < 2 ? '<p class="fl-cap">Once you&#39;re approved</p>' : "") + N(spend, n.spend ? "Your minimum required spend" + (at === 3 && dl && dl.n > 1 ? ". About " + (dl.n < 21 ? dl.n + " days" : Math.round(dl.n / 7) + " weeks") + " left" : "") : "Scottie texts you the amount and the date", 3) + V +
@@ -1917,9 +1917,9 @@
   }
   /* "I haven't applied yet" (Dec 30, Scottie): a flowchart. Pick what's going on, get an answer that helps, and end back at
      the application link. No link at the end when waiting is the right call, or when they went their own way.
-     Every "check back" uses the same four choices (TIMES). Every ending can be a typed message to Scottie.
-     STALL = pause reasons, OTHER = things in the way: [label, answer, the message we start for them, 1 = steer back to the link, FAQ] */
-  var TIMES = [["1w", "1 week"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"]];
+     Every "check back" uses the same choices (TIMES). Message boxes are always open, never behind a button.
+     STALL = pause reasons: [label, answer, the text we start for them, 1 = steer back to the link, FAQ]. "Something's in the way" is only an open box. */
+  var TIMES = [["1w", "1 week"], ["1m", "1 month"], ["3m", "3 months"]]; /* plus an open box for any other timetable (Scottie, Dec 30) */
   function timeTo(t, k) { return k === "1w" ? addDays(t, 7) : addMonths(t, parseInt(k, 10)); }
   var FAQ = {
     score: ["hard-inquiries-and-credit-score", "Will applying for new cards hurt my credit score?"], pay: ["paying-balances", "Best way to pay credit card balances"],
@@ -1932,49 +1932,48 @@
   var STALL = {
     loan: ["I&#39;m applying for a loan", "Good call to wait. A new card can affect a home or car loan.", "I'm applying for a loan, so", 0, "score"],
     paying: ["I&#39;m paying down my cards first", "Smart. Points are never worth paying interest.", "I'm paying down my cards first, so", 0, "pay"],
-    over: ["I&#39;m overwhelmed with cards", "That&#39;s okay. We go one card and one step at a time, and Scottie can walk you through it.", "I'm overwhelmed with cards, so", 1, "over"],
+    over: ["I&#39;m overwhelmed with cards", "", "I'm overwhelmed with cards, so", 1, "over"],
     redeem: ["I don&#39;t know how to use my points", "A lot of people feel that way. See where your points can take you first, then decide on the card.", "I don't know how to use my points yet, so", 1],
+    another: ["I got a different card", "My coaching works only when we choose each card together. Please let me know how we should approach moving forward.", ""],
     any: ["I just need a break", "Take the time you need.", ""]
   };
-  var OTHER = {
-    link: ["The link isn&#39;t working", "Let&#39;s get you a new application link.", "The application link you sent isn't working for me. Can you send me a new one?"],
-    fit: ["I&#39;m not sure this card is right for me", "Good question to ask. Scottie picked this card using your cards, your spend rate, and your travel goals. He can tell you why.", "I'm not sure this card is right for me. Why did you pick it?", 1, "pick"],
-    much: ["The minimum spend is too high for me", "Groceries, gas, insurance, and bills all count toward the minimum spend. If it&#39;s still a stretch, don&#39;t spend extra just for points. Ask Scottie about an easier card, one with a lower minimum spend.", "The minimum spend on this card is too high for me. Is there a card with a lower minimum spend?", 1, "spend"],
-    fee: ["I don&#39;t want an annual fee", "", "I'd rather not pay an annual fee. Can we talk about it?", 1, "fee"],
-    score: ["I&#39;m worried about my credit score", "A new application often drops a score by around 5 points, and it usually comes back in about 3 months. Getting a home or car loan soon? Then wait, and tell Scottie.", "I'm worried about my credit score. Can you help me understand what this card would do to it?", 1, "score"],
-    spouse: ["I need to talk to my spouse first", "Good idea. Show your spouse this page. You can each earn your own welcome bonuses, so your household can earn about twice as many.", "I need to talk to my spouse first.", 1, "couple"],
-    another: ["I got a different card", "Please let me know what&#39;s up, so I can adjust how we approach your coaching roadmap.", ""],
-    no: ["I changed my mind", "Tell me what you&#39;re thinking.", ""]
-  };
-  /* The bonus in airfare, at 1 to 2 cents a point, next to the first year's fee. Hotel points are worth less, so they never use this. */
-  function feeMath(n) {
-    var air = n.points && !/hilton|marriott|hyatt|ihg|wyndham|choice/.test(n.program || ""), lo = n.points / 100, hi = n.points / 50;
-    if (air && n.fee && lo > n.fee) return "This welcome bonus is worth way more in airfare than the first year&#39;s fee. " + fmtNum(n.points) + " points can get you about " + money(lo) + " to " + money(hi) + " in airfare. The first year&#39;s fee is " + money(n.fee) + ".";
-    return "Compare the welcome bonus to the first year&#39;s fee. Points are usually worth 1 to 2 cents each in airfare, so " + (air ? fmtNum(n.points) + " points is about " + money(lo) + " to " + money(hi) : "60,000 points is about $600 to $1,200") + " in flights.";
+  /* "I'm overwhelmed" (Scottie, Dec 30): the dashboard IS the answer. Shows their own next fee and his pick when we know them. */
+  function calm(w, t) {
+    var f = nextFee(w, t), rec = f && REC[f.e.status], c = active(w).length, li = function (a, b) { return "<li><b>" + a + "</b> " + b + "</li>"; };
+    return '<b class="mc-q">You don&#39;t have to keep track of it all. That&#39;s what this dashboard is for.</b><ul class="mc-ul mc-calm">'
+      + li("All your cards in one place.", (c > 1 ? "My Stuff has your " + c + " cards and" : "My Stuff shows your cards and") + " when you got each one.")
+      + li("No surprise annual fees.", "You&#39;ll see when each fee is due, and if Scottie recommends keeping the card, downgrading it to a card with a $0 annual fee, or canceling it. He texts you too." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next one: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
+      + li("One card at a time.", "You never have to figure out which card is next, or when to apply. Scottie does that.")
+      + li("Your credits before they run out.", "We list the ones to use first.")
+      + li("How to use your points.", "Redeem My Points walks you through it, step by step.")
+      + '</ul><div class="mc-btns">' + mbtn("cards", "See my cards") + mbtn("fee", "See my annual fees") + mbtn("points", "Show me how to use my points") + "</div>";
   }
   /* A box to type (or talk) in. For now it opens their text app with the message ready; when HRT's inbox is connected, only "send" in nxClick changes. */
-  function msgBox(label, hint) {
-    return '<div class="mc-msg">' + (label ? "<b>" + label + "</b>" : "") + '<textarea data-nt="note" rows="3" maxlength="600" aria-label="' + (label || "Message to Scottie") + '" placeholder="' + (hint || "Type or talk") + '" class="mc-ta">' + esc(NX.note || "") + '</textarea><button type="button" class="mc-b on" data-nx="send">Message Scottie</button>' + (NX.noteMsg ? '<span class="mc-sm" role="status">' + NX.noteMsg + "</span>" : "") + "</div>";
+  function msgBox(label, key, hint) {
+    var k = key || "tree"; NX.n = NX.n || {};
+    return '<div class="mc-msg" data-box="' + k + '">' + (label ? "<b>" + label + "</b>" : "") + '<textarea data-nt="note:' + k + '" rows="3" maxlength="600" aria-label="' + (label || "Message to Scottie") + '" placeholder="' + (hint || "Type or talk") + '" class="mc-ta">' + esc(NX.n[k] || "") + '</textarea><button type="button" class="mc-b on" data-nx="send" data-v="' + k + '">Send to Scottie</button>' + (NX.noteMsg && NX.noteAt === k ? '<span class="mc-sm" role="status">' + NX.noteMsg + "</span>" : "") + "</div>";
   }
+  function otherTime(key) { return msgBox("Other? Tell me your timetable.", key, "Like: after our trip in May"); }
   function timeRow(act, extra) { return '<div class="mc-btns">' + TIMES.map(function (x) { return '<button type="button" class="mc-b" data-nx="' + act + '" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + (extra || "") + "</div>"; }
-  function howLong() { return timeRow("pause", '<button type="button" class="mc-x" data-nx="noask">Never mind</button>'); }
-  function tree(main, n) {
-    var k = NX.tree, V = '<i class="fl-v" aria-hidden="true"></i>', leaf = STALL[k] || OTHER[k], br = /^soon/.test(k) ? "soon" : /^pause/.test(k) || STALL[k] ? "pause" : k === "other" || OTHER[k] ? "other" : "";
+  function howLong() { return otherTimeRow(); }
+  function otherTimeRow() { return timeRow("pause", '<button type="button" class="mc-x" data-nx="noask">Never mind</button>') + otherTime("pause"); }
+  function tree(main, w, t) {
+    var k = NX.tree, V = '<i class="fl-v" aria-hidden="true"></i>', leaf = STALL[k], br = /^soon/.test(k) ? "soon" : /^pause/.test(k) || STALL[k] ? "pause" : k === "other" ? "other" : "";
     var C = function (v, a, b) { return '<div class="fl-c"><button type="button" class="fl-r plain' + (br === v ? " on" : "") + '" data-nx="tree" data-v="' + v + '" aria-pressed="' + (br === v) + '"><b>' + a + "</b><small>" + b + "</small></button></div>"; };
     var P = function (list) { return Object.keys(list).map(function (x) { return '<button type="button" class="mc-b" data-nx="tree" data-v="' + x + '">' + list[x][0] + "</button>"; }).join(""); };
-    var M = function (v) { return '<button type="button" class="mc-b' + (k === v ? " pick" : "") + '" data-nx="tree" data-v="' + v + '">Message Scottie</button>'; }, CHK = "<b>When should Scottie check back?</b>";
-    var h = '<i class="fl-el" aria-hidden="true"></i>' + V + '<div class="fl-n on"><b>No problem. What&#39;s going on?</b></div>' + V.replace("fl-v", "fl-v fl-nt") + '<div class="fl-3">' + C("soon", "Been busy, need more time", "I plan to apply") + C("pause", "I need to pause", "I can&#39;t apply right now") + C("other", "Something&#39;s in the way", "Message Scottie") + "</div>";
+    var CHK = "<b>When should Scottie check back?</b>";
+    var h = '<i class="fl-el" aria-hidden="true"></i>' + V + '<div class="fl-n on"><b>What&#39;s going on?</b></div>' + V.replace("fl-v", "fl-v fl-nt") + '<div class="fl-3">' + C("soon", "Been busy, need more time", "I plan to apply") + C("pause", "I need to pause", "I can&#39;t apply right now") + C("other", "Something&#39;s in the way", "Message Scottie") + "</div>";
     if (!br) return h;
     h += (br === "pause" ? "" : '<i class="fl-el ' + (br === "soon" ? "l" : "r") + '" aria-hidden="true"></i>') + V;
-    if (br === "soon") return h + '<div class="fl-n fl-opt">' + CHK + timeRow("plan", M("soonmsg")) + (k === "soonmsg" ? msgBox("Tell me what&#39;s up") : "") + "</div>" + V + '<div class="fl-n fl-back"><b>Got a few minutes now?</b>' + main + "</div>";
-    if (!leaf && br === "pause") return h + '<div class="fl-n fl-opt"><b>That&#39;s okay. What&#39;s the reason?</b><div class="mc-btns">' + P(STALL) + M("pausemsg") + "</div>" + (k === "pausemsg" ? msgBox("Tell me what&#39;s up") : "") + "</div>";
-    if (!leaf) return h + '<div class="fl-n fl-opt">' + msgBox("Wassup?") + '<b class="fl-or">Or tap one, and we&#39;ll start the message for you:</b><div class="mc-btns">' + P(OTHER) + "</div></div>";
+    if (br === "soon") return h + '<div class="fl-n fl-opt">' + CHK + timeRow("plan") + otherTime() + "</div>" + V + '<div class="fl-n fl-back"><b>Got a few minutes now?</b>' + main + "</div>";
+    if (br === "other") return h + '<div class="fl-n fl-opt">' + msgBox("Wassup?") + "</div>";
+    if (!leaf) return h + '<div class="fl-n fl-opt"><b>That&#39;s okay. What&#39;s the reason?</b><div class="mc-btns">' + P(STALL) + "</div>" + msgBox("Or tell me what&#39;s up") + "</div>";
     h += '<div class="fl-n on"><b>' + leaf[0] + '</b><button type="button" class="mc-x" data-nx="tree" data-v="' + br + '">Pick a different reason</button></div>' + V + '<div class="fl-n fl-opt">';
-    if (br === "other") h += leaf[2] ? "<p>" + (k === "fee" ? feeMath(n) : leaf[1]) + "</p>" + faq(leaf[4]) + msgBox("") : msgBox(leaf[1]);
+    if (k === "another") h += msgBox(leaf[1]);
     else {
-      h += "<p>" + leaf[1] + "</p>" + faq(leaf[4]);
-      if (k === "redeem") h += '<div class="mc-btns"><button type="button" class="mc-b on" data-mn="route">Show me where my points can go</button></div>';
-      h += '<div class="fl-or">' + CHK + timeRow("pause") + "</div>" + msgBox(k === "any" ? "Want to tell me more?" : "Or tell me what&#39;s up");
+      h += (k === "over" ? calm(w, t) : "<p>" + leaf[1] + "</p>") + faq(leaf[4]);
+      if (k === "redeem") h += '<div class="mc-btns">' + mbtn("route", "Show me where my points can go", 1) + mbtn("points", "Show me how to use my points") + "</div>";
+      h += '<div class="fl-or">' + (k === "over" ? "<b>Still want a break? When should Scottie check back?</b>" : CHK) + timeRow("pause") + "</div>" + otherTime();
     }
     return h + "</div>" + (leaf[3] ? V + '<div class="fl-n fl-back"><b>Ready to get back on track?</b>' + main + "</div>" : "");
   }
@@ -2082,11 +2081,12 @@
     var lead = X.stage === "none" && (I.done < 2 || !active(w).length);
     h += lead ? infoBox(I, true) : stageBox(X, w, t);
     h += boxes(w, X, lead ? { done: 1, all: 1, lead: 1, empty: true } : I, t);
+    h += cbox("Message Scottie", "", "", "Got a question for me?", "", msgBox("", "ask", "Type or talk"));
     S.wallet = keep;
     el.innerHTML = '<div data-ok="1">' + h + "</div>";
     el.onclick = nxClick;
-    el.onchange = function (ev) { if (ev.target.hasAttribute("data-nxdemo")) { NX.stage = ev.target.value; NX.w = demoWallet(NX.stage); NX.ask = false; NX.tree = NX.tell = NX.msg = NX.tripMsg = ""; NX.trip = null; paintNext(el); } };
-    el.oninput = function (ev) { var k = ev.target.getAttribute("data-nt"); if (k === "note") { NX.note = ev.target.value; return; } if (k) { NX.trip = NX.trip || {}; NX.trip[k] = ev.target.value; } };
+    el.onchange = function (ev) { if (ev.target.hasAttribute("data-nxdemo")) { NX.stage = ev.target.value; NX.w = demoWallet(NX.stage); NX.ask = false; NX.n = {}; NX.noteMsg = ""; NX.tree = NX.tell = NX.msg = NX.tripMsg = ""; NX.trip = null; paintNext(el); } };
+    el.oninput = function (ev) { var k = ev.target.getAttribute("data-nt"); if (k && k.indexOf("note:") === 0) { (NX.n = NX.n || {})[k.slice(5)] = ev.target.value; return; } if (k) { NX.trip = NX.trip || {}; NX.trip[k] = ev.target.value; } };
   }
   function nxSave(el, change, msg, tell) {
     NX.ask = false; NX.tree = "";
@@ -2104,12 +2104,17 @@
     if (k === "told") { setTimeout(function () { NX.tree = ""; NX.tell = ""; NX.msg = ""; paintNext(document.getElementById("hrtMyNext") || el); }, 800); return; }
     if (k === "more") { NX.more = !NX.more; paintNext(el); return; }
     var v = b.getAttribute("data-v") || "";
-    if (k === "tree" || k === "untree") { NX.tree = k === "tree" ? v : ""; NX.note = OTHER[v] ? OTHER[v][2] : ""; NX.noteMsg = ""; NX.msg = NX.tell = ""; paintNext(el); return; }
+    if (k === "tree" || k === "untree") { NX.tree = k === "tree" ? v : ""; (NX.n = NX.n || {}).tree = ""; NX.noteMsg = ""; NX.msg = NX.tell = ""; paintNext(el); return; }
     if (k === "send") {
-      var nt = String(NX.note || "").trim();
-      if (!nt) { NX.noteMsg = "Type your message first."; paintNext(el); return; }
-      NX.note = nt; NX.noteMsg = "Your text app opens with this message ready. Tap send there."; paintNext(el);
-      text("Hi Scottie, about " + cd + ": " + nt); return;
+      var nt = String((NX.n || {})[v] || "").trim(), pick = v !== "tree" ? "" : /^soon/.test(NX.tree) ? "I've been busy" : STALL[NX.tree] ? STALL[NX.tree][0].replace(/&#39;/g, "'") : "";
+      NX.noteAt = v; NX.noteMsg = nt ? "Your text app opens with this message ready. Tap send there." : "Type your message first."; paintNext(el);
+      if (nt) text("Hi Scottie, " + (v === "ask" ? "" : v === "why" ? "I was denied for " + cd + ". The bank's reason: " : v === "pause" ? "I want to pause my cards. " : "about " + cd + (pick ? " (" + pick + ")" : "") + ": ") + nt);
+      return;
+    }
+    if (k === "help" || k === "changed") { /* takes them to the open box at the bottom, with a start */
+      (NX.n = NX.n || {}).ask = k === "help" ? "I need some help with " + cd + ": " : "Something changed before my next card: "; NX.noteMsg = ""; paintNext(el);
+      var ta = el.querySelector('[data-box="ask"] textarea'); if (ta) { ta.scrollIntoView({ block: "center" }); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      return;
     }
     if (k === "homeedit") { NX.homeEd = !NX.homeEd; paintNext(el); return; }
     if (k === "home") { NX.homeEd = 0; window.HRT_HOME_CITY = v; nxSave(el, function (x) { x.profile = x.profile || {}; x.profile.home = v; }, ""); return; }
@@ -2128,9 +2133,6 @@
     }
     if (k === "askpause") { NX.ask = true; NX.msg = NX.tell = ""; paintNext(el); return; }
     if (k === "noask") { NX.ask = false; paintNext(el); return; }
-    if (k === "help") { text(hi + "I need some help with " + cd + "."); return; }
-    if (k === "changed") { text(hi + "something changed before my next card: "); return; }
-    if (k === "sent") { text(hi + "I was denied for " + cd + ". Here's the reason the bank gave me: "); return; }
     if (k === "trip") { if (g && g.route) g.route(); return; }
     if (k === "still") { NX.msg = "Okay. Check back when you hear from the bank. If it&#39;s been more than 10 days, you can call them."; NX.tell = ""; paintNext(el); return; }
     if (k === "track") { NX.msg = "Great. Keep going!"; NX.tell = ""; paintNext(el); return; }
@@ -2139,7 +2141,7 @@
       spend: ["spend", cd + " is here.", "Great. Now put your spending on it."], close: ["close", "I'm close to my minimum spend on " + cd + ".", "Almost there!"], bonus: ["bonus", "I hit my minimum spend on " + cd + "!", "Nice work!"],
       done: ["done", "My bonus points posted for " + cd + ".", "Congratulations!"], ready: ["ready", "I'm ready for my next card.", "Got it."], still2: ["ready", "The bank still said no to " + cd + ". What's my next step?", "Okay. Scottie will plan around it."] }[k];
     if (k === "pause") {
-      var ut = timeTo(t, v), wy = NX.tree && STALL[NX.tree], more = NX.tree && String(NX.note || "").trim();
+      var ut = timeTo(t, v), wy = NX.tree && STALL[NX.tree], more = String((NX.n || {})[NX.tree ? "tree" : "pause"] || "").trim();
       SAY = ["pause", (wy && wy[2] ? wy[2] + " " : "") + "please pause my cards for " + lbl(TIMES, v) + "." + (more ? " " + more.slice(0, 120) : ""), "Okay, you&#39;re on pause."];
     }
     if (k === "plan") { ut = timeTo(t, v); SAY = ["apply", "I've been busy and haven't applied for " + cd + " yet. Please check back with me in " + lbl(TIMES, v) + ".", "Got it. Your link stays right here."]; }
