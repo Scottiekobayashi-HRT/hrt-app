@@ -432,7 +432,7 @@
     if (!timed.length) h += '<div style="' + ST.row + '">No credits yet. They show up here once your cards are in My Cards.</div>';
     var lastHead = "";
     timed.forEach(function (x) {
-      h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) +
+      h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + creditLogo(x.b) +
         "<span><b>" + esc(perkLabel(x.b)) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + (x.e.holder && x.e.holder !== first ? " (" + esc(x.e.holder) + ")" : "") + perYr(x.b) + gotIt(x.e) + "</span>" +
         (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") +
         (x.b.enroll === "yes" ? '<span style="display: block; font-size: 13.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span></span>" +
@@ -441,7 +441,7 @@
     if (other.length) {
       h += '<b style="font-size: 16px; margin-top: 4px">Other credits and benefits</b>';
       other.forEach(function (x) {
-        h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + icon(x.c) + "<span><b>" + esc(x.b.label) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + "</span>" +
+        h += '<div style="' + ST.row + '"><span style="display: flex; gap: 12px; align-items: center; min-width: 0">' + creditLogo(x.b) + "<span><b>" + esc(x.b.label) + '</b> <span style="color: #4a5563">&middot; ' + esc(shortName(x.c.name)) + "</span>" +
           (x.b.note ? '<span style="display: block; font-size: 14px; color: #4a5563">' + esc(x.b.note) + "</span>" : "") + "</span></span>" +
           (PER[x.b.cadence] ? '<span style="' + ST.note + '">' + (x.b.amount > 0 && x.b.unit === "usd" ? money(x.b.amount) + " " : "") + PER[x.b.cadence] + "</span>" : "") + "</div>";
       });
@@ -716,8 +716,38 @@
   }
   function gotIt(e) { return e.opened ? " &middot; you got this card " + esc(openedText(e.opened)) : ""; }
   var OWN = "Some credits run out every month, and some once a year. Check your card&#39;s app, and keep track of your own dates.";
+  /* The picture next to each credit: the brand's own app icon (assets/logos), or a plain HRT icon when no single brand fits (Scottie, Dec 31).
+     First match on the credit's name wins. After that, an airline or hotel card's perks show that airline or hotel. */
+  var LOGO = [[/uber/i, "uber"], [/lyft/i, "lyft"], [/doordash|dashpass/i, "doordash"], [/instacart/i, "instacart"], [/resy/i, "resy"], [/dunkin/i, "dunkin"], [/clear ?(\+|plus)/i, "clear"], [/jsx/i, "jsx"], [/avis/i, "avis"],
+    [/adobe/i, "adobe"], [/chatgpt/i, "chatgpt"], [/\bdell\b/i, "dell"], [/equinox/i, "equinox"], [/google workspace/i, "google"], [/indeed/i, "indeed"], [/oura/i, "oura"], [/peloton/i, "peloton"], [/squarespace/i, "squarespace"], [/stubhub/i, "stubhub"], [/walmart/i, "walmart"], [/ziprecruiter/i, "ziprecruiter"], [/lululemon/i, "lululemon"], [/priority pass/i, "prioritypass"],
+    [/global entry|precheck|airport security/i, "*id"], [/rideshare/i, "*car"], [/dining|exclusive tables/i, "*food"], [/entertainment/i, "*play"], [/wireless/i, "*phone"], [/gift card/i, "*gift"],
+    [/hilton|waldorf|conrad/i, "hilton"], [/marriott|ritz|st\. regis/i, "marriott"], [/united/i, "united"], [/delta/i, "delta"], [/alaska/i, "alaska"], [/bilt/i, "bilt"], [/capital one/i, "capone"], [/chase travel|the edit|\$300 travel credit/i, "chase"],
+    [/^airline|^flight credit/i, "*plane"], [/^hotel credit/i, "*bed"]];
+  var LOGO_CARD = [[/southwest/, "southwest"], [/united/, "united"], [/delta/, "delta"], [/^atmos|hawaiian/, "alaska"], [/hilton/, "hilton"], [/marriott/, "marriott"], [/^bilt/, "bilt"], [/^capone/, "capone"], [/^chase/, "chase"]];
+  var LOGO_ICON = {
+    id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.600 5.400-1.600 6 0M14.500 10h4M14.500 14h4"/>',
+    car: '<path d="M4 16v-3.500l2-5A2 2 0 0 1 7.900 6h8.200A2 2 0 0 1 18 7.500l2 5V16zM4 12.500h16M6 16v2M18 16v2"/>',
+    food: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-3 0-3-11 0-11z"/>',
+    play: '<rect x="3" y="4" width="18" height="13" rx="2.500"/><path d="M10 8l5 2.500-5 2.500zM8 21h8"/>',
+    phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18h2"/>',
+    gift: '<rect x="3" y="9" width="18" height="12" rx="1.500"/><path d="M3 13h18M12 9v12M12 9c-5 0-5.500-5.500-2.500-5.500S12 9 12 9zM12 9c5 0 5.500-5.500 2.500-5.500S12 9 12 9z"/>',
+    plane: '<path d="M2.500 19h19M3.500 13.500L8 15l9.500-6.500a1.800 1.800 0 0 1 2.500 2.500l-9 6-6.500-1.500z"/>',
+    bed: '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="12" r="1.800"/>',
+    star: '<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>'
+  };
+  function logoFor(b) {
+    var i;
+    for (i = 0; i < LOGO.length; i++) if (LOGO[i][0].test(b.label)) return LOGO[i][1];
+    for (i = 0; i < LOGO_CARD.length; i++) if (LOGO_CARD[i][0].test(b.card)) return LOGO_CARD[i][1];
+    return "*star";
+  }
+  function creditLogo(b) {
+    var k = logoFor(b), box = "flex: none; width: 40px; height: 40px; border-radius: 10px; box-sizing: border-box; ";
+    if (k.charAt(0) === "*") return '<span aria-hidden="true" class="cr-logo" style="' + box + 'background: #1b2430; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2a057" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + LOGO_ICON[k.slice(1)] + "</svg></span>";
+    return '<img class="cr-logo" src="/assets/logos/' + k + (k === "dell" ? ".svg" : ".webp") + '" alt="" loading="lazy" width="40" height="40" style="' + box + 'object-fit: cover; background-color: white; box-shadow: 0 0 0 1px rgba(27,36,48,0.12)' + (k === "dell" ? "; padding: 4px" : "") + '">';
+  }
   function credRow(x, t, last, full) {
-    return '<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; ' + (last ? "" : H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500; color: #111111">' + esc(perkLabel(x.b)) + "</span>" +
+    return '<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; ' + (last ? "" : H.sep) + '">' + creditLogo(x.b) + '<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500; color: #111111">' + esc(perkLabel(x.b)) + "</span>" +
       '<span style="display: block; font-size: 13px; color: #8e8e93">' + nick(x.e) + perYr(x.b) + gotIt(x.e) + (full && x.b.note ? " &middot; " + esc(x.b.note) : "") + "</span>" +
       (x.b.enroll === "yes" ? '<span style="display: block; font-size: 12.5px; color: #b4501f; font-weight: 600">Enroll first in your card&#39;s app</span>' : "") + "</span>" + '<span style="flex: none; width: 104px; text-align: right; font-size: 13px; line-height: 1.3; color: #6e6e73">' + resets(x) + "</span></div>";
   }
