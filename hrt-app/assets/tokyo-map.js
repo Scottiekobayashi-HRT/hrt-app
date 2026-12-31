@@ -396,7 +396,7 @@
   function getBank(next) {
     var ok = function () { return !!(home1.HRT_WALLET_STORE && home1.HRT_WALLET_STORE.updateKey); };
     if (ok()) { bank = home1.HRT_WALLET_STORE; return next(); }
-    var sc = home1.document.createElement("script"); sc.src = "/assets/wallet-store.js?v=wa";
+    var sc = home1.document.createElement("script"); sc.src = "/assets/wallet-store.js?v=wb";
     sc.onload = sc.onerror = function () { if (ok()) { bank = home1.HRT_WALLET_STORE; next(); } else { trouble1 = "load"; redraw(); } };
     home1.document.head.appendChild(sc);
   }

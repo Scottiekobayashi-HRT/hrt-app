@@ -71,6 +71,12 @@
     if (area) {
       var row = document.createElement('div');
       row.style.cssText = 'display: flex; justify-content: flex-end';
+      var clip = el.getAttribute('data-clip');
+      if (clip) { /* a paper clip next to the mic, same as the "Add a photo" button (My Coaching listens for data-pic) */
+        var lab = document.createElement('label'); lab.className = 'hrt-clip'; lab.title = 'Add a photo'; lab.style.cssText = btn.style.cssText + ';position:relative;overflow:hidden';
+        lab.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1b2430" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5l-8.6 8.6a5.4 5.4 0 0 1-7.6-7.6l8.9-8.9a3.6 3.6 0 0 1 5.1 5.1l-8.9 8.9a1.8 1.8 0 0 1-2.5-2.5l8.1-8.1"/></svg><input type="file" accept="image/*" aria-label="Add a photo" style="position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0">';
+        lab.querySelector('input').setAttribute('data-pic', clip); row.style.gap = '8px'; row.appendChild(lab);
+      }
       row.appendChild(btn);
       el.parentNode.insertBefore(row, el.nextSibling);
     } else if (pd === 'row') {

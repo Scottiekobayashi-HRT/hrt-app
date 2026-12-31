@@ -208,16 +208,19 @@
     }
     /* Dec 29: the member's own answer to "where are you with this card?" { key, stage, on, until, say } */
     if (w.step != null) {
-      var sp = w.step;
-      if (typeof sp !== "object" || Array.isArray(sp)) throw fail("INVALID", "step");
-      if (typeof sp.key !== "string" || sp.key.length > 120) throw fail("INVALID", "step key");
-      if (NOW_STAGES.indexOf(sp.stage) < 0) throw fail("INVALID", "step stage");
-      if (!(typeof sp.on === "string" && DAY_RE.test(sp.on))) throw fail("INVALID", "step date");
-      if (sp.until != null && !(typeof sp.until === "string" && DAY_RE.test(sp.until))) throw fail("INVALID", "step until");
-      ["plan", "why"].forEach(function (k) { if (sp[k] != null && !(typeof sp[k] === "string" && /^[a-z0-9]{1,16}$/.test(sp[k]))) throw fail("INVALID", "step " + k); });
-      if (sp.base != null && !(typeof sp.base === "number" && sp.base >= 0 && sp.base <= 1e9)) throw fail("INVALID", "step base");
-      if (sp.added != null && typeof sp.added !== "boolean") throw fail("INVALID", "step added");
-      if (sp.say != null && (typeof sp.say !== "string" || sp.say.length > 200)) throw fail("INVALID", "step say");
+      /* prev = the answer before this one, so "Go back" works. Up to 12 deep. */
+      for (var sp = w.step, dp = 0; sp != null; sp = sp.prev, dp++) {
+        if (dp > 12) throw fail("INVALID", "step history");
+        if (typeof sp !== "object" || Array.isArray(sp)) throw fail("INVALID", "step");
+        if (typeof sp.key !== "string" || sp.key.length > 120) throw fail("INVALID", "step key");
+        if (NOW_STAGES.indexOf(sp.stage) < 0) throw fail("INVALID", "step stage");
+        if (!(typeof sp.on === "string" && DAY_RE.test(sp.on))) throw fail("INVALID", "step date");
+        if (sp.until != null && !(typeof sp.until === "string" && DAY_RE.test(sp.until))) throw fail("INVALID", "step until");
+        ["plan", "why"].forEach(function (k) { if (sp[k] != null && !(typeof sp[k] === "string" && /^[a-z0-9]{1,16}$/.test(sp[k]))) throw fail("INVALID", "step " + k); });
+        if (sp.base != null && !(typeof sp.base === "number" && sp.base >= 0 && sp.base <= 1e9)) throw fail("INVALID", "step base");
+        if (sp.added != null && typeof sp.added !== "boolean") throw fail("INVALID", "step added");
+        if (sp.say != null && (typeof sp.say !== "string" || sp.say.length > 200)) throw fail("INVALID", "step say");
+      }
     }
     return w;
   }
