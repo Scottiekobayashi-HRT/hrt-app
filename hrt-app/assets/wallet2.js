@@ -303,9 +303,12 @@
   }
 
   /* One box per card, soonest fee first (Scottie, Dec 30): the date, his pick, what to do, then the buttons. */
-  /* Amex won't change a Gold or Platinum into a card with no annual fee (Scottie, Dec 30), so "Downgrade" only shows when he picked it. */
-  function choices(e) { return /^amex-(business-)?(gold|platinum)$/.test(e.cardId) && e.status !== "downgrade" ? ["keep", "cancel"] : ["keep", "downgrade", "cancel"]; }
-  var NODOWN = "Amex won&#39;t change this card into one with no annual fee. Ask Scottie before you cancel, so you don&#39;t lose your points.";
+  /* Every card gets all three choices (Scottie, Dec 30). Airline cards whose family has no $0 card just say "Downgrade".
+     Amex Gold and Platinum can get there too, but it takes an extra step, so the note sends them to Scottie first. */
+  var PICKS = ["keep", "downgrade", "cancel"];
+  function pickName(e, k) { return k === "downgrade" ? (e.cardId === "custom" || /^(atmos|barclays-hawaiian|chase-southwest)/.test(e.cardId) ? "Downgrade" : "Downgrade to $0 annual fee") : k.charAt(0).toUpperCase() + k.slice(1); }
+  function amexStep(e) { return /^amex-(business-)?(gold|platinum)$/.test(e.cardId); }
+  var AMEXNOTE = "Amex takes an extra step to get to a $0 annual fee. Ask Scottie before you call, and he&#39;ll walk you through it so you keep your points.";
   /* The message box under a card's buttons. The answer, or the thank-you, shows in the same place. */
   function askHere(e) {
     if (S.ui.ask !== e.id) return "";
@@ -337,9 +340,9 @@
       h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
         '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie recommends: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Scottie hasn&#39;t decided on this card yet") + "</span>" +
         (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
-        '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card when it renews, or ask him first.") + '</span><div class="mc-btns">' +
-        choices(x.e).map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>"; }).join("") +
-        '<button type="button" class="mc-b' + (S.ui.ask === x.e.id ? " pick" : "") + '" data-act="askHere" data-id="' + esc(x.e.id) + '" aria-expanded="' + (S.ui.ask === x.e.id) + '">Ask Scottie</button></div>' + (choices(x.e).length < 3 ? '<span class="fa-n">' + NODOWN + "</span>" : "") + askHere(x.e) + "</div></div></article>";
+        '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card before it renews, or ask him first.") + '</span><div class="mc-btns">' +
+        PICKS.map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + pickName(x.e, k) + "</button>"; }).join("") +
+        '<button type="button" class="mc-b' + (S.ui.ask === x.e.id ? " pick" : "") + '" data-act="askHere" data-id="' + esc(x.e.id) + '" aria-expanded="' + (S.ui.ask === x.e.id) + '">Ask Scottie</button></div>' + (amexStep(x.e) ? '<span class="fa-n">' + AMEXNOTE + "</span>" : "") + askHere(x.e) + "</div></div></article>";
     });
     if (rows.length) h += '<span style="' + ST.note + '">Scottie sees what you pick.</span>';
     return h + msgLine() + "</section>";
@@ -577,9 +580,9 @@
       if (c.cancelAfter && !/^never$/i.test(c.cancelAfter) && e.status === "cancel") steps.push("Bank rule: don&#39;t cancel before " + esc(c.cancelAfter) + ".");
       p += '<ol style="margin: 0; padding-left: 20px; font-size: 14.5px; color: #1b2430; line-height: 1.5">' + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
       p += '<span style="font-size: 13px; font-weight: 700; color: #4a5563">What do you plan to do?</span><span style="display: flex; flex-wrap: wrap; gap: 6px">' +
-        choices(e).map(function (k) {
-          return '<button type="button" data-act="decide" data-at="cards" data-id="' + esc(e.id) + '" data-v="' + k + '" aria-pressed="' + (e.decision === k) + '" style="' + (e.decision === k ? ST.pillOn : ST.pill) + '">' + k.charAt(0).toUpperCase() + k.slice(1) + "</button>";
-        }).join("") + '<button type="button" data-act="askHere" data-id="' + esc(e.id) + '" aria-expanded="' + (S.ui.ask === e.id) + '" style="' + (S.ui.ask === e.id ? ST.pillOn : ST.pill) + '">Ask Scottie</button></span>' + (choices(e).length < 3 ? '<span style="font-size: 13.5px; color: #4a5563">' + NODOWN + "</span>" : "") + askHere(e);
+        PICKS.map(function (k) {
+          return '<button type="button" data-act="decide" data-at="cards" data-id="' + esc(e.id) + '" data-v="' + k + '" aria-pressed="' + (e.decision === k) + '" style="' + (e.decision === k ? ST.pillOn : ST.pill) + '">' + pickName(e, k) + "</button>";
+        }).join("") + '<button type="button" data-act="askHere" data-id="' + esc(e.id) + '" aria-expanded="' + (S.ui.ask === e.id) + '" style="' + (S.ui.ask === e.id ? ST.pillOn : ST.pill) + '">Ask Scottie</button></span>' + (amexStep(e) ? '<span style="font-size: 13.5px; color: #4a5563">' + AMEXNOTE + "</span>" : "") + askHere(e);
       p += "</div>";
     }
     p += '<span style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" data-act="edit" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">Edit card</button><button type="button" data-act="rm" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">It changed or I closed it</button></span>';
