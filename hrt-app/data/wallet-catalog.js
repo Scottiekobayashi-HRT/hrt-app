@@ -925,7 +925,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Prepaid Fine Hotels + Resorts or The Hotel Collection via Amex Travel. Amex does not define the two windows.",
+   "note": "Prepaid Fine Hotels + Resorts or The Hotel Collection stays booked through Amex Travel.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
    "checked": "2026-10-13"
   },
@@ -942,7 +942,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Qualifying U.S. Resy restaurants. Calendar quarters assumed, not stated by Amex.",
+   "note": "Qualifying U.S. Resy restaurants.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
    "checked": "2026-10-13"
   },
@@ -1010,7 +1010,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Tracks CLEAR's own price, so this figure moves. Was $209 in 2025.",
+   "note": "Covers a CLEAR+ membership. CLEAR's price can change.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
    "checked": "2026-10-13"
   },
@@ -1027,7 +1027,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Plus a $20 bonus in December, so $200 a year not $180. U.S. rides and Eats.",
+   "note": "Plus a $20 bonus in December, so $200 per year in all. U.S. rides and Uber Eats.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
    "checked": "2026-10-13"
   },
@@ -1112,7 +1112,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Clock runs from when the fee is charged, not calendar or anniversary.",
+   "note": "Once every 4 years, counted from when the fee is charged to your card.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
    "checked": "2026-10-13"
   },
@@ -1197,7 +1197,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Amex says semi-annual but never defines the windows.",
+   "note": "Prepaid Fine Hotels + Resorts or The Hotel Collection stays booked through Amex Travel.",
    "source": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/",
    "checked": "2026-10-13"
   },
@@ -1282,7 +1282,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "New benefit. Re-check before publishing.",
+   "note": "For a ChatGPT Business subscription.",
    "source": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/",
    "checked": "2026-10-13"
   },
@@ -1367,7 +1367,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Grubhub, office supply stores, and UPS.com shipments. FedEx was removed.",
+   "note": "Grubhub, office supply stores, and UPS.com shipments.",
    "source": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
    "checked": "2026-10-13"
   },
@@ -1384,7 +1384,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "New benefit. Re-check before publishing.",
+   "note": "For a ChatGPT Business subscription.",
    "source": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
    "checked": "2026-10-13"
   },
@@ -1435,7 +1435,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "ANNIVERSARY, not Jan 1. Chase states this outright. Unused amount is forfeited.",
+   "note": "Resets on your card anniversary, not January 1. Any unused amount is lost.",
    "source": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
    "checked": "2026-10-13"
   },
@@ -1537,7 +1537,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "The only recurring benefit on this card.",
+   "note": "Pay the application fee with the card.",
    "source": "https://www.capitalone.com/learn-grow/money-management/tsa-precheck-global-entry-credit/",
    "checked": "2026-10-13"
   },
@@ -1554,7 +1554,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "ANNIVERSARY, not Jan 1. Expires on the next account open date anniversary.",
+   "note": "Resets on your card anniversary, not January 1.",
    "source": "https://www.capitalone.com/credit-cards/travel-and-miles/",
    "checked": "2026-10-13"
   },
@@ -1571,7 +1571,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Starts at the FIRST anniversary, not at account opening.",
+   "note": "Starts on your first card anniversary, not when you open the card.",
    "source": "https://www.capitalone.com/credit-cards/travel-and-miles/",
    "checked": "2026-10-13"
   },
@@ -1690,7 +1690,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Alaska delay of 2+ hours or cancellation. Voucher valid 48 hours. No annual value to model.",
+   "note": "For an Alaska delay of 2+ hours or a cancellation. The voucher is good for 48 hours.",
    "source": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
    "checked": "2026-10-13"
   },
@@ -1758,7 +1758,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "unclear",
    "spendGate": "6000",
    "confidence": "confirmed",
-   "note": "$99 plus taxes from $23. Needs $6,000+ of purchases in the prior anniversary year. That gate is NEW.",
+   "note": "$99 plus taxes from $23. You need $6,000+ of purchases in your prior anniversary year.",
    "source": "https://bankofamerica.com/credit-cards/products/alaska-airlines-credit-card",
    "checked": "2026-10-13"
   },
@@ -1792,7 +1792,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "2 single-use passes credited each Jan 1, Apr 1, Jul 1 and Oct 1, expiring at quarter end. Alaska's terms also mention a 12 month cycle, so the timing is likely but not certain.",
+   "note": "2 single-use passes every quarter. They expire at the end of the quarter.",
    "source": "https://www.alaskaair.com/atmosrewards/content/credit-cards/benefits/visa-summit",
    "checked": "2026-10-13"
   },
@@ -1826,7 +1826,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "ANNIVERSARY, not Jan 1: Chase says the year begins with your account open date. Any travel purchase counts automatically, and the purchases it covers earn no points.",
+   "note": "Resets on your card anniversary, not January 1. Any travel purchase counts automatically, and the purchases it covers earn no points.",
    "source": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
    "checked": "2026-10-13"
   },
@@ -1979,7 +1979,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "ANNIVERSARY, not Jan 1: Chase says the year begins with your account open date. Any travel purchase counts automatically, and the purchases it covers earn no points.",
+   "note": "Resets on your card anniversary, not January 1. Any travel purchase counts automatically, and the purchases it covers earn no points.",
    "source": "https://creditcards.chase.com/business-credit-cards/sapphire/reserve",
    "checked": "2026-10-13"
   },
@@ -3067,7 +3067,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "$10,000 in a calendar year",
    "confidence": "assumed",
-   "note": "Page headline says $100 TravelBank cash after $10,000 spend each calendar year, but the terms also describe a $100 credit for 7 United flight purchases of $100+ per anniversary year. Expires 12 months after issue.",
+   "note": "After $10,000 of purchases in a calendar year. Expires 12 months after you get it.",
    "source": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
    "checked": "2026-10-19"
   },
@@ -3628,7 +3628,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "$10 off one non-restaurant DoorDash order each quarter. Check activation and end date on the Chase page.",
+   "note": "$10 off one non-restaurant DoorDash order each quarter. Check Chase's site for how to activate it and when it ends.",
    "source": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
    "checked": "2026-10-19"
   },
@@ -3730,7 +3730,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Enroll after card activation to get into 1,300+ Priority Pass lounges. Guest rules are not on Capital One's page.",
+   "note": "Enroll after you activate your card to get into 1,300+ Priority Pass lounges. Check the guest rules before you bring someone.",
    "source": "https://www.capitalone.com/small-business/credit-cards/venture-x-business/",
    "checked": "2026-10-19"
   },
@@ -3883,7 +3883,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com. Amex says 'per year' but does not say calendar or card year.",
+   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -3934,7 +3934,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com. Amex says 'per year' but does not say calendar or card year.",
+   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -3951,7 +3951,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Up to $10 a month ($120 a year) at qualifying U.S. Resy restaurants with the enrolled card. Monthly period not defined, likely calendar month.",
+   "note": "Up to $10 per month ($120 per year) at qualifying U.S. Resy restaurants with your enrolled card.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -3968,7 +3968,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Up to $10 a month ($120 a year) on U.S. rideshare with select providers. Enrollment required. Monthly period not defined, likely calendar month.",
+   "note": "Up to $10 per month ($120 per year) on U.S. rideshare with select providers.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -4019,7 +4019,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com. Amex says 'per year' but does not say calendar or card year.",
+   "note": "Prepaid hotels or vacation rentals booked through Delta Stays on delta.com.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -4036,7 +4036,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Up to $20 a month ($240 a year) at qualifying U.S. Resy restaurants after you enroll through your card account. Monthly period not defined, likely calendar month.",
+   "note": "Up to $20 per month ($240 per year) at qualifying U.S. Resy restaurants after you enroll through your card account.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -4053,7 +4053,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Up to $10 a month ($120 a year) on U.S. rideshare with select providers. Enrollment required. Monthly period not defined, likely calendar month.",
+   "note": "Up to $10 per month ($120 per year) on U.S. rideshare with select providers.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -4070,7 +4070,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "Unlimited after $75,000 in purchases in a calendar year",
    "confidence": "assumed",
-   "note": "15 visits each Medallion Year when flying Delta. Amex does not give the Medallion Year dates on the page.",
+   "note": "15 visits each Medallion Year when flying Delta.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
    "checked": "2026-10-19"
   },
@@ -4104,7 +4104,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Up to $50 each quarter on purchases made directly with a Hilton portfolio property. Amex says 'each quarter'; the Aspire terms define calendar quarters, likely the same here.",
+   "note": "Up to $50 each quarter on purchases made directly with a Hilton property.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
    "checked": "2026-10-19"
   },
@@ -4172,7 +4172,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Up to $219 per calendar year for a CLEAR+ membership paid with the card. Older Amex terms say $199, so the cap follows CLEAR's current price.",
+   "note": "Up to $219 per calendar year for a CLEAR+ membership paid with the card.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/",
    "checked": "2026-10-19"
   },
@@ -4376,7 +4376,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Enroll in Priority Pass with the card for unlimited lounge visits. The product page FAQ conflicts, see to_verify.",
+   "note": "Enroll in Priority Pass with the card to get into its lounges.",
    "source": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
    "checked": "2026-10-19"
   },
@@ -4410,7 +4410,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "First checked bag free on Alaska and Hawaiian flights when the ticket is bought with the card; blogs say it covers up to six guests on the same reservation.",
+   "note": "First checked bag free on Alaska and Hawaiian flights when you buy the ticket with the card.",
    "source": "https://business.bankofamerica.com/en/credit-cards/atmos-rewards",
    "checked": "2026-10-19"
   },
@@ -4478,7 +4478,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "no",
    "spendGate": "",
    "confidence": "confirmed",
-   "note": "Two free checked bags for the primary cardmember; now applies on Hawaiian and Alaska flights per Barclays notice reported by blogs.",
+   "note": "Two free checked bags for the primary cardmember on Hawaiian and Alaska flights.",
    "source": "https://cards.barclaycardus.com/banking/cards/hawaiian-airlines-world-elite-mastercard/",
    "checked": "2026-10-19"
   },
@@ -4546,7 +4546,7 @@ window.HRT_WALLET_CATALOG={
    "enroll": "yes",
    "spendGate": "",
    "confidence": "assumed",
-   "note": "Priority Pass lounge membership, Bilt says you plus two guests; authorized users also get it.",
+   "note": "Priority Pass lounge membership for you plus two guests. Authorized users also get it.",
    "source": "https://www.bilt.com/card/palladium",
    "checked": "2026-10-19"
   },
