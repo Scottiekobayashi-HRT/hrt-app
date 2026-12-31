@@ -87,6 +87,8 @@
   var BANK = { chase: "Chase", amex: "Amex", capone: "Capital One", citi: "Citi", bilt: "Bilt" };
   var st = { from: "Honolulu", to: "", w: null, asked: 0, tb: null, tbAsked: 0 };
 
+  /* Start from the member's home airport (My Stuff), until they pick a city themselves */
+  function fromHome(h) { if (h && REG[h] && !st.to && st.home !== h) { st.home = h; st.from = h; } }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function n(x) { return Math.round(x).toLocaleString("en-US"); }
   function vals() { var c = window.__hrtComponent; return (c && c._lk) || {}; }
@@ -169,7 +171,8 @@
   function all() { each("[data-hrtroute]", paintRoute); each("[data-hrtbonus]", paintBonus); }
   function need() { /* load the wallet and bonuses once, only when a guide is on the page */
     var v = vals();
-    if (st.asked !== 1 && v.pvReal && window.HRT_WALLET_STORE && window.$memberstackDom) { st.asked = 1; window.HRT_WALLET_STORE.load().then(function (w) { st.w = w; all(); }, function () {}); }
+    fromHome(window.HRT_HOME_CITY);
+    if (st.asked !== 1 && v.pvReal && window.HRT_WALLET_STORE && window.$memberstackDom) { st.asked = 1; window.HRT_WALLET_STORE.load().then(function (w) { st.w = w; fromHome(w && w.profile && w.profile.home); all(); }, function () {}); }
     if (!v.pvReal && /[&#]pts=/.test(location.hash) && !st.w) { var P = []; decodeURIComponent((location.hash.match(/[&#]pts=([^&]*)/) || [])[1] || "").split(",").forEach(function (x) { var a = x.split(":"); if (a[1]) P.push({ program: a[0], balance: +a[1] }); }); st.w = { points: P }; } /* preview: &pts=chase:60000,atmos:20000 */
     if (!st.tbAsked && document.querySelector("[data-hrtbonus]")) { st.tbAsked = 1; var u = "Scottiekobayashi-HRT/hrt-bonuses"; var get = function (x) { return fetch(x, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
       get("https://raw.githubusercontent.com/" + u + "/main/bonuses.json").catch(function () { return get("https://cdn.jsdelivr.net/gh/" + u + "@main/bonuses.json"); }).then(function (d) { st.tb = (d && d.bonuses) || []; all(); }, function () { st.tb = false; all(); }); }

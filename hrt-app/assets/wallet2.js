@@ -1651,6 +1651,9 @@
   var WHOSE = [["me", "Just mine"], ["house", "My whole household"]];
   var BIG = [["home", "Home loan or refinance"], ["car", "Car loan"], ["buy", "Big purchase"], ["none", "Nothing big"]];
   var WHEN = [["6m", "Within 6 months"], ["1y", "Within a year"], ["2y", "1 to 2 years"], ["dream", "Just dreaming"]];
+  /* Home airport (Dec 30, Scottie). Saved as the city name the route guide uses, or whatever they typed. */
+  var HOMES = [["Honolulu", "Honolulu"], ["Maui", "Maui"], ["Kona", "Kona"], ["Kauai", "Kauai"], ["Hilo", "Hilo"]];
+  function homeKnown(h) { return HOMES.some(function (x) { return x[0] === h; }); }
   function lbl(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i][1]; return ""; }
   function prof(w) { return (w && w.profile) || {}; }
   function agoDays(s, t) { var d = parseOpened(s); return d && d.d ? dayNum(t.y, t.m, t.d) - dayNum(d.y, d.m, d.d) : null; }
@@ -1673,7 +1676,7 @@
     /* spend rate */
     h += '<div style="' + H.grp + box + '"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16.5px">My spend rate</b>';
     if (ed === "spend") {
-      h += q("About how much could I put on a card each month?") + '<span style="font-size: 13.5px; color: #4a5563; margin-top: -6px">Count groceries, gas, insurance, bills, and eating out.</span>' + pills("spend", SPEND) +
+      h += q("About how much could you put on a card each month?") + '<span style="font-size: 13.5px; color: #4a5563; margin-top: -6px">Count groceries, gas, insurance, bills, and eating out.</span>' + pills("spend", SPEND) +
         q("Whose spending is that?") + pills("whose", WHOSE) + q("Is anything big coming up?") + pills("big", BIG, true) + save2("spend");
     } else {
       h += '<div><span style="display: block; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.15">' + (lbl(SPEND, p.spend) || '<span style="color: #c2410c">Not set yet</span>') + "</span>" +
@@ -1686,12 +1689,12 @@
     /* travel goals */
     h += '<div style="' + H.grp + box + '"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16.5px">My travel goals</b>';
     if (ed === "goals") {
-      h += '<label style="' + ST.lab + '; font-size: 15px">Where would I love to go?<textarea data-pf="where" rows="3" maxlength="500" placeholder="Type or talk. Like: Tokyo with the kids, then Italy someday" style="' + ST.inp + '; resize: vertical">' + esc(S.pf.where || "") + "</textarea></label>" +
-        q("When is my next trip?") + pills("when", WHEN) +
+      h += '<label style="' + ST.lab + '; font-size: 15px">Where would you love to go?<textarea data-pf="where" rows="3" maxlength="500" placeholder="Type or talk. Like: Tokyo with the kids, then Italy someday" style="' + ST.inp + '; resize: vertical">' + esc(S.pf.where || "") + "</textarea></label>" +
+        q("What&#39;s your home airport?") + pills("home", HOMES) + '<label style="' + ST.lab + '; font-size: 13.5px">Somewhere else?<input data-pf="home2" type="text" maxlength="60" placeholder="City or airport" value="' + esc(S.pf.home2 != null ? S.pf.home2 : S.pf.home && !homeKnown(S.pf.home) ? S.pf.home : "") + '" style="' + ST.inp + '"></label>' + q("When is your next trip?") + pills("when", WHEN) +
         '<label style="' + ST.lab + '; font-size: 15px">How many people are going?<input data-pf="people" type="number" inputmode="numeric" min="1" max="20" value="' + esc(S.pf.people || "") + '" style="' + ST.inp + '; width: 90px"></label>' + save2("goals");
     } else {
       h += '<span style="font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere">' + (p.where ? esc(p.where) : '<span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.15; color: #c2410c">Not set yet</span>') + "</span>" +
-        line("My next trip", lbl(WHEN, p.when) || none) + line("People going", p.people ? String(p.people) : none) +
+        line("Home airport", p.home ? esc(p.home) : none) + line("Next trip", lbl(WHEN, p.when) || none) + line("People going", p.people ? String(p.people) : none) +
         (p.goalsAsOf ? '<span style="font-size: 12.5px; color: #6e6e73">' + upd(p.goalsAsOf) + "</span>" : "") +
         '<button type="button" data-act="pfEdit" data-at="prof" data-k="goals" style="' + H.btn + '">' + (p.where ? "Change my travel goals" : "Add my travel goals") + ' <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>';
     }
@@ -1701,7 +1704,7 @@
   function profClick(act, b, t) {
     if (act === "pfEdit") { S.pf = JSON.parse(JSON.stringify(prof(S.wallet))); S.ui = { pf: b.getAttribute("data-k") }; paint(); return true; }
     if (act === "pfPick") {
-      var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"); S.pf = S.pf || {};
+      var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"); S.pf = S.pf || {}; if (k === "home") S.pf.home2 = "";
       if (k === "big") {
         var a = (S.pf.big || []).slice(), i = a.indexOf(v);
         if (i > -1) a.splice(i, 1); else a = v === "none" ? ["none"] : a.filter(function (x) { return x !== "none"; }).concat(v);
@@ -1716,7 +1719,7 @@
       save(function (w) {
         var p = w.profile = w.profile || {}, put = function (k, v) { if (v == null || v === "" || (v.length === 0)) delete p[k]; else p[k] = v; };
         if (spend) { put("spend", d.spend); put("whose", d.whose); put("big", d.big); p.spendAsOf = iso(t); }
-        else { put("where", String(d.where).trim().slice(0, 500)); put("when", d.when); var n = parseInt(d.people, 10); put("people", n >= 1 ? Math.min(20, n) : null); p.goalsAsOf = iso(t); }
+        else { put("where", String(d.where).trim().slice(0, 500)); put("when", d.when); put("home", String(d.home2 || "").trim().slice(0, 60) || d.home); if (p.home) window.HRT_HOME_CITY = p.home; var n = parseInt(d.people, 10); put("people", n >= 1 ? Math.min(20, n) : null); p.goalsAsOf = iso(t); }
       }, "Saved. You can change this anytime.");
       return true;
     }
@@ -1766,7 +1769,8 @@
       { go: "cards", ok: cs.length > 0 && !noDate, a: cs.length && !noDate ? "When I got each card" : "Add when I got each card", b: cs.length && !noDate ? "All dates are in" : cs.length ? noDate + (noDate === 1 ? " card needs a date" : " cards need a date") + ". A month and year is fine." : "Banks count these dates when they decide." },
       { go: "bal", ok: bal.length > 0, a: bal.length ? "My points and miles" : "Add my points and miles", b: bal.length ? bal.length + (bal.length === 1 ? " balance" : " balances") + " in" : "So we know what you can book now, and what you still need." },
       { go: "spend", ok: !!p.spend, a: p.spend ? "My spend rate" : "Add my spend rate", b: p.spend ? lbl(SPEND, p.spend) + " per month" : "This decides which welcome bonuses you can reach." },
-      { go: "goals", ok: !!p.where, a: p.where ? "My travel goals" : "Add my travel goals", b: p.where ? esc(p.where.length > 60 ? p.where.slice(0, 57) + "..." : p.where) : "Where you want to go decides which points you need." }
+      { go: "goals", ok: !!p.where, a: p.where ? "My travel goals" : "Add my travel goals", b: p.where ? esc(p.where.length > 60 ? p.where.slice(0, 57) + "..." : p.where) : "Where you want to go decides which points you need." },
+      { go: "goals", ok: !!p.home, a: p.home ? "My home airport" : "Add my home airport", b: p.home ? esc(p.home) : "So we show you flights from where you live." }
     ];
     var done = L.filter(function (x) { return x.ok; }).length;
     return { list: L, done: done, all: L.length, pre: pre, empty: done === 0 };
@@ -1794,7 +1798,7 @@
       body = n.applyUrl ? "Scottie picked this card for you. Use his link, then come back and let him know if it was approved, under review, or denied." : "Scottie texted you the link and the steps. Follow them, then come back and let him know if it was approved, under review, or denied.";
       spendFacts();
       main = n.applyUrl ? '<a class="h2-cta mc-main" href="' + esc(n.applyUrl) + '" target="_blank" rel="noopener sponsored">Open my application link &rsaquo;</a>' : '<a class="h2-cta mc-main" href="' + sms("Hi Scottie, can you send me my application link and steps again?") + '">Text Scottie to send it again</a>';
-      foot = n.applyUrl ? "HRT earns a commission from the bank if you&#39;re approved through this link. It costs you nothing, and it&#39;s how the coaching stays free." : "";
+      foot = n.applyUrl ? "HRT earns a commission from the bank if you&#39;re approved through this link. There&#39;s no extra cost to you, and it&#39;s how the coaching stays free." : "";
       flow = 1;
     } else if (st === "review") {
       tag = "Waiting on the bank"; title = "Your application for " + (n.card ? "the " + card : "your new card") + " is under review";
@@ -1812,7 +1816,7 @@
       next = "Switch your spending to this card, so you reach the minimum spend on time.";
     } else if (st === "spend" || st === "close") {
       var late = dl && dl.n < 0;
-      tag = late ? "Check this today" : st === "close" ? "Almost there" : "Earning my bonus"; tone = late || (dl && dl.n <= 14) ? "hot" : "";
+      tag = late ? "Check this today" : st === "close" ? "Almost there" : "Earning your bonus"; tone = late || (dl && dl.n <= 14) ? "hot" : "";
       title = late ? "Did you reach your minimum spend?" : n.spend && dl ? "Spend " + money(n.spend) + " by about " + dl.txt + " to earn " + pts : n.spend && n.months ? "Spend " + money(n.spend) + " in " + n.months + " months to earn " + pts : "Put your regular spending on " + (n.card ? "your " + card : "your new card");
       body = late ? "Your date was about " + dl.txt + ". If you made it, your bonus is coming. If you&#39;re not sure, check your bank&#39;s app and tell Scottie." : (n.card ? "Use your " + card + " for everything you already buy" : "Use your new card for everything you already buy") + ". Your bank&#39;s app shows exactly how much you have left.";
       spendFacts(); if (dl && dl.n >= 0) facts.push(["Time left", dl.n <= 1 ? "Almost none" : dl.n < 21 ? "About " + dl.n + " days" : "About " + Math.round(dl.n / 7) + " weeks"]);
@@ -1835,7 +1839,7 @@
       B("ready", "I&#39;m ready for my next card"); B("askpause", "I want to pause"); B("trip", "I want to use my points");
       next = "Scottie looks at your dates and tells you when it&#39;s time to apply again.";
     } else if (st === "denied") {
-      tag = "Let&#39;s fix this"; tone = "hot"; title = "Denied isn&#39;t always the final answer"; 
+      tag = "Let&#39;s work on this"; tone = "hot"; title = "Denied isn&#39;t always the final answer"; 
       list = ["Please don&#39;t apply again yet.", "Find the reason. It&#39;s on the result page, in your email, or in a letter that comes 7 to 10 days later.", "Send Scottie the reason. A screenshot or a photo of the letter works. No card numbers, please."];
       if (bk && n.bank !== "capone") { list.push("Call " + bk[0] + " and ask for the reconsideration team. They can take a second look."); main = call; }
       body = "It happens to people with great credit too. Please don&#39;t apply again yet. Send Scottie the reason the bank gave you, and he&#39;ll send you a Plan B.";
@@ -1855,10 +1859,10 @@
       main = '<a class="h2-cta mc-main" href="' + sms("Hi Scottie, I'm ready for my next card.") + '">Text Scottie: I&#39;m ready</a>'; B("askpause", "I want to pause instead");
       next = "Your next card and the date to apply will show up here.";
     } else { /* due, back, none */
-      tag = st === "due" ? "It&#39;s time" : st === "back" ? "Welcome back" : "My next step"; tone = st === "due" ? "hot" : "";
+      tag = st === "due" ? "It&#39;s time" : st === "back" ? "Welcome back" : "Your next step"; tone = st === "due" ? "hot" : "";
       title = st === "due" ? "You can apply for your next card now" : st === "back" ? "Your pause is over. Ready for your next card?" : "Ready for your next card?";
       body = st === "due" ? "Tell Scottie you&#39;re ready, and he&#39;ll send your link and the steps." : "Tell Scottie you&#39;re ready, and he&#39;ll look at your timing and pick the card that fits you.";
-      if (st === "due" && n.applyUrl) { body = "Your date is here. Use Scottie&#39;s link to apply."; main = '<a class="h2-cta mc-main" href="' + esc(n.applyUrl) + '" target="_blank" rel="noopener sponsored">Open my application link &rsaquo;</a>'; foot = "HRT earns a commission from the bank if you&#39;re approved through this link. It costs you nothing."; B("approved", "I was approved"); B("review", "It&#39;s under review"); B("denied", "I was denied"); }
+      if (st === "due" && n.applyUrl) { body = "Your date is here. Use Scottie&#39;s link to apply."; main = '<a class="h2-cta mc-main" href="' + esc(n.applyUrl) + '" target="_blank" rel="noopener sponsored">Open my application link &rsaquo;</a>'; foot = "HRT earns a commission from the bank if you&#39;re approved through this link. There&#39;s no extra cost to you, and it&#39;s how the coaching stays free."; B("approved", "I was approved"); B("review", "It&#39;s under review"); B("denied", "I was denied"); }
       else B("ready", "I&#39;m ready for my next card");
       B("askpause", "I want to pause"); next = "We go one card at a time, and only when the timing is good for you.";
     }
@@ -1870,11 +1874,9 @@
     if (flow) {
       h += tell;
       if (st === "review" && main) h += '<div class="mc-act">' + main + "</div>";
-      if (NX.tree) h += tree(X);
-      else {
-        h += flowHTML(X, st, n, w, t, main, foot);
-        if (st === "apply") h += '<div class="mc-ask"><button type="button" class="mc-b mc-wide" data-nx="tree" data-v="when">I haven&#39;t applied yet</button>' + (X.mine && X.mine.plan ? '<span class="mc-said">You said: ' + PLAN[X.mine.plan].toLowerCase() + ".</span>" : "") + "</div>";
-        else h += '<div class="mc-ask"><div class="mc-btns">' + btns.map(function (x) { return '<button type="button" class="mc-b" data-nx="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
+      h += flowHTML(X, st, n, w, t, main, foot);
+      if (!NX.tree) {
+        if (btns.length) h += '<div class="mc-ask"><div class="mc-btns">' + btns.map(function (x) { return '<button type="button" class="mc-b" data-nx="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
         h += more; if (NX.more && ul) h += '<div style="margin-top:12px">' + ul + "</div>";
       }
       return h + "</div>";
@@ -1900,38 +1902,60 @@
     var nc = w.ops && w.ops.nextCard, u = nc && nc.date ? until(nc.date, t) : null, dl = n.deadline ? until(n.deadline, t) : null;
     var h = '<div class="fl" role="group" aria-label="What happens with this card">';
     h += st === "apply" ? '<div class="fl-n on fl-top"><b>Fill out and send your application</b>' + main + (foot ? "<small>" + foot + "</small>" : "") + "</div>" : N("You applied", "", 0);
-    h += V + '<p class="fl-cap">' + (st === "apply" ? "After you apply, the bank tells you right away if you were approved, denied, or under review. <b>Tap what they said:</b>" : st === "review" ? "<b>Tap the bank&#39;s answer when you get it:</b>" : "The bank&#39;s answer") + "</p>";
-    h += '<div class="fl-3">' + R("approved", "Approved", "You got the card", at === 2 && !live, at < 2 && !live) + R("review", "Under review", "Usually 7 to 10 days", st === "review", !live) + R("denied", "Denied", "It can be fixed", st === "denied", !live && st !== "denied") + "</div>";
-    if (full) {
+    h += V + '<p class="fl-cap">' + (st === "apply" ? "After you apply, the bank tells you right away if you were approved, denied, or under review. <b>Then tap what happened:</b>" : st === "review" ? "<b>Tap the bank&#39;s answer when you get it:</b>" : "The bank&#39;s answer") + "</p>";
+    var ap = st === "apply", said = ap && X.mine && X.mine.plan ? "You said: " + PLAN[X.mine.plan].toLowerCase() : "Tell us what&#39;s up";
+    h += '<div class="fl-3' + (ap ? " fl-4" : "") + '">' + R("approved", "Approved", "You got the card", at === 2 && !live, at < 2 && !live) + R("review", "Under review", "Usually 7 to 10 days", st === "review", !live) + R("denied", "Denied", "Might be fixable", st === "denied", !live && st !== "denied") +
+      (ap ? '<div class="fl-c"><button type="button" class="fl-r later' + (NX.tree ? " on" : "") + '" data-nx="' + (NX.tree ? "untree" : "tree") + '" data-v="when" aria-expanded="' + !!NX.tree + '"><b>I haven&#39;t applied yet</b><small>' + said + "</small></button></div>" : "") + "</div>";
+    if (ap && NX.tree) h += tree(main);
+    else if (full) {
       var spend = n.spend ? "Spend " + money(n.spend) + (dl ? " by about " + dl.txt : n.months ? " in " + n.months + " months" : "") : "Reach the minimum required spend";
-      h += '<div class="fl-low"><div class="fl-l">' + (at < 2 ? '<p class="fl-cap">Once you&#39;re approved</p>' : "") + N(spend, n.spend ? "Your minimum required spend" + (at === 3 && dl && dl.n > 1 ? ". About " + (dl.n < 21 ? dl.n + " days" : Math.round(dl.n / 7) + " weeks") + " left" : "") : "Scottie texts you the amount and the date", 3) + V +
+      h += '<div class="fl-low' + (ap ? " fl-low4" : "") + '"><div class="fl-l">' + (at < 2 ? '<p class="fl-cap">Once you&#39;re approved</p>' : "") + N(spend, n.spend ? "Your minimum required spend" + (at === 3 && dl && dl.n > 1 ? ". About " + (dl.n < 21 ? dl.n + " days" : Math.round(dl.n / 7) + " weeks") + " left" : "") : "Scottie texts you the amount and the date", 3) + V +
         N("Earn " + (n.points ? fmtNum(n.points) + " points" : n.reward ? esc(n.reward) : "your welcome bonus"), "Your welcome bonus", 4) + V + N("Wait a little while", "Good timing helps the bank say yes next time", 4.5) + V +
-        N("Scottie picks your next card", u && u.n > 0 ? "Around " + MONTHS[u.d.m - 1] : "He texts you when it&#39;s time", 5) + '</div><div class="fl-x">' + V + '<div class="fl-n' + (st === "denied" ? " on" : "") + '"><b>Text Scottie the reason</b></div>' + V + '<div class="fl-n"><b>He sends you a Plan B</b></div></div></div>';
+        N("Scottie picks your next card", u && u.n > 0 ? "Around " + MONTHS[u.d.m - 1] : "He texts you when it&#39;s time", 5) + '</div><div class="fl-x">' + V + '<div class="fl-n' + (st === "denied" ? " on" : "") + '"><b>Text Scottie the reason</b></div>' + V + '<div class="fl-n"><b>He sends you a Plan B</b></div></div>' + (ap ? '<div class="fl-x">' + V + '<div class="fl-n"><b>Tell us what&#39;s in the way</b></div>' + V + '<div class="fl-n"><b>Scottie helps</b></div>' + V + '<div class="fl-n"><b>Apply when you&#39;re ready</b></div></div>' : "") + "</div>";
     }
     return h + "</div>";
   }
-  /* "I haven't applied yet": when, or what's in the way. Three taps at most, and every ending has a ready-made text. */
+  /* "I haven't applied yet" (Dec 30, Scottie): a flowchart. Pick what's going on, pick the reason, get an answer that helps,
+     and end back at the application link. No link at the end when waiting is the right call. Reasons: Ops' list, Handbook 1.4.
+     STALL = pause reasons, OTHER = things in the way: [label, answer, the text to Scottie, 1 = steer back to the link] */
   var PLAN = { week: "This week", month: "This month", time: "As soon as I can find time" };
   var STALL = {
     loan: ["I&#39;m applying for a loan", "Good call to wait. A new card can affect a home or car loan. When should Scottie check back?", "I'm applying for a loan, so"],
     paying: ["I&#39;m paying down my cards first", "Smart. Points are never worth paying interest. When should Scottie check back?", "I'm paying down my cards first, so"],
-    busy: ["I&#39;m too busy right now", "No problem. It&#39;ll be here when you&#39;re ready. When should Scottie check back?", "I'm really busy right now, so"],
-    over: ["I&#39;m overwhelmed", "That&#39;s okay. It&#39;s one card and one step at a time, and Scottie can walk you through it.", "I'm feeling overwhelmed with all this, so"],
-    redeem: ["I don&#39;t know how to use my points", "A lot of people feel that way. See where your points can take you first, then decide.", "I don't know how to use my points yet, so"]
+    busy: ["I&#39;m too busy right now", "We get it. Most people finish the application in a few minutes. Still not a good time? Pause, and Scottie will check back.", "I'm really busy right now, so", 1],
+    over: ["I&#39;m overwhelmed", "That&#39;s okay. It&#39;s one card and one step at a time, and Scottie can walk you through it.", "I'm feeling overwhelmed with all this, so", 1],
+    redeem: ["I don&#39;t know how to use my points", "A lot of people feel that way. See where your points can take you first, then decide.", "I don't know how to use my points yet, so", 1],
+    any: ["I just need a break", "Take the time you need. When should Scottie check back?", ""]
   };
-  var OTHER = { link: ["The link isn&#39;t working", "the link you sent isn't working for me. Can you send me another one?"], fit: ["I&#39;m not sure this card is right for me", "I'm not sure this card is right for me. Can you tell me more about why you picked it?"],
-    much: ["The minimum spend is too high for me", "the minimum spend on this card is too high for me. Is there one that's easier to reach?"], fee: ["I don&#39;t want an annual fee", "I'd rather not pay an annual fee. Can we talk about it?"],
-    score: ["I&#39;m worried about my credit score", "I'm worried about what this does to my credit score. Can you help me understand it?"], spouse: ["I need to talk to my spouse first", "I need to talk to my spouse first. I'll get back to you."],
-    another: ["I got a different card", "I already got a different card. What should I do next?"], no: ["I changed my mind", "I changed my mind about getting this card."], else: ["Something else", "I haven't applied yet because "] };
-  function howLong() { return '<div class="mc-btns">' + [[1, "1 month"], [2, "2 months"], [3, "3 months"], [6, "6 months"]].map(function (x) { return '<button type="button" class="mc-b" data-nx="pause" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + '<button type="button" class="mc-x" data-nx="noask">Never mind</button></div>'; }
-  function tree() {
-    var k = NX.tree, B = function (v, l, act) { return '<button type="button" class="mc-b" data-nx="' + (act || "tree") + '" data-v="' + v + '">' + l + "</button>"; }, wrap = function (q, inner, back) {
-      return '<div class="mc-ask mc-tree"><b>' + q + '</b><div class="mc-btns">' + inner + "</div>" + '<button type="button" class="mc-x" data-nx="' + (back ? "tree" : "untree") + '" data-v="' + (back || "") + '">&lsaquo; Back</button></div>'; };
-    if (k === "when") return wrap("No problem. When do you think you&#39;ll apply?", Object.keys(PLAN).map(function (x) { return B(x, PLAN[x], "plan"); }).join("") + B("pause", "I need to pause for a while") + B("other", "Other"));
-    if (k === "pause") return wrap("That&#39;s okay. What&#39;s going on?", Object.keys(STALL).map(function (x) { return B(x, STALL[x][0]); }).join("") + B("any", "I just need a break"), "when");
-    if (k === "other") return wrap("What&#39;s holding you up? Tap one, and we&#39;ll write the text to Scottie for you.", Object.keys(OTHER).map(function (x) { return '<a class="mc-b" data-nx="told" href="' + sms("Hi Scottie, " + OTHER[x][1]) + '">' + OTHER[x][0] + "</a>"; }).join(""), "when");
-    var y = STALL[k], extra = k === "over" ? '<a class="mc-b on" data-nx="told" href="' + sms("Hi Scottie, I'm feeling overwhelmed. Can you walk me through the next step?") + '">Text Scottie: walk me through it</a>' : k === "redeem" ? '<button type="button" class="mc-b on" data-mn="route">Show me where my points can go</button><a class="mc-b" data-nx="told" href="' + sms("Hi Scottie, I don't know how to use my points yet. Can you help me with that first?") + '">Text Scottie for help</a>' : "";
-    return '<div class="mc-ask mc-tree"><b>' + (y ? y[1] : "Take the time you need. When should Scottie check back?") + "</b>" + (extra ? '<div class="mc-btns" style="margin-bottom:14px">' + extra + "</div><b>Or pause for:</b>" : "") + howLong().replace(/<button type="button" class="mc-x".*?<\/button>/, "") + '<button type="button" class="mc-x" data-nx="tree" data-v="pause">&lsaquo; Back</button></div>';
+  var OTHER = {
+    link: ["The link isn&#39;t working", "Let&#39;s get you a new one.", "the link you sent isn't working for me. Can you send me another one?"],
+    fit: ["I&#39;m not sure this card is right for me", "Good question to ask. Scottie picked it using your cards, your spend rate, and your travel goals. He can tell you why.", "I'm not sure this card is right for me. Can you tell me more about why you picked it?", 1],
+    much: ["The minimum spend is too high for me", "Groceries, gas, insurance, and bills all count. If it&#39;s still a stretch, don&#39;t spend extra just for points. Ask Scottie about an easier one.", "the minimum spend on this card is too high for me. Is there one that's easier to reach?", 1],
+    fee: ["I don&#39;t want an annual fee", "The welcome bonus is often worth more than the first year&#39;s fee. Before the next fee posts, Scottie helps you decide to keep, downgrade, or cancel.", "I'd rather not pay an annual fee. Can we talk about it?", 1],
+    score: ["I&#39;m worried about my credit score", "A new application often drops a score by around 5 points, and it usually comes back in about 3 months. Getting a home or car loan soon? Then wait, and tell Scottie.", "I'm worried about what this does to my credit score. Can you help me understand it?", 1],
+    spouse: ["I need to talk to my spouse first", "Good idea. Show them this page. Each of you can earn your own welcome bonuses, one card at a time.", "I need to talk to my spouse first. I'll get back to you.", 1],
+    another: ["I got a different card", "No problem. Tell Scottie which one, so he can adjust your plan.", "I already got a different card. It's the "],
+    no: ["I changed my mind", "That&#39;s okay. Scottie is here if you want to pick it up again.", "I changed my mind about getting this card."],
+    else: ["Something else", "Tell Scottie in your own words.", "I haven't applied yet because "]
+  };
+  function howLong(bare) { return '<div class="mc-btns">' + [[1, "1 month"], [2, "2 months"], [3, "3 months"], [6, "6 months"]].map(function (x) { return '<button type="button" class="mc-b" data-nx="pause" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + (bare ? "" : '<button type="button" class="mc-x" data-nx="noask">Never mind</button>') + "</div>"; }
+  function tree(main) {
+    var k = NX.tree, V = '<i class="fl-v" aria-hidden="true"></i>', leaf = STALL[k] || OTHER[k], br = k === "soon" ? "soon" : k === "pause" || STALL[k] ? "pause" : k === "other" || OTHER[k] ? "other" : "";
+    var C = function (v, a, b) { return '<div class="fl-c"><button type="button" class="fl-r plain' + (br === v ? " on" : "") + '" data-nx="tree" data-v="' + v + '" aria-pressed="' + (br === v) + '"><b>' + a + "</b><small>" + b + "</small></button></div>"; };
+    var P = function (list, act) { return '<div class="mc-btns">' + Object.keys(list).map(function (x) { return '<button type="button" class="mc-b" data-nx="' + (act || "tree") + '" data-v="' + x + '">' + (act ? list[x] : list[x][0]) + "</button>"; }).join("") + "</div>"; };
+    var T = function (m, l, on) { return '<a class="mc-b' + (on ? " on" : "") + '" data-nx="told" href="' + sms("Hi Scottie, " + m) + '">' + l + "</a>"; };
+    var h = '<i class="fl-el" aria-hidden="true"></i>' + V + '<div class="fl-n on"><b>No problem. What&#39;s going on?</b></div>' + V.replace("fl-v", "fl-v fl-nt") + '<div class="fl-3">' + C("soon", "I just need time", "I plan to apply") + C("pause", "I need to pause", "Not right now") + C("other", "Something&#39;s in the way", "I have a question") + "</div>";
+    if (!br) return h;
+    h += (br === "pause" ? "" : '<i class="fl-el ' + (br === "soon" ? "l" : "r") + '" aria-hidden="true"></i>') + V;
+    if (!leaf) return h + '<div class="fl-n fl-opt"><b>' + (br === "soon" ? "When do you think you&#39;ll apply?" : br === "pause" ? "That&#39;s okay. What&#39;s the reason?" : "What&#39;s in the way?") + "</b>" + (br === "soon" ? P(PLAN, "plan") : P(br === "pause" ? STALL : OTHER)) + "</div>";
+    h += '<div class="fl-n on"><b>' + leaf[0] + '</b><button type="button" class="mc-x" data-nx="tree" data-v="' + br + '">Pick a different reason</button></div>' + V + '<div class="fl-n fl-opt"><p>' + leaf[1] + "</p>";
+    if (br === "other") h += '<div class="mc-btns">' + T(leaf[2], "Text Scottie", 1) + "</div>";
+    else {
+      if (k === "over") h += '<div class="mc-btns">' + T("I'm feeling overwhelmed. Can you walk me through the next step?", "Text Scottie: walk me through it", 1) + "</div>";
+      if (k === "redeem") h += '<div class="mc-btns"><button type="button" class="mc-b on" data-mn="route">Show me where my points can go</button>' + T("I don't know how to use my points yet. Can you help me with that first?", "Text Scottie for help") + "</div>";
+      h += (leaf[3] ? '<b class="fl-or">Or pause for:</b>' : "") + howLong(1);
+    }
+    return h + "</div>" + (leaf[3] ? V + '<div class="fl-n fl-back"><b>Ready to get back on track?</b>' + main + "</div>" : "");
   }
   function nextFee(w, t) { return active(w).map(function (e) { return { e: e, f: feeOf(e, t) }; }).filter(function (x) { return x.f; }).sort(function (a, b) { return a.f.days - b.f.days; })[0]; }
   function usdCredits(t) { return creditsAll(t).timed.filter(function (x) { return x.b.unit === "usd" && x.b.amount > 0 && !x.p.bonus; }); }
@@ -1968,7 +1992,7 @@
     else if (I.done < I.all || I.pre) h += (/^(bonus|done)$/.test(X.stage) && (bump(w, X) || !(X.mine && (X.mine.added || X.mine.base != null))) ? pointsBox(w, X, t, B) : "") + (I.empty ? "" : infoBox(I, false));
     else h += pointsBox(w, X, t, B);
     h += tripBox(w);
-    return h + '<button type="button" class="mn-row mc-gl" data-mn="how"><span><i>How my coaching works</i><b>What Scottie does, and what I do</b><small>Need a refresher? It&#39;s all here.</small></span><em aria-hidden="true">&rsaquo;</em></button>';
+    return h + '<button type="button" class="mn-row mc-gl" data-mn="how"><span><i>How my coaching works</i><b>What Scottie does, and what you do</b><small>Need a refresher? It&#39;s all here.</small></span><em aria-hidden="true">&rsaquo;</em></button>';
   }
   /* A bonus we know about means their balance should have jumped. Offer the new number instead of making them do the math. */
   function bump(w, X) {
@@ -1995,10 +2019,13 @@
   function tripBox(w) {
     var top = (w.points || []).filter(function (x) { return x.balance > 0; }).sort(function (a, b) { return b.balance - a.balance; })[0], pro = NX.tier === "pro", wf = NX.wf === "1", p = prof(w), nm = "", d = NX.trip || {};
     if (top) { var pr = PROGRAMS.filter(function (x) { return x.id === top.program; })[0]; nm = pr ? (pr.short || pr.label) : top.name || ""; nm = fmtNum(top.balance) + " " + esc(nm) + (/point|mile/i.test(nm) ? "" : " points"); }
-    var L = function (go, tag, a, b, own) { return '<button type="button" class="h2-link mc-3" data-mn="' + go + '"><span><i class="' + (own ? "free" : "") + '">' + tag + "</i>" + a + "<small>" + b + '</small></span><span aria-hidden="true">&rsaquo;</span></button>'; };
-    var help = '<b class="mc-q">Need help using my points?</b><div class="mc-ways">' + L("route", "Free", "Look up my route", "See which points get me from Honolulu to my city", 1) +
-      L(pro ? "cal" : "pro", pro ? "Yours" : "Pro, $15 per month", "See 330 days of Atmos seats", pro ? "Economy and business" : "Pick the days that cost the fewest points", pro) + L("wf", wf ? "Yours" : "Wayfinder, from $100", "Have Scottie find my flights", "Tell him where and when", wf) + "</div>";
-    if (p.where) return cbox("My next trip", "", "", esc(p.where), [lbl(WHEN, p.when), p.people ? p.people + (p.people === 1 ? " person" : " people") : "", nm ? "I have " + nm : ""].filter(Boolean).join(". ") + '. <button type="button" class="mc-x" data-mn="goals">Change my plans</button>', help);
+    var L = function (go, tag, a, b, own, price) { return '<button type="button" class="h2-link mc-3" data-mn="' + go + '"><span><i class="' + (own ? "free" : "") + '">' + tag + "</i>" + a + "<small>" + b + "</small>" + (price ? '<small class="pr">' + price + "</small>" : "") + '</span><span aria-hidden="true">&rsaquo;</span></button>'; };
+    var hm = p.home ? esc(p.home) : "", home = '<div class="mc-home"><b>' + (hm ? "Home airport: " + hm + '</b> <button type="button" class="mc-x" data-nx="homeedit">Change</button>' : "What&#39;s your home airport?</b>") +
+      (!hm || NX.homeEd ? '<div class="mc-btns">' + HOMES.map(function (x) { return '<button type="button" class="mc-b' + (p.home === x[0] ? " pick" : "") + '" data-nx="home" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + '<button type="button" class="mc-b" data-mn="goals">Somewhere else</button></div>' : "") + "</div>";
+    var help = home + '<b class="mc-q">Need help using your points?</b><div class="mc-ways">' + L("route", "Free", "Look up my route", "See which points get you from " + (hm || "your home airport") + " to your destination", 1) +
+      L(pro ? "cal" : "pro", pro ? "Yours" : "See pricing", "See 330 days of Atmos seats", "Pick the days that cost the fewest points" + (hm && hm !== "Honolulu" ? ". Flights leave from Honolulu." : ""), pro, pro ? "" : "$15 per month, $60 for 6 months, or $99 for 12 months") +
+      L("wf", wf ? "Yours" : "See pricing", "Have Scottie find my flights", "Save 10 to 20 hours of research, and book your flights with confidence", wf, wf ? "" : "$100 just once, $150 per month, $600 for 6 months, or $1,000 for 12 months") + "</div>";
+    if (p.where) return cbox("My next trip", "", "", esc(p.where), [lbl(WHEN, p.when), p.people ? p.people + (p.people === 1 ? " person" : " people") : "", nm ? "You have " + nm : ""].filter(Boolean).join(". ") + '. <button type="button" class="mc-x" data-mn="goals">Change my plans</button>', help);
     return cbox("My next trip", "soon", "Tell us", "Where do you want to go next?", "Scottie picks cards that get you closer to that trip.",
       '<textarea data-nt="where" rows="2" maxlength="500" aria-label="Where do you want to go next?" placeholder="Type or talk. Like: Tokyo with the kids" class="mc-ta">' + esc(d.where || "") + '</textarea><div class="mc-btns" role="group" aria-label="When" style="margin-bottom:12px">' +
       WHEN.map(function (x) { return '<button type="button" class="mc-b' + (d.when === x[0] ? " pick" : "") + '" data-nx="tripwhen" data-v="' + x[0] + '" aria-pressed="' + (d.when === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><button type="button" class="mc-b on" data-nx="tripsave">Save my trip</button>' + (NX.tripMsg ? ' <span class="mc-sm" style="display:inline" role="status">' + NX.tripMsg + "</span>" : "") + help);
@@ -2008,14 +2035,14 @@
     ["bonus", "Hit it, waiting for the bonus"], ["done", "Bonus points posted"], ["denied", "Denied"], ["sched", "Next card has a date"], ["due", "Next card date is here"], ["pause", "On pause"]];
   function demoWallet(k) {
     var t = today(), w = sampleWallet(), ago = function (n) { return iso(addDays(t, -n)); }, sent = { review: 5, approved: 9, spend: 45, bonus: 80, done: 100, denied: 6 }[k] || 1;
-    w.v = 1; w.profile = { spend: "2-4", whose: "house", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) };
+    w.v = 1; w.profile = { spend: "2-4", whose: "house", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, home: "Honolulu", spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) };
     if (k === "new") return { v: 1, cards: [], points: [] };
     if (k === "pre") { w.cards.forEach(function (e, i) { e.addedBy = "hrt"; if (i % 2) e.opened = ""; }); w.points = []; delete w.profile; return w; }
     if (k === "sched" || k === "pause") { if (k === "pause") w.step = { key: "next|" + w.ops.nextCard.date, stage: "pause", on: ago(3), until: iso(addDays(t, 60)) }; return w; }
     if (k === "due") { w.ops.nextCard.date = ago(1); return w; }
     var st0 = k; if (k === "steps") k = "apply";
     if (k === "apply") w.cards[0].status = "downgrade"; /* so the preview shows a fee that needs action */
-    if (k === "review") { delete w.profile.where; delete w.profile.when; }
+    if (k === "review") { delete w.profile.where; delete w.profile.when; delete w.profile.home; }
     var ap = addDays(t, -sent + 2);
     w.ops = { now: { stage: k, card: "Sample Travel Card", named: st0 !== "steps", bank: "chase", applyUrl: "https://www.hawaiirewardtravel.com/", sent: ago(sent), spend: 5000, months: 3, points: 75000, program: "chase", asOf: ago(sent) } };
     if (k !== "apply" && k !== "review" && k !== "denied") w.ops.now.deadline = iso(addMonths(ap, 3));
@@ -2057,6 +2084,8 @@
     if (k === "more") { NX.more = !NX.more; paintNext(el); return; }
     var v = b.getAttribute("data-v") || "";
     if (k === "tree" || k === "untree") { NX.tree = k === "tree" ? v : ""; NX.msg = NX.tell = ""; paintNext(el); return; }
+    if (k === "homeedit") { NX.homeEd = !NX.homeEd; paintNext(el); return; }
+    if (k === "home") { NX.homeEd = 0; window.HRT_HOME_CITY = v; nxSave(el, function (x) { x.profile = x.profile || {}; x.profile.home = v; }, ""); return; }
     if (k === "tripwhen") { NX.trip = NX.trip || {}; NX.trip.when = NX.trip.when === v ? "" : v; paintNext(el); return; }
     if (k === "tripsave") {
       var tr = NX.trip || {}, wh = String(tr.where || "").trim();
@@ -2083,7 +2112,7 @@
       spend: ["spend", cd + " is here.", "Great. Now put your spending on it."], close: ["close", "I'm close to my minimum spend on " + cd + ".", "Almost there!"], bonus: ["bonus", "I hit my minimum spend on " + cd + "!", "Nice work!"],
       done: ["done", "My bonus points posted for " + cd + ".", "Congratulations!"], ready: ["ready", "I'm ready for my next card.", "Got it."], still2: ["ready", "The bank still said no to " + cd + ". What's my next step?", "Okay. Scottie will plan around it."] }[k];
     if (k === "pause") {
-      var mo = +b.getAttribute("data-v"), ut = addMonths(t, mo); var wy = NX.tree && STALL[NX.tree]; SAY = ["pause", (wy ? wy[2] + " " : "") + "please pause me for " + mo + (mo === 1 ? " month." : " months."), "Okay, you&#39;re on pause."];
+      var mo = +b.getAttribute("data-v"), ut = addMonths(t, mo); var wy = NX.tree && STALL[NX.tree]; SAY = ["pause", (wy && wy[2] ? wy[2] + " " : "") + "please pause me for " + mo + (mo === 1 ? " month." : " months."), "Okay, you&#39;re on pause."];
     }
     if (k === "plan") SAY = ["apply", "I haven't applied for " + cd + " yet. I plan to do it " + { week: "this week", month: "this month", time: "as soon as I can find time" }[v] + ".", "Got it. Your link stays right here."];
     if (!SAY) return;

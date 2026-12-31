@@ -340,6 +340,12 @@
       if (pf.from) S.intake.from = String(pf.from).slice(0, 80); if (pf.to) S.intake.to = String(pf.to).slice(0, 80);
       if (/^\d{4}-\d{2}-\d{2}$/.test(pf.date || "")) S.intake.date = pf.date; S.intake.cabin = pf.cabin === "business" ? "business" : "economy"; S.formOpen = true; } } catch (e) {}
 
+  /* Dec 30: start from the member's home airport (My Stuff), unless they already picked a city */
+  function fromHome(h) {
+    if (!h || S.intake.from !== "Honolulu (HNL)" || S.intake.to) return;
+    var c = h === "Hilo" ? "ITO" : cities().code(h); if (c) S.intake.from = cities().name(c);
+  }
+
   function walletRows() {
     return S.mode === "live" ? (S.wallet || []) : SAMPLE_WALLET;
   }
@@ -731,7 +737,7 @@
           loadScript("/assets/wallet-store.js").then(function () {
             var store = window.HRT_WALLET_STORE;
             if (!store) { S.walletErr = "Your saved balances couldn't load. You can still search, or add them with \"Let me update them.\""; S.wallet = []; render(); return; }
-            store.load().then(function (w) { S.wallet = toRows(w); if (!isTyping()) render(); })
+            store.load().then(function (w) { S.wallet = toRows(w); fromHome(w && w.profile && w.profile.home); if (!isTyping()) render(); })
               .catch(function () { S.walletErr = "Your saved balances couldn't load. You can still search, or add them with \"Let me update them.\""; S.wallet = []; render(); });
           });
         });
