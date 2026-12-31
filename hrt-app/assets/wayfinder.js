@@ -97,7 +97,7 @@
     if (j && j.error === "no_searches" && S.usage && S.usage.oneTime) return "You've used both of your routes. To keep going, choose a Wayfinder plan.";
     if (j && j.error === "no_searches") return "You've used all your routes for now. " + (j.nextCredits ? "Your next 6 will be added " + md(j.nextCredits) + "." : "");
     if (j && j.error === "doover_used") return "You've already used this month's do-over. " + (j.nextCredits ? "You get another one " + fmtDay(j.nextCredits) + "." : "");
-    return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or text Scottie."; }
+    return ERRORS[j && j.error] || "Something went wrong on our end. Please try again in a minute, or message Scottie."; }
 
   /* ------------------------------ fair warning (Dec 21, Scottie) ------------------------------
      Before a search is used, compare the member's points with what a trip like this usually starts at, one way.
@@ -487,7 +487,7 @@
     if (!root || !document.body.contains(root)) return;
     var h = "";
     if (S.mode === "loading") { root.innerHTML = '<div class="wf"><p class="wf-small">Loading Wayfinder...</p></div>'; return; }
-    if (S.mode === "error") { root.innerHTML = '<div class="wf">' + bubble("<p>" + esc(S.note) + '</p><p><a class="wf-link" href="sms:+18083545216">Text Scottie</a></p>') + "</div>"; return; }
+    if (S.mode === "error") { root.innerHTML = '<div class="wf">' + bubble("<p>" + esc(S.note) + '</p><p><a class="wf-link" href="sms:+18083545216">Message Scottie</a></p>') + "</div>"; return; }
     /* Two parts, so new results never disturb what someone is typing in the form. */
     var oldDate = document.getElementById("wf-date"), half = oldDate && root.contains(oldDate) && oldDate.validity && oldDate.validity.badInput;
     var form = S.formOpen || !S.requests.length;

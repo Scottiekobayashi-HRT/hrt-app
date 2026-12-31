@@ -80,7 +80,7 @@
 
   function textBtn(cls) {
     if (!info || !info.textNumber) return "";
-    return '<a class="' + cls + '" href="' + esc(smsHref(info.textNumber)) + '">' + ICON_TEXT + "Text Scottie</a>";
+    return '<a class="' + cls + '" href="' + esc(smsHref(info.textNumber)) + '">' + ICON_TEXT + "Message Scottie</a>";
   }
 
   /* ------------------------------ the button and window ------------------------------ */
@@ -154,7 +154,7 @@
   /* What this mode can and cannot do, in plain words (Scottie: "very clear on what it can do"). */
   var CAN = {
     ohana: { can: ["Coach you on redeeming your points: which portal or airline, about how many points, and the steps", "Use the cards in your Ohana Wallet and today's transfer bonuses", "Explain transfer partners, rules and how bookings work"],
-      cant: ["Search live award seats, book or hold flights", "Pick your next credit card (text Scottie for that)", "Promise prices: always double check before you transfer points"] },
+      cant: ["Search live award seats, book or hold flights", "Pick your next credit card (message Scottie for that)", "Promise prices: always double check before you transfer points"] },
     free: { can: ["Answer 3 starter questions", "Point you to Scottie's free videos"],
       cant: ["Answer your own questions", "Look at your wallet or coach you on a trip", "Pick your next card"],
       more: "Ohana Members get the full Ask Scottie coach and one-on-one help from Scottie." }
@@ -358,7 +358,7 @@
     var log = document.getElementById("ascLog"); if (!log) return;
     var hello = {
       role: "assistant",
-      content: "Aloha" + (info && info.firstName ? " " + info.firstName : "") + "! Heads up, this is my AI, not me live. It's trained on my tips to coach you on redeeming your points: which portal or airline to use, about how many points, and the steps. For anything personal, tap Text Scottie & you'll get the real me."
+      content: "Aloha" + (info && info.firstName ? " " + info.firstName : "") + "! Heads up, this is my AI, not me live. It's trained on my tips to coach you on redeeming your points: which portal or airline to use, about how many points, and the steps. For anything personal, tap Message Scottie & you'll get the real me."
     };
     log.innerHTML =
       '<p class="asc-note">Ask Scottie is an AI trained on Scottie\'s tips, not Scottie in person. It coaches you on how to redeem points and doesn\'t look up live award seats. It can make mistakes, so double check before you transfer points.</p>' +

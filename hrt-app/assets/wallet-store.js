@@ -180,7 +180,7 @@
       if (o.feeAction != null && o.feeAction !== "downgrade" && o.feeAction !== "cancel") throw fail("INVALID", "ops fee action");
       if (o.cardCount != null && !(typeof o.cardCount === "number" && o.cardCount >= 0 && o.cardCount < 100)) throw fail("INVALID", "ops card count");
       /* Dec 29 (Scottie): the card this member is working on right now, filled by HRT once the link is sent.
-         { stage, card, named (true only when Scottie sent a named link), bank, applyUrl, sent, applied, approved, spend, months, deadline, points, program (which balance the bonus lands in), until, asOf } */
+         { stage, card, named (true only when Scottie sent a named link), bank, applyUrl, sent, applied, approved, spend, months, deadline, points, fee (first year), program (which balance the bonus lands in), until, asOf } */
       if (o.now != null) {
         var nw = o.now;
         if (typeof nw !== "object" || Array.isArray(nw)) throw fail("INVALID", "ops now");
@@ -191,7 +191,7 @@
         if (nw.bank != null && (typeof nw.bank !== "string" || nw.bank.length > 20)) throw fail("INVALID", "ops now bank");
         if (nw.applyUrl != null && !(typeof nw.applyUrl === "string" && nw.applyUrl.length <= 500 && /^https:\/\/[^\s"<>]+$/.test(nw.applyUrl))) throw fail("INVALID", "ops now link");
         ["sent", "applied", "approved", "deadline", "until", "asOf"].forEach(function (k) { if (!isDay(nw[k])) throw fail("INVALID", "ops now " + k); });
-        [["spend", 1e6], ["months", 24], ["points", 1e7]].forEach(function (k) { var x = nw[k[0]]; if (x != null && !(typeof x === "number" && x >= 0 && x <= k[1])) throw fail("INVALID", "ops now " + k[0]); });
+        [["spend", 1e6], ["months", 24], ["points", 1e7], ["fee", 5000]].forEach(function (k) { var x = nw[k[0]]; if (x != null && !(typeof x === "number" && x >= 0 && x <= k[1])) throw fail("INVALID", "ops now " + k[0]); });
       }
     }
     /* Dec 29 (Scottie): spend rate and travel goals, kept by the member in My Stuff.

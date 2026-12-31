@@ -114,7 +114,7 @@
   function joinActs() {
     return '<div class="co-acts"><a class="co-btn gold co-free" href="' + JOIN_URL + '" target="_top">Join our Ohana</a>' +
       '<a class="co-btn co-free" href="' + JOIN_URL + '" target="_top">Book a free call</a>' +
-      '<a class="co-btn gold co-oh" href="' + SMS + '">Text Scottie</a></div>';
+      '<a class="co-btn gold co-oh" href="' + SMS + '">Message Scottie</a></div>';
   }
   function answer(i) {
     var s = STARTERS[i], chat = document.getElementById("coChat");
@@ -135,7 +135,7 @@
       "<li>We help you turn the points into trips from Hawaii, like Japan, Vegas or the mainland.</li></ul>" +
       '<div class="co-roi"><b>About 75,000 extra points</b><p>That is what one well-timed card can land. From Hawaii, that is roughly $1,500 in airfare. Open the same card a few months too early and the bonus can be gone for good.</p></div>' +
       '<div class="co-acts co-free"><a class="co-btn gold" href="' + JOIN_URL + '" target="_top">Join our Ohana</a></div>' +
-      '<div class="co-acts co-oh"><a class="co-btn gold" href="' + SMS + '">Text Scottie</a></div></section>' +
+      '<div class="co-acts co-oh"><a class="co-btn gold" href="' + SMS + '">Message Scottie</a></div></section>' +
       '<section class="co-card"><h2>Why it is hard <span>to do on your own</span></h2>' +
       '<p class="co-lede">Every bank has its own rules about how often you can open cards and when you can earn a bonus. A few of them:</p>' +
       '<div class="co-rules">' + RULES.map(function (r) { return '<div class="co-rule"><b>' + esc(r.bank) + "</b><p>" + esc(r.rule) + "</p><small>" + esc(r.why) + "</small></div>"; }).join("") + "</div>" +

@@ -90,8 +90,8 @@
       '<span class="lay-statl">transfer bonuses live right now</span><span class="lay-stats2" id="layStat2"></span>');
     var vid = mk("div", "lay-card lay-vidcard");
     var ask = mk("div", "lay-card lay-cream",
-      '<h3>Questions about your next card?</h3><p>Text Scottie anytime. Real answers from a real person, here in Hawaii.</p>' +
-      '<a class="lay-btn" href="sms:+18083545216">Text Scottie</a>');
+      '<h3>Questions about your next card?</h3><p>Message Scottie anytime. Real answers from a real person, here in Hawaii.</p>' +
+      '<a class="lay-btn" href="sms:+18083545216">Message Scottie</a>');
     /* Quick links (Nov 19): icon tiles like the prayer app, and the member picks which four show (saved in this browser) */
     var I = function (d) { return '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
     var QL = {
@@ -103,7 +103,7 @@
       resy: ["#resy", "resy", "Resy Map", I('<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-1.7 1.5-2 4-2 6s1 3 2 3v9"/>')],
       bonus: ["#transfers", "transfers", "Transfer Bonuses", I('<path d="M4 8h13l-3-3M20 16H7l3 3"/>')],
       earn: ["#status", "status", "Choose to Earn", I('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2"/>')],
-      ask: ["sms:+18083545216", "", "Text Scottie", I('<path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/>')]
+      ask: ["sms:+18083545216", "", "Message Scottie", I('<path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/>')]
     };
     var QDEF = ["cal", "wallet", "stay", "lounge"];
     function qPicked() { try { var v = JSON.parse(localStorage.getItem("hrtQuick") || "null"); if (Array.isArray(v) && v.length) return v.filter(function (k) { return QL[k]; }).slice(0, 4); } catch (e) {} return QDEF.slice(); }
@@ -222,8 +222,8 @@
     if (!document.querySelector(".pop-strip")) {
       var st = document.createElement("div"); st.className = "pop-strip" + (p === "2" ? " pop-strip-or" : "");
       /* Nov 19 (Scottie): an orange welcome strip on the default; the gold beta one stays on ?pop=3 */
-      st.innerHTML = p === "2" ? 'Aloha and welcome to your new Hawaii Reward Travel dashboard! Questions or ideas? <a href="sms:+18083545216">Text Scottie</a> anytime.'
-        : '<b>HRT BETA</b> Aloha! This is a beta version. Please <a href="sms:+18083545216">text Scottie your feedback</a>. Mahalo for building this with us.';
+      st.innerHTML = p === "2" ? 'Aloha and welcome to your new Hawaii Reward Travel dashboard! Questions or ideas? <a href="sms:+18083545216">Message Scottie</a> anytime.'
+        : '<b>HRT BETA</b> Aloha! This is a beta version. Please <a href="sms:+18083545216">message Scottie your feedback</a>. Mahalo for building this with us.';
       tb.parentNode.insertBefore(st, tb);
     }
     var g = document.createElement("span"); g.className = "pop-greet";

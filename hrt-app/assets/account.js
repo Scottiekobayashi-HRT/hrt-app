@@ -106,7 +106,7 @@
    +  '<h3 class="ac-h">Plan and billing</h3>'
    +  (isPro() && document.documentElement.classList.contains("ms-comp")
       ? '<div class="ac-line"><div><span class="ac-v ac-strong">HRT PRO</span><span class="ac-k">Complimentary from HRT</span></div><span class="ac-on">Active</span></div>'
-        + '<p class="ac-note">No card on file and nothing to bill. Questions? Text Scottie.</p>'
+        + '<p class="ac-note">No card on file and nothing to bill. Questions? Message Scottie.</p>'
       : isPro()
       ? '<div class="ac-line"><div><span class="ac-v ac-strong">HRT PRO</span><span class="ac-k">$9.99 a month</span></div><span class="ac-on">Active</span></div>'
         + '<div class="ac-actions"><button type="button" class="ac-btn" id="acBilling">Manage billing</button></div>'

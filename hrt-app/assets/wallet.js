@@ -811,7 +811,7 @@
       '<label class="wl-lab">Status (optional)<select id="wlStatus">' + stOpts + "</select></label>" +
       '<label class="wl-check"><input type="checkbox" id="wlWithHrt"' + (entry && entry.withHrt ? " checked" : "") + "> Opened with HRT\u2019s help</label>" +
       '<label class="wl-lab">Next step (optional)<textarea id="wlNote" maxlength="500" rows="2" placeholder="e.g. Call Capital One in December to switch to the no-fee VentureOne">' + esc(entry && entry.note || "") + "</textarea></label>" +
-      '<label class="wl-lab">Renewal, downgrade or cancel plan (optional)<textarea id="wlPlan" maxlength="600" rows="3" placeholder="e.g. Keep until the fee comes up next August. Keep it if you spent $6,000 on it that year. If not, text Scottie.">' + esc(entry && entry.plan || "") + "</textarea>" +
+      '<label class="wl-lab">Renewal, downgrade or cancel plan (optional)<textarea id="wlPlan" maxlength="600" rows="3" placeholder="e.g. Keep until the fee comes up next August. Keep it if you spent $6,000 on it that year. If not, message Scottie.">' + esc(entry && entry.plan || "") + "</textarea>" +
       '<small class="wl-help">Shows on this card in place of the general tip.</small></label>' +
       feeDateFields(entry) +
       '<label class="wl-lab">Nickname (optional)<input id="wlNick" maxlength="40" placeholder="e.g. Business card, Spouse\'s card" value="' + esc(entry && entry.nickname || "") + '"></label>' +
@@ -1218,10 +1218,10 @@
   var APPROVED_ACTION_TEXT = [ /* approved by Scottie, Nov 13; bonus-post line removed Dec 26 */
     "Apply with the link Scottie sent you", "Tell Scottie when the bank decides", "Finish your minimum spend",
     "Apply for your next card", "Decide to keep, downgrade or cancel a card",
-    "Text Scottie a picture of why the bank said no", "Reply to Scottie's last text", "Scottie will text you when it's time for your next card"];
+    "Send Scottie a picture of why the bank said no", "Reply to Scottie's last text", "Scottie will text you when it's time for your next card"];
   /* the sheet may still send the old wording for a denial (Scottie, Dec 26) */
   var OLD_ACTION_TEXT = { "Scottie will text you when it's time": "Scottie will text you when it's time for your next card",
-    "Text Scottie about your next step": "Text Scottie a picture of why the bank said no" };
+    "Text Scottie about your next step": "Send Scottie a picture of why the bank said no" };
   function approvedText(t) { t = OLD_ACTION_TEXT[String(t || "").trim()] || t; return APPROVED_ACTION_TEXT.indexOf(String(t || "").trim()) > -1 ? String(t).trim() : ""; }
   /* Households (Scottie's ruling, Nov 17): one login per household; a switcher shows each linked
      member's own Wall. window.HRT_HOUSEHOLD = { members: [{ firstName, level, ops }], active: 0 }
@@ -1367,7 +1367,7 @@
     var cl = member().client;
     var tag = cl ? '<span class="hw-tag"><span class="hw-star">' + OH_STAR + "</span>Ohana Wallet · Managed by Scottie</span>" : "";
     var acts = function () {
-      return '<div class="hw-acts">' + (cl ? '<a class="hw-btn ghost" href="' + SCOTTIE_SMS + '">Text Scottie</a>' : "") +
+      return '<div class="hw-acts">' + (cl ? '<a class="hw-btn ghost" href="' + SCOTTIE_SMS + '">Message Scottie</a>' : "") +
         '<a class="hw-btn gold" href="#wallet" data-route="wallet">' + esc("Manage " + poss(firstOf(), "My") + " Wallet") + ' <span aria-hidden="true">&rsaquo;</span></a></div>';
     };
     miniMode = "";
@@ -1739,7 +1739,7 @@
       '<div class="wl-oh-top"><span class="wl-oh-star">' + OH_STAR + '</span>' +
       '<span class="wl-oh-eyebrow">Ohana Member' + (o.since ? " since " + esc(o.since) : "") + "</span></div>" +
       '<p class="wl-oh-hi">' + (name ? "Aloha, " + esc(name) : "Aloha") + "</p>" +
-      '<p class="wl-oh-txt">Your wallet is guided by Scottie and the HRT team. We help manage your cards and build your strategy with you. Opened a new card? Text Scottie and we will add it.</p>' +
+      '<p class="wl-oh-txt">Your wallet is guided by Scottie and the HRT team. We help manage your cards and build your strategy with you. Opened a new card? Message Scottie and we will add it.</p>' +
       (o.strategy ? '<div class="wl-oh-box"><span>Your strategy</span><b>' + esc(o.strategy) + "</b></div>" : "") +
       (o.review ? '<p class="wl-oh-rev">Last review: ' + esc(ohanaDate(o.review)) + "</p>" : "") +
       "</div>";
@@ -1858,7 +1858,7 @@
     var since = o.since ? "Ohana Member since " + esc(o.since) : "Ohana Member";
     var oh = m.client ? '<div class="wl-ow-top"><span class="wl-ow-eyebrow"><span class="wl-sl-star">' + OH_STAR + "</span>Ohana Wallet</span>" +
       '<span class="wl-ow-managed">Managed by Scottie</span></div>' : "";
-    var ohActs = '<div class="wl-ow-acts"><a class="wl-btn wl-ghost wl-ow-text" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Text Scottie</a>" +
+    var ohActs = '<div class="wl-ow-acts"><a class="wl-btn wl-ghost wl-ow-text" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Message Scottie</a>" +
       '<button class="wl-btn wl-gold" data-wl="add">+ Add a card</button></div>';
     var ohSub = m.client ? '<p class="wl-ow-sub">' + since + (o.review ? " \u00b7 Last review " + esc(ohanaDate(o.review)) : "") + "</p>" +
       '<div class="wl-ow-row">' + (o.strategy ? '<div class="wl-ow-strat"><span>Your strategy</span><b>' + esc(o.strategy) + "</b></div>" : "") + ohActs + "</div>" : "";
@@ -1955,7 +1955,7 @@
     }).join("");
     return '<section class="wl-card wl-review"><div class="wl-head"><h3 class="wl-h3">Check your cards</h3></div>' +
       '<p class="wl-note">Fix the month and year you opened each card, and remove any you no longer have.' +
-      (member().client ? " Something else looks off? Text Scottie and we will fix it." : "") + "</p>" +
+      (member().client ? " Something else looks off? Message Scottie and we will fix it." : "") + "</p>" +
       '<ul class="wl-rvlist">' + rows + '</ul><p class="wl-err" id="wlRvErr" role="alert"></p>' +
       '<div class="wl-acts"><button class="wl-btn wl-pri" data-wl="review-save"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Saving" : "Save") + "</button>" +
       '<button class="wl-btn" data-wl="add">+ Add a missing card</button><button class="wl-link" data-wl="review-done">Cancel</button></div></section>';
@@ -2028,14 +2028,14 @@
   function limitHtml(lvl) {
     var n = CARD_LIMITS[lvl], have = activeCount(state.wallet);
     var more = lvl === "subscriber" ? "Ohana Members can keep up to " + CARD_LIMITS.ohana + " cards, kept up to date for them by Scottie. Pro Members can keep up to " + CARD_LIMITS.pro + "." :
-      lvl === "ohana" ? "Pro Members can keep up to " + CARD_LIMITS.pro + " cards. Or text Scottie and we will sort out your wallet together." :
-      "Text Scottie and we will help you make room.";
+      lvl === "ohana" ? "Pro Members can keep up to " + CARD_LIMITS.pro + " cards. Or message Scottie and we will sort out your wallet together." :
+      "Message Scottie and we will help you make room.";
     return '<div class="wl-limit"><span class="wl-limit-n">' + have + " of " + n + "</span>" +
       '<h3 class="wl-h3">Your ' + LEVEL_NAMES[lvl] + " wallet holds " + n + " cards</h3>" +
       "<p>You have " + have + (have === 1 ? " card" : " cards") + " in your wallet. " + esc(more) + "</p>" +
       '<p class="wl-dimtxt">Cards you mark as closed do not count. To make room, open a card you no longer have and mark it closed or remove it.</p>' +
       '<div class="wl-limit-acts">' + (lvl === "pro" ? "" : '<a class="wl-btn wl-pri" href="#plans" data-route="plans">See the levels</a>') +
-      '<a class="wl-btn wl-ghost" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Text Scottie</a>" +
+      '<a class="wl-btn wl-ghost" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Message Scottie</a>" +
       '<button class="wl-btn" data-wl="sheet-close">Close</button></div></div>';
   }
 
@@ -2161,7 +2161,7 @@
     var credits = perks.reduce(function (t, r) { return t + perkYearUsd(r.perk); }, 0), m = member(), v = cpView();
     /* navy header like the Overview card, so all My Wallet pages feel like one place */
     var head = '<section class="wl-sum wl-slim wl-pghead" aria-label="Your cards"><div class="wl-sum-top"><h2 class="wl-sum-title">Your cards</h2>' +
-      '<div class="wl-cp-acts">' + (m.client ? '<a class="wl-btn wl-ghost" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Text Scottie</a>" : "") +
+      '<div class="wl-cp-acts">' + (m.client ? '<a class="wl-btn wl-ghost" href="' + SCOTTIE_SMS + '">' + CHAT_ICON + "Message Scottie</a>" : "") +
       '<button class="wl-btn wl-gold" data-wl="add">+ Add a card</button></div></div>' +
       '<p class="wl-sum-lede">Fees, credits and renewals for every card you hold. Tap a card for the details, including how to cancel or downgrade.</p>' +
       '<dl class="wl-sum-stats wl-pg-stats wl-pg-3"><div class="wl-sum-stat"><dt>Cards</dt><dd>' + s.count + (state.demo ? "" : "<small>" + activeCount(state.wallet) + " of " + CARD_LIMITS[level()] + " on your level</small>") + "</dd></div>" +
