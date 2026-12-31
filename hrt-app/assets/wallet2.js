@@ -303,12 +303,11 @@
   }
 
   /* One box per card, soonest fee first (Scottie, Dec 30): the date, his pick, what to do, then the buttons. */
-  /* Every card gets all three choices (Scottie, Dec 30). Airline cards whose family has no $0 card just say "Downgrade".
-     Amex Gold and Platinum can get there too, but it takes an extra step, so the note sends them to Scottie first. */
+  /* Every card gets the same three choices, and it's just "Downgrade": not every downgrade ends at $0 (Scottie, Dec 30). */
   var PICKS = ["keep", "downgrade", "cancel"];
-  function pickName(e, k) { return k === "downgrade" ? (e.cardId === "custom" || /^(atmos|barclays-hawaiian|chase-southwest)/.test(e.cardId) ? "Downgrade" : "Downgrade to $0 annual fee") : k.charAt(0).toUpperCase() + k.slice(1); }
+  function pickName(k) { return k.charAt(0).toUpperCase() + k.slice(1); }
   function amexStep(e) { return /^amex-(business-)?(gold|platinum)$/.test(e.cardId); }
-  var AMEXNOTE = "Amex takes an extra step to get to a $0 annual fee. Ask Scottie before you call, and he&#39;ll walk you through it so you keep your points.";
+  var AMEXNOTE = "Downgrading this card takes an extra step with Amex. Ask Scottie before you call, and he&#39;ll walk you through it so you keep your points.";
   /* The message box under a card's buttons. The answer, or the thank-you, shows in the same place. */
   function askHere(e) {
     if (S.ui.ask !== e.id) return "";
@@ -341,7 +340,7 @@
         '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie recommends: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Scottie hasn&#39;t decided on this card yet") + "</span>" +
         (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
         '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card before it renews, or ask him first.") + '</span><div class="mc-btns">' +
-        PICKS.map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + pickName(x.e, k) + "</button>"; }).join("") +
+        PICKS.map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + pickName(k) + "</button>"; }).join("") +
         '<button type="button" class="mc-b' + (S.ui.ask === x.e.id ? " pick" : "") + '" data-act="askHere" data-id="' + esc(x.e.id) + '" aria-expanded="' + (S.ui.ask === x.e.id) + '">Ask Scottie</button></div>' + (amexStep(x.e) ? '<span class="fa-n">' + AMEXNOTE + "</span>" : "") + askHere(x.e) + "</div></div></article>";
     });
     if (rows.length) h += '<span style="' + ST.note + '">Scottie sees what you pick.</span>';
@@ -581,7 +580,7 @@
       p += '<ol style="margin: 0; padding-left: 20px; font-size: 14.5px; color: #1b2430; line-height: 1.5">' + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol>";
       p += '<span style="font-size: 13px; font-weight: 700; color: #4a5563">What do you plan to do?</span><span style="display: flex; flex-wrap: wrap; gap: 6px">' +
         PICKS.map(function (k) {
-          return '<button type="button" data-act="decide" data-at="cards" data-id="' + esc(e.id) + '" data-v="' + k + '" aria-pressed="' + (e.decision === k) + '" style="' + (e.decision === k ? ST.pillOn : ST.pill) + '">' + pickName(e, k) + "</button>";
+          return '<button type="button" data-act="decide" data-at="cards" data-id="' + esc(e.id) + '" data-v="' + k + '" aria-pressed="' + (e.decision === k) + '" style="' + (e.decision === k ? ST.pillOn : ST.pill) + '">' + pickName(k) + "</button>";
         }).join("") + '<button type="button" data-act="askHere" data-id="' + esc(e.id) + '" aria-expanded="' + (S.ui.ask === e.id) + '" style="' + (S.ui.ask === e.id ? ST.pillOn : ST.pill) + '">Ask Scottie</button></span>' + (amexStep(e) ? '<span style="font-size: 13.5px; color: #4a5563">' + AMEXNOTE + "</span>" : "") + askHere(e);
       p += "</div>";
     }
@@ -2019,7 +2018,7 @@
     var f = nextFee(w, t), rec = f && REC[f.e.status], c = active(w).length, li = function (a, b) { return "<li><b>" + a + "</b> " + b + "</li>"; };
     return '<b class="mc-q">You don&#39;t have to keep track of it all. That&#39;s what this dashboard is for.</b><ul class="mc-ul mc-calm">'
       + li("All your cards in one place.", "My Stuff shows " + (c > 1 ? "your " + c + " cards" : "your cards") + " and when you got each one.")
-      + li("No surprises on annual fees.", "You&#39;ll clearly see when each annual fee is due, and you&#39;ll get an alert too. Scottie will tell you if he recommends keeping the card, downgrading it to a card with a $0 annual fee, or canceling it. This is what coaching is all about." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next annual fee: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
+      + li("No surprises on annual fees.", "You&#39;ll clearly see when each annual fee is due, and you&#39;ll get an alert too. Scottie will tell you if he recommends keeping the card, downgrading it, or canceling it. This is what coaching is all about." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next annual fee: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
       + li("One card at a time.", "You never have to figure out which card is next, or when to apply. Scottie does that.")
       + li("Your credits and perks.", "My Stuff lists what your cards come with, and the most valuable ones are at the top.")
       + li("How to use your points.", "Redeem My Points shows you how, step by step, so the points you build turn into real trips.")
