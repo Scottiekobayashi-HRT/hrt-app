@@ -337,7 +337,7 @@
       var date = !x.d ? "" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "") + (x.d.y !== t.y || !x.d.exact ? ", " + x.d.y : "");
       var who = x.e.holder && x.e.holder !== first1 ? " &middot; " + esc(x.e.holder) : "";
       h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
-        '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie recommends: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Scottie hasn&#39;t decided on this card yet") + "</span>" +
+        '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie&#39;s recommendation: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Action to be taken: TBD") + "</span>" +
         (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
         '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card before it renews, or ask him first.") + '</span><div class="mc-btns">' +
         PICKS.map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + pickName(k) + "</button>"; }).join("") +
@@ -631,23 +631,23 @@
     var pts = S.wallet.points || [], byProg = {}, held = {};
     pts.forEach(function (p) { byProg[p.program === "other" ? p.id : p.program] = p; });
     active(S.wallet).forEach(function (e) { var k = progOfCard(e.cardId); if (k) held[k] = 1; });
-    var any = Object.keys(held).length || pts.length;
-    var items = PROGRAMS.filter(function (p) { return byProg[p.id] || held[p.id] || (!any && ALWAYS.indexOf(p.id) > -1); })
-      .map(function (p) { return { id: p.id, label: p.short || p.label, b: byProg[p.id] }; })
-      .concat(pts.filter(function (p) { return p.program === "other"; }).map(function (p) { return { id: p.id, label: p.name || "Other program", b: p }; }));
-    items.sort(function (a, b) { var x = a.b && a.b.balance != null ? a.b.balance : -1, y = b.b && b.b.balance != null ? b.b.balance : -1; return y - x; });
+    /* Jan 1 (Scottie): what we know they have comes first, biggest balance on top. Chase, Capital One, Amex, and Atmos always show:
+       "XX,000 (?)" = they have a card that earns it but no balance yet; a dash = no card for it that we know of. */
+    var items = PROGRAMS.filter(function (p) { return byProg[p.id] || held[p.id] || ALWAYS.indexOf(p.id) > -1; })
+      .map(function (p) { return { id: p.id, label: p.short || p.label, b: byProg[p.id], own: !!(byProg[p.id] || held[p.id]) }; })
+      .concat(pts.filter(function (p) { return p.program === "other"; }).map(function (p) { return { id: p.id, label: p.name || "Other program", b: p, own: true }; }));
+    var rank = function (x) { return x.b && x.b.balance != null ? x.b.balance + 1 : x.own ? 0 : -1; };
+    items.forEach(function (x, n) { x.n = n; }); items.sort(function (a, b) { return rank(b) - rank(a) || a.n - b.n; });
     var h = '<section aria-label="My Points and Miles" style="' + H.tile + '">' + H.head("My Points &amp; Miles", "Balance") + hMsg("points");
     h += '<div style="' + H.grp + '">';
-    if (!items.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No programs yet. Tap Add a program.</div>';
     h += items.map(function (x, i) {
       var has = x.b && x.b.balance != null, a = x.b && x.b.asOf ? parseOpened(x.b.asOf) : null, last = i === items.length - 1;
       var right = S.ui.bal ? '<input data-bal="' + esc(x.id) + '" inputmode="numeric" aria-label="' + esc(x.label) + ' balance" placeholder="' + (has ? fmtNum(x.b.balance) : "0") + '" style="' + ST.inp + '; width: 130px; text-align: right; padding: 7px 10px">' :
-        '<span style="flex: none; font-size: 15px; ' + (has ? "color: #111111; font-weight: 600" : "color: #c2410c; font-weight: 700") + '">' + (has ? fmtNum(x.b.balance) : "Add") + "</span>";
-      var inner = '<span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #2d4a6e, #1b2430)"></span>' +
-        '<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + esc(x.label) + "</span>" +
+        '<span style="flex: none; font-size: 15px; ' + (has ? "color: #111111; font-weight: 600" : x.own ? "color: #c2410c; font-weight: 700" : "color: #6e6e73") + '">' + (has ? fmtNum(x.b.balance) : x.own ? '<span aria-hidden="true">XX,000 (?)</span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Balance needed</span>' : '<span aria-hidden="true">&mdash;</span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">None that we know of</span>') + "</span>";
+      var inner = '<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + esc(x.label) + "</span>" +
         (a && !S.ui.bal ? '<span style="display: block; font-size: 12.5px; color: #8e8e93">Updated ' + MON[a.m - 1] + " " + (a.d || "") + "</span>" : "") + "</span>" + right;
       return S.ui.bal ? '<label style="display: flex; align-items: center; gap: 12px; padding: 8px 0; ' + (last ? "" : H.sep) + '">' + inner + "</label>" :
-        '<button type="button" data-act="hBal" style="' + H.row + (last ? "" : "; " + H.sep) + '">' + inner + H.chev(false) + "</button>";
+        '<div style="position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 0; ' + (last ? "" : H.sep) + '">' + inner + "</div>";
     }).join("");
     h += "</div>";
     if (S.ui.bal) {
@@ -675,9 +675,9 @@
     if (!list.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No annual fees coming up. Cards with a fee show up here once they&#39;re added.</div>';
     h += list.map(function (x, i) {
       var rec = REC[x.e.status], hot = x.f && x.f.days <= 60;
-      return '<button type="button" data-act="go" data-pg="alerts" style="' + H.row + (i === list.length - 1 ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + nick(x.e) + ", " + money(x.c.fee) + '</span><span style="display: block; font-size: 13px; ' + (rec ? "color: #b4501f; font-weight: 600" : "color: #6e6e73") + '">' + (rec ? "Scottie recommends: " + esc(rec.toLowerCase()) : "Scottie hasn&#39;t decided yet") + '</span></span><span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #6e6e73") + '">' + (x.f ? monDay(x.f) : "Add date") + "</span>" + H.chev(false) + "</button>";
+      return '<button type="button" data-act="go" data-pg="alerts" style="' + H.row + (i === list.length - 1 ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + nick(x.e) + ", " + money(x.c.fee) + '</span><span style="display: block; font-size: 13px; ' + (rec ? "color: #b4501f; font-weight: 600" : "color: #6e6e73") + '">' + (rec ? '<span style="text-decoration: underline; text-underline-offset: 2px">Scottie&#39;s recommendation: ' + esc(rec.toLowerCase()) + "</span>" : "Action to be taken: <b>TBD</b>") + '</span></span><span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #6e6e73") + '">' + (x.f ? monDay(x.f) : "Add date") + "</span>" + H.chev(false) + "</button>";
     }).join("");
-    return h + '</div><button type="button" data-act="go" data-pg="alerts" style="' + H.btn + '">Decide what to do <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button></section>';
+    return h + '</div><button type="button" data-act="go" data-pg="alerts" style="' + H.btn + '">See all renewals and actions <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button></section>';
   }
 
   /* About how much a credit is worth in a year, so the best ones go on top (Scottie, Dec 30). Only used to put them in order. */
@@ -785,7 +785,7 @@
       soon.map(function (x) {
         var c = cardFor(x.e), rec = REC[x.e.status];
         return '<button type="button" data-act="hOpen" data-id="' + esc(x.e.id) + '" style="font: inherit; text-align: left; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; cursor: pointer; color: #1b2430">' + chip(c) +
-          '<span style="flex: 1; min-width: 0; font-size: 15px"><b>' + nick(x.e) + "</b>: " + money(c.fee) + " fee posts " + monDay(x.f) + ". " + (rec ? "Scottie recommends: " + esc(rec) + "." : "Decide what to do.") + "</span>" +
+          '<span style="flex: 1; min-width: 0; font-size: 15px"><b>' + nick(x.e) + "</b>: " + money(c.fee) + " fee posts " + monDay(x.f) + ". " + (rec ? "Scottie&#39;s recommendation: " + esc(rec.toLowerCase()) + "." : "Action to be taken: TBD.") + "</span>" +
           '<span style="flex: none; font-size: 14px; font-weight: 700; color: #c2410c">See what to do &rsaquo;</span></button>';
       }).join("") + "</div>";
     h += '<div class="ms-w"><div class="ms-g3">' + homeCards(t) + homePoints(t) + homeFees(t) + '</div><div class="ms-g2">' + homeCredits(t, all) + homeProfile() + "</div></div>";
@@ -808,7 +808,7 @@
     ], points: [
       { program: "atmos", balance: 132000, asOf: iso(addDays(t, -6)) }, { program: "amex", balance: 84200, asOf: iso(addDays(t, -6)) },
       { program: "chase", balance: 61500, asOf: iso(addDays(t, -20)) }
-    ], profile: { spend: "2-4", whose: "house", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, spendAsOf: iso(addDays(t, -40)), goalsAsOf: iso(addDays(t, -40)) }, ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000, why: "Your last application was in late November. Waiting a few months keeps your approval odds high." } } };
+    ], profile: { spend: "3-4", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, spendAsOf: iso(addDays(t, -40)), goalsAsOf: iso(addDays(t, -40)) }, ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000, why: "Your last application was in late November. Waiting a few months keeps your approval odds high." } } };
   }
 
   /* ---------- Home: Build My Points, all of it on one page (Dec 18) ----------
@@ -1725,14 +1725,17 @@
   /* ---------- Spend rate and travel goals (Dec 29, Scottie) ----------
      Kept in wallet.profile. Shown and edited in My Stuff any time; My Coaching asks for them during onboarding.
      Spend rate is what Scottie looks at for every card, so it carries its own "updated" date. */
-  var SPEND = [["u1", "Under $1,000"], ["1-2", "$1,000 to $2,000"], ["2-4", "$2,000 to $4,000"], ["4-6", "$4,000 to $6,000"], ["6-10", "$6,000 to $10,000"], ["10+", "More than $10,000"]];
-  var WHOSE = [["me", "Just mine"], ["house", "My whole household"]];
-  var BIG = [["home", "Home loan or refinance"], ["car", "Car loan"], ["buy", "Big purchase"], ["none", "Nothing big"]];
+  var SPEND = [["u1", "Under $1,000"], ["1-1.5", "$1,000 to $1,500"], ["1.5-1.75", "$1,500 to $1,750"], ["1.75-2", "$1,750 to $2,000"], ["2-3", "$2,000 to $3,000"], ["3-4", "$3,000 to $4,000"], ["4-6", "$4,000 to $6,000"], ["6-10", "$6,000 to $10,000"], ["10+", "More than $10,000"]];
+  /* Jan 1 (Scottie): the steps match what each card asks for in 3 months ($4,000, $5,000, $6,000, $8,000, and up). Older saved answers still read right. */
+  var SPENDWAS = [["1-2", "$1,000 to $2,000"], ["2-4", "$2,000 to $4,000"]];
+  var BIG = [["loan", "Applying for a loan (home, refi, auto, etc.)"], ["buy", "Big one-off purchase"], ["none", "Nothing I can see"]];
+  function bigOf(p) { var a = []; ((p && p.big) || []).forEach(function (x) { x = x === "home" || x === "car" ? "loan" : x; if (a.indexOf(x) < 0) a.push(x); }); return a; }
+  function bigTxt(p) { return bigOf(p).map(function (x) { var d = x === "buy" ? [p.bigAmt, p.bigWhen].filter(Boolean).map(esc).join(", ") : ""; return x === "loan" ? "Loan" : x === "buy" ? "Big purchase" + (d ? ": " + d : "") : lbl(BIG, x); }).join("; "); }
   var WHEN = [["6m", "Within 6 months"], ["1y", "Within a year"], ["2y", "1 to 2 years"], ["dream", "Just dreaming"]];
   /* Home airport (Dec 30, Scottie). Saved as the city name the route guide uses, or whatever they typed. */
   var HOMES = [["Honolulu", "Honolulu"], ["Maui", "Maui"], ["Kona", "Kona"], ["Kauai", "Kauai"], ["Hilo", "Hilo"]];
   function homeKnown(h) { return HOMES.some(function (x) { return x[0] === h; }); }
-  function lbl(list, k) { for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i][1]; return ""; }
+  function lbl(list, k) { if (list === SPEND && (k === "1-2" || k === "2-4")) list = SPENDWAS; for (var i = 0; i < list.length; i++) if (list[i][0] === k) return list[i][1]; return ""; }
   function prof(w) { return (w && w.profile) || {}; }
   function agoDays(s, t) { var d = parseOpened(s); return d && d.d ? dayNum(t.y, t.m, t.d) - dayNum(d.y, d.m, d.d) : null; }
   function upd(s) { var d = parseOpened(s); return d && d.d ? "Updated " + MON[d.m - 1] + " " + d.d + ", " + d.y : ""; }
@@ -1754,12 +1757,13 @@
     /* spend rate */
     h += '<div style="' + H.grp + box + '"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16.5px">My spend rate</b>';
     if (ed === "spend") {
-      h += q("About how much could you put on a card each month?") + '<span style="font-size: 13.5px; color: #4a5563; margin-top: -6px">Count groceries, gas, insurance, bills, and eating out.</span>' + pills("spend", SPEND) +
-        q("Whose spending is that?") + pills("whose", WHOSE) + q("Is anything big coming up?") + pills("big", BIG, true) + save2("spend");
+      h += q("How much do you normally charge on credit cards each month?") + '<span style="font-size: 13.5px; color: #4a5563; margin-top: -6px">Groceries, gas, insurance, bills, eating out, etc. If you share this login, include your whole household.</span>' + pills("spend", SPEND) +
+        q("Any big one-off expenses coming up?") + pills("big", BIG, true) +
+        ((S.pf.big || []).indexOf("buy") > -1 ? '<span style="display: flex; flex-wrap: wrap; gap: 10px"><label style="' + ST.lab + '; flex: 1 1 130px; font-size: 14px">About how much?<input data-pf="bigAmt" type="text" maxlength="30" placeholder="Like $6,000" value="' + esc(S.pf.bigAmt || "") + '" style="' + ST.inp + '; width: 100%; box-sizing: border-box"></label><label style="' + ST.lab + '; flex: 1 1 130px; font-size: 14px">When?<input data-pf="bigWhen" type="text" maxlength="40" placeholder="Like March" value="' + esc(S.pf.bigWhen || "") + '" style="' + ST.inp + '; width: 100%; box-sizing: border-box"></label></span><span style="font-size: 13.5px; color: #4a5563">Scottie will look for a card that turns it into points.</span>' : "") + save2("spend");
     } else {
-      h += '<div><span style="display: block; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.15">' + (lbl(SPEND, p.spend) || '<span style="color: #c2410c">Not set yet</span>') + "</span>" +
-        (p.spend ? '<span style="font-size: 14px; color: #4a5563">on cards each month</span>' : "") + "</div>" +
-        line("Whose spending", lbl(WHOSE, p.whose) || none) + line("Big things coming up", (p.big || []).map(function (x) { return lbl(BIG, x); }).filter(Boolean).join(", ") || none) +
+      h += '<div><span style="display: block; font-family: Montserrat, sans-serif; font-weight: 800; font-size: ' + (p.spend ? 25 : 21) + 'px; line-height: 1.15">' + (lbl(SPEND, p.spend) || '<span style="color: #c2410c">Action: needs to be set</span>') + "</span>" +
+        '<span style="display: block; font-size: 14px; line-height: 1.4; color: #4a5563; margin-top: 4px">' + (p.spend ? "on cards each month" : "Knowing your normal monthly credit card charges helps Scottie pick the cards that will earn you the most points.") + "</span></div>" +
+        line("Any big one-off expenses coming up?", bigTxt(p) || none) +
         (p.spendAsOf ? '<span style="font-size: 12.5px; color: #6e6e73">' + upd(p.spendAsOf) + "</span>" : "") +
         '<button type="button" data-act="pfEdit" data-at="prof" data-k="spend" style="' + H.btn + '">' + (p.spend ? "Change my spend rate" : "Add my spend rate") + ' <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>';
     }
@@ -1771,8 +1775,8 @@
         q("What&#39;s your home airport?") + pills("home", HOMES) + '<label style="' + ST.lab + '; font-size: 13.5px">Somewhere else?<input data-pf="home2" type="text" maxlength="60" placeholder="City or airport" value="' + esc(S.pf.home2 != null ? S.pf.home2 : S.pf.home && !homeKnown(S.pf.home) ? S.pf.home : "") + '" style="' + ST.inp + '"></label>' + q("When is your next trip?") + pills("when", WHEN) +
         '<label style="' + ST.lab + '; font-size: 15px">How many people are going?<input data-pf="people" type="number" inputmode="numeric" min="1" max="20" value="' + esc(S.pf.people || "") + '" style="' + ST.inp + '; width: 90px"></label>' + save2("goals");
     } else {
-      h += '<span style="font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere">' + (p.where ? esc(p.where) : '<span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.15; color: #c2410c">Not set yet</span>') + "</span>" +
-        line("Home airport", p.home ? esc(p.home) : none) + line("Next trip", lbl(WHEN, p.when) || none) + line("People going", p.people ? String(p.people) : none) +
+      h += (p.where ? "" : '<span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.15; color: #c2410c">Not set yet</span>') +
+        line("Home airport", p.home ? esc(p.home) : none) + line("Destination goals", p.where ? esc(p.where) : none) + line("When", lbl(WHEN, p.when) || none) + line("# of travelers", p.people ? String(p.people) : none) +
         (p.goalsAsOf ? '<span style="font-size: 12.5px; color: #6e6e73">' + upd(p.goalsAsOf) + "</span>" : "") +
         '<button type="button" data-act="pfEdit" data-at="prof" data-k="goals" style="' + H.btn + '">' + (p.where ? "Change my travel goals" : "Add my travel goals") + ' <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button>';
     }
@@ -1780,7 +1784,7 @@
   }
   /* pfEdit, pfPick and pfSave: returns true when the click was one of these */
   function profClick(act, b, t) {
-    if (act === "pfEdit") { S.pf = JSON.parse(JSON.stringify(prof(S.wallet))); S.ui = { pf: b.getAttribute("data-k") }; paint(); return true; }
+    if (act === "pfEdit") { S.pf = JSON.parse(JSON.stringify(prof(S.wallet))); S.pf.big = bigOf(S.pf); S.ui = { pf: b.getAttribute("data-k") }; paint(); return true; }
     if (act === "pfPick") {
       var k = b.getAttribute("data-k"), v = b.getAttribute("data-v"); S.pf = S.pf || {}; if (k === "home") S.pf.home2 = "";
       if (k === "big") {
@@ -1794,11 +1798,17 @@
       var d = S.pf || {}, spend = b.getAttribute("data-k") === "spend";
       if (spend && !d.spend) { S.msg = "Pick a monthly amount first."; paint(); return true; }
       if (!spend && !String(d.where || "").trim()) { S.msg = "Tell us at least one place first."; paint(); return true; }
+      /* A big one-off purchase is something to act on: tell Scottie once, and again only if it changes. */
+      var was = bigTxt(prof(S.wallet)), tx = "";
+      if (spend && (d.big || []).indexOf("buy") > -1) { var am = String(d.bigAmt || "").trim(), wn = String(d.bigWhen || "").trim(); if (bigTxt({ big: d.big, bigAmt: am.slice(0, 30), bigWhen: wn.slice(0, 40) }) !== was) tx = "Action: I have a big one-off purchase coming up. How much: " + (am || "not sure yet") + ". When: " + (wn || "not sure yet") + ". Please find me a card that turns it into points."; }
       save(function (w) {
         var p = w.profile = w.profile || {}, put = function (k, v) { if (v == null || v === "" || (v.length === 0)) delete p[k]; else p[k] = v; };
-        if (spend) { put("spend", d.spend); put("whose", d.whose); put("big", d.big); p.spendAsOf = iso(t); }
+        if (spend) { put("spend", d.spend); put("big", d.big); var buy = (d.big || []).indexOf("buy") > -1; put("bigAmt", buy ? String(d.bigAmt || "").trim().slice(0, 30) : ""); put("bigWhen", buy ? String(d.bigWhen || "").trim().slice(0, 40) : ""); p.spendAsOf = iso(t); }
         else { put("where", String(d.where).trim().slice(0, 500)); put("when", d.when); put("home", String(d.home2 || "").trim().slice(0, 60) || d.home); if (p.home) window.HRT_HOME_CITY = p.home; var n = parseInt(d.people, 10); put("people", n >= 1 ? Math.min(20, n) : null); p.goalsAsOf = iso(t); }
-      }, "Saved. You can change this anytime.");
+      }, tx ? "Saved. Scottie will look for a card for your big purchase." : "Saved. You can change this anytime.").then(function () {
+        if (!tx || S.sample || /didn.t save/.test(S.msg)) return;
+        api("", { kind: "status", text: tx, push: true }).catch(function () { S.msg = "Saved, but we couldn't tell Scottie about your big purchase. Please text him."; paint(); });
+      });
       return true;
     }
     return false;
@@ -2206,7 +2216,7 @@
     ["bonus", "Hit it, waiting for the bonus"], ["done", "Bonus points posted"], ["denied", "Denied"], ["sched", "Next card has a date"], ["due", "Next card date is here"], ["pause", "On pause"]];
   function demoWallet(k) {
     var t = today(), w = sampleWallet(), ago = function (n) { return iso(addDays(t, -n)); }, sent = { review: 5, approved: 9, spend: 45, bonus: 80, done: 100, denied: 6 }[k] || 1;
-    w.v = 1; w.profile = { spend: "2-4", whose: "house", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, home: "Honolulu", spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) };
+    w.v = 1; w.profile = { spend: "3-4", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, home: "Honolulu", spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) };
     if (k === "new") return { v: 1, cards: [], points: [] };
     if (k === "pre") { w.cards.forEach(function (e, i) { e.addedBy = "hrt"; if (i % 2) e.opened = ""; }); w.points = []; delete w.profile; return w; }
     if (k === "sched" || k === "pause") { if (k === "pause") w.step = { key: "next|" + w.ops.nextCard.date, stage: "pause", on: ago(3), until: iso(addDays(t, 60)) }; return w; }

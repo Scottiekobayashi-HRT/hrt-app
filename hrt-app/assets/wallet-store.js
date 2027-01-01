@@ -201,6 +201,7 @@
       if (typeof pf !== "object" || Array.isArray(pf)) throw fail("INVALID", "profile");
       ["spend", "whose", "when"].forEach(function (k) { if (pf[k] != null && (typeof pf[k] !== "string" || pf[k].length > 20)) throw fail("INVALID", "profile " + k); });
       if (pf.big != null && !(Array.isArray(pf.big) && pf.big.length <= 6 && pf.big.every(function (x) { return typeof x === "string" && x.length <= 20; }))) throw fail("INVALID", "profile big");
+      [["bigAmt", 30], ["bigWhen", 40]].forEach(function (k) { if (pf[k[0]] != null && (typeof pf[k[0]] !== "string" || pf[k[0]].length > k[1])) throw fail("INVALID", "profile " + k[0]); });
       if (pf.where != null && (typeof pf.where !== "string" || pf.where.length > 500)) throw fail("INVALID", "profile where");
       if (pf.home != null && (typeof pf.home !== "string" || pf.home.length > 60)) throw fail("INVALID", "profile home");
       if (pf.people != null && !(typeof pf.people === "number" && pf.people >= 1 && pf.people <= 20)) throw fail("INVALID", "profile people");
