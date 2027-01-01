@@ -14,7 +14,7 @@
   var GAP = 30, KEY = "hrt_sw_speed";
   var TB = ["https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json", "https://cdn.jsdelivr.net/gh/Scottiekobayashi-HRT/hrt-bonuses@main/bonuses.json"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var ASK_WF = "Hey Scottie, I want to fly from Honolulu to Paris on May 12 in business. I have 180,000 Chase points and 110,000 Atmos points.";
+  var ASK_WF = "Hey Scottie, I want to fly from Honolulu to Tokyo on March 29 in business. I have 120,000 Chase points.";
   var ASK_HW = "Hey Scottie, I'm at the hardware store. Which card gets me the most points?";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
