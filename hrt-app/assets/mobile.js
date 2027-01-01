@@ -21,7 +21,7 @@
     "Scottie's Atmos Points Calendar": "Atmos Calendar", "Wayfinder: Finds Your Award Flights": "Wayfinder", "Global Award Deals": "Global Deals", "Live Transfer Bonuses": "Transfer Bonuses",
     "What coaching means": "What it means", "What it costs": "Cost", "Coaching example": "Example", "Find your exact award flights": "Award Flights", "Find best Atmos fares & seats": "Atmos Calendar",
     "HNL Lounge Map": "Lounges", "Staycation Deals Finder": "Staycations", "Resy Hawaii Map": "Resy", "See all tools": "All Tools", "About Ask Scottie AI": "Ask Scottie", "Get our newsletter": "Newsletter",
-    "What does it cost?": "Cost", "What the calendar shows": "What it shows", "See every open Atmos seat": "Open Seats", "11 months (330 days) of prices on one screen": "11 Months", "Login & security": "Login", "Plan & billing": "Plan & Billing"
+    "What does it cost?": "Cost", "What the calendar shows": "What it shows", "See every open Atmos seat": "Open Seats", "See 330 days of every open Atmos seat": "Atmos Calendar", "All Ohana Tools": "Ohana Tools", "My Pro Tools": "Pro Tools", "Airline Transfer Partners": "Transfer Partners", "11 months (330 days) of prices on one screen": "11 Months", "Login & security": "Login", "Plan & billing": "Plan & Billing"
   };
   var app = function () { return window.HRT_APP; };
   var tabs, jump, secs = [], lastSig = "", quietUntil = 0;
@@ -52,6 +52,8 @@
       if (!vis(h)) return; var c = h.cloneNode(true); c.querySelectorAll("span[style*='font-size: 1'],svg").forEach(function (x) { if (/Wayfinder members/.test(x.textContent)) x.remove(); });
       var t = c.textContent.replace(/\s+/g, " ").replace(/[\u2018\u2019]/g, "'").trim(); if (!t || seen[t]) return; seen[t] = 1; out.push({ h: h, t: SHORT[t] || t });
     });
+    /* some pages change the order on screen, so go by where each title sits */
+    out.sort(function (a, b) { return a.h.getBoundingClientRect().top - b.h.getBoundingClientRect().top; });
     return out.length > 2 ? out : [];
   }
   function drawJump() {

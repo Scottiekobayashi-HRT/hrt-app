@@ -14,7 +14,7 @@
   var GAP = 30, KEY = "hrt_sw_speed";
   var TB = ["https://raw.githubusercontent.com/Scottiekobayashi-HRT/hrt-bonuses/main/bonuses.json", "https://cdn.jsdelivr.net/gh/Scottiekobayashi-HRT/hrt-bonuses@main/bonuses.json"];
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var ASK_WF = "Hey Scottie, I want to fly from Honolulu to Paris on May 12 in business. I have 180,000 Chase points and 110,000 Atmos points.";
+  var ASK_WF = "Hey Scottie, I want to fly from Honolulu to Orlando on May 11. I have 60,000 Capital One miles and 40,000 Atmos points.";
   var ASK_HW = "Hey Scottie, I'm at the hardware store. Which card gets me the most points?";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -56,7 +56,7 @@
   function loadBonus(done) {
     var get = function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
     get(TB[0] + "?t=" + Date.now()).catch(function () { return get(TB[1]); })
-      .then(function (d) { bonus = pickBonus(d && d.bonuses); done(); }).catch(function () {});
+      .then(function (d) { bonus = pickBonus(d && d.bonuses); window.HRT_TB = (d && d.bonuses) || []; try { window.dispatchEvent(new Event("hrt-tb")); } catch (e) {} done(); }).catch(function () {});
   }
 
   /* A little calendar that fills itself in. Prices are a sample of Honolulu to Seattle. */
@@ -75,7 +75,7 @@
     ["Find the open seat first. Then transfer your points.", "", "Transfers only go one way. Once your points reach the airline, your bank can't take them back. Find a real open seat on the airline's website, transfer your points, and book it right away, because seats can disappear.", "Not sure how to find an open seat?", "Scottie's Wayfinder tool finds your flights and shows you how to book them, step by step.", "wayfinder"],
     ["Look for a transfer bonus before you transfer your points.", "10,000 points can become 12,000 or more.", "Banks run transfer bonuses from time to time. With a 20% bonus, 10,000 points become 12,000. Every bonus has an end date, and you still want to find your seat before you transfer.", "Is there a bonus on your points right now?", "See the transfer bonuses running today and when each one ends.", "bonuses"],
     ["Be flexible by a day or two.", "The same flight can cost thousands fewer points.", "Award prices can change from one day to the next, even on the same route. Before you book, check a few days on each side of your date.", "Checking one day at a time gets old fast.", "Scottie's Atmos Points Calendar shows the points price for each day, so the cheaper days stand out.", "calendar"],
-    ["Many airlines open award seats about 11 months ahead.", "Start looking early.", "Seats on popular trips can go quickly once they open. If you already know your dates, start looking about 11 months before you fly.", "Want to see that far ahead?", "Scottie's Atmos Points Calendar goes out 330 days for Pro Members.", "calendar"],
+    ["Many airlines open award seats about 11 months ahead.", "Start looking early.", "Seats to popular destinations can go quickly once they open. If you already know your dates, start looking about 11 months before you fly.", "Want to see that far ahead?", "Scottie's Atmos Points Calendar goes out 330 days for Pro Members.", "calendar"],
     ["Flying with family? You may need to split up.", "Airlines often release a limited number of award seats per flight.", "Business class is usually even tighter. Families often book two people on one flight and two on another, or put some of the group in a different cabin.", "Do you have enough points for everyone?", "Coaching helps you plan which card to open and when, so your points add up in time for the trip.", "coach"],
     ["Your Atmos points can also book many Japan Airlines flights.", "", "Japan Airlines is an Atmos partner. Search on the Atmos website with points turned on, and look for flights operated by Japan Airlines.", "Is Atmos the best way to pay for that seat?", "Scottie's Wayfinder tool compares your points side by side and shows you your best options.", "wayfinder"],
     ["You can book many ANA flights to Tokyo on United's website.", "Use your Chase points.", "United and ANA are partners, and Chase points transfer to United. Search on United's website with miles turned on, look for flights operated by ANA, and find your seat before you transfer.", "Which date has an open seat?", "Give Scottie's Wayfinder tool your date, and it finds the flights your points can book.", "wayfinder"],
