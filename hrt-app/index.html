@@ -503,7 +503,7 @@ div[style*="--bnr: 1"] h2 span{color:#f2a057 !important}
 .mt-tile img{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block;transition:transform .4s ease}
 .mt-tile::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,27,39,0) 45%,rgba(16,27,39,.55))}
 .mt-tile:hover img{transform:scale(1.03)}
-.mt-open{position:absolute;z-index:1;left:50%;bottom:22px;transform:translateX(-50%);background:#d97040;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:13px 22px;min-height:44px;box-shadow:0 8px 22px rgba(16,27,39,.3);white-space:nowrap}
+.mt-open{position:absolute;z-index:1;left:50%;bottom:22px;transform:translateX(-50%);background:#d97040;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:13px 22px;min-height:44px;box-sizing:border-box;box-shadow:0 8px 22px rgba(16,27,39,.3);white-space:nowrap}
 .mt-tile:hover .mt-open{background:#c55f31}
 @media (max-width:700px){div[style*="--bnr: 1"] h2{font-size:24px !important}.mt-tile{height:220px}}
 </style>
@@ -1113,7 +1113,7 @@ div[style*="--bnr: 1"] h2 span{color:#f2a057 !important}
 
 </div></div>
 <div id="app"></div><link rel="stylesheet" href="/assets/wayfinder.css?v=11"><link rel="stylesheet" href="/assets/mobile.css?v=3"><link rel="stylesheet" href="/assets/look.css?v=8"><script src="/assets/citypick.js?v=1" defer></script><script src="/assets/news.js?v=2" defer></script>
-<script src="/assets/routeguide.js?v=5" defer></script><script src="/assets/wayfinder.js?v=24" defer></script><script src="/assets/dictate.js?v=c1" defer></script><script src="/assets/mobile.js?v=2" defer></script><script src="/assets/sidewall.js?v=19" defer></script><script src="/v2/runtime.js"></script><script>
+<script src="/assets/routeguide.js?v=5" defer></script><script src="/assets/wayfinder.js?v=24" defer></script><script src="/assets/dictate.js?v=c1" defer></script><script src="/assets/mobile.js?v=2b" defer></script><script src="/assets/sidewall.js?v=19" defer></script><script src="/v2/runtime.js"></script><script>
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { q: '', shown: null, nav: 'home', open: {}, viewer: 'free', dark: (function () { try { return localStorage.getItem('hrtTheme') === 'dark'; } catch (e) { return false; } })() }; }
