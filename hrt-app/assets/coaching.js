@@ -132,7 +132,7 @@
       '<ul class="co-list"><li>We map your next card: which bank, which card and when, based on every card you already have.</li>' +
       "<li>We time it around each bank's rules, so you get approved and actually earn the bonus.</li>" +
       "<li>We text you when it is time: your next card, your minimum spend and your fee renewals.</li>" +
-      "<li>We help you turn the points into trips from Hawaii, like Japan, Vegas or the mainland.</li></ul>" +
+      "<li>We help you turn the points into trips from Hawaii to Japan, Vegas, and more.</li></ul>" +
       '<div class="co-roi"><b>About 75,000 extra points</b><p>That is what one well-timed card can land. From Hawaii, that is roughly $1,500 in airfare. Open the same card a few months too early and the bonus can be gone for good.</p></div>' +
       '<div class="co-acts co-free"><a class="co-btn gold" href="' + JOIN_URL + '" target="_top">Join our Ohana</a></div>' +
       '<div class="co-acts co-oh"><a class="co-btn gold" href="' + SMS + '">Message Scottie</a></div></section>' +
