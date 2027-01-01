@@ -56,7 +56,7 @@
   function loadBonus(done) {
     var get = function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
     get(TB[0] + "?t=" + Date.now()).catch(function () { return get(TB[1]); })
-      .then(function (d) { bonus = pickBonus(d && d.bonuses); done(); }).catch(function () {});
+      .then(function (d) { bonus = pickBonus(d && d.bonuses); window.HRT_TB = (d && d.bonuses) || []; try { window.dispatchEvent(new Event("hrt-tb")); } catch (e) {} done(); }).catch(function () {});
   }
 
   /* A little calendar that fills itself in. Prices are a sample of Honolulu to Seattle. */
