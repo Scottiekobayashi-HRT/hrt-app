@@ -36,6 +36,20 @@ export function write(req, kind, pick) {
     ...(p.flightNote ? [{ p: p.flightNote }] : []), ...(p.tradeoffs ? [{ b: "Routing trade-offs" }, { p: p.tradeoffs }] : []),
     { h: "Your points math" }, { rows: (p.math || []).map((r) => [r.label, r.value]) }, { h: "How to book it" }, { p: "Start here: " + p.start }, { ol: p.steps || [] }, { h: "Scottie's Take" }, { p: p.take }, { link: "Open it on my dashboard" }, bye, sign]) };
 }
+/* How long the wait really is (Jan 1, 2027, Scottie): minutes from "search" to "emailed," for members only, never HRT's own test searches.
+   After the first 5, Scottie gets one email with the numbers so "soon" on the page can become "usually within ...". */
+const FIRST = 5;
+async function took(env, key) {
+  const d = JSON.parse(await env.ASK_SCOTTIE.get(key)); if (!d || d.kind !== "options") return null;
+  const req = await getReq(env, d.id); if (!req || req.staff) return null;
+  const at = Date.parse(req.createdAt), r = (ms) => Math.max(0, Math.round(ms / 6e4));
+  return isNaN(at) ? null : { search: r(d.at - at), total: r(Date.now() - at) };
+}
+export function report(list) {
+  const t = list.map((x) => x.total), s = t.slice().sort((a, b) => a - b), m = (n) => n + (n === 1 ? " minute" : " minutes");
+  return "The first " + list.length + " Wayfinder searches by members are done. Time from search to email: " + t.map(m).join(", ") + ". Middle: " + m(s[Math.floor(s.length / 2)]) + ". Longest: " + m(s[s.length - 1]) +
+    ".\n\nPaste this into the Dashboard project so the page can say how long it usually takes, in place of \"soon.\"";
+}
 const run = (fn) => async ({ request, env }) => {
   if (!env.ASK_SCOTTIE) return json({ error: "not_configured" }, 503);
   if (!(await allowed(request))) return json({ error: "no" }, 403);
@@ -52,6 +66,14 @@ export const onRequestGet = run(async (q, env) => {
 });
 export const onRequestPost = run(async (q, env) => {
   const d = await q.json(), ids = (Array.isArray(d && d.ids) ? d.ids : []).filter((x) => typeof x === "string" && KEY.test(x)).slice(0, 40);
-  for (const id of ids) await env.ASK_SCOTTIE.delete(id);
-  return { cleared: ids.length };
+  const sent = new Set(Array.isArray(d.sent) ? d.sent : []), times = []; let fresh = 0;
+  for (const id of ids) {
+    if (sent.has(id)) { const x = await took(env, id).catch(() => null); if (x) { times.push(x); fresh++; } }
+    await env.ASK_SCOTTIE.delete(id);
+  }
+  if (!fresh) return { cleared: ids.length };
+  let all = []; try { all = JSON.parse(await env.ASK_SCOTTIE.get("wf:times")) || []; } catch (e) { all = []; }
+  const before = all.length; all = all.concat(times).slice(-200);
+  await env.ASK_SCOTTIE.put("wf:times", JSON.stringify(all));
+  return { cleared: ids.length, report: before < FIRST && all.length >= FIRST ? report(all.slice(0, FIRST)) : "" };
 });

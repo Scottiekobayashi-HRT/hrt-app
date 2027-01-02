@@ -60,6 +60,7 @@ def main():
         for m in waiting:
             print(m["subject"] + "\n" + m["text"])
         return print("wayfinder: %d waiting, nothing sent" % len(waiting))
+    sent = [m["id"] for m in d["mails"] if m["id"] in done]
     clear, server = list(d["drop"]) + [m["id"] for m in d["mails"] if m["id"] in done], None
     try:
         for m in waiting:
@@ -73,6 +74,7 @@ def main():
                 continue
             done.append(m["id"])
             clear.append(m["id"])
+            sent.append(m["id"])
             with open(SENT, "w") as f:
                 json.dump(done[-500:], f)
             print(D.datetime.now().strftime("%Y-%m-%d %H:%M"), "wayfinder: 1 result emailed")
@@ -83,7 +85,12 @@ def main():
             except smtplib.SMTPException:
                 pass
         if clear:
-            call({"ids": clear})
+            r = call({"ids": clear, "sent": sent})
+            if r.get("report"):  # once, after the first 5 member searches: how long the wait really is
+                from send_report import RECIPIENTS
+                s, sender = connect()
+                s.send_message(message(sender, {"to": RECIPIENTS[0], "subject": "Wayfinder: how long results really take", "text": r["report"], "html": "<p>" + r["report"].replace("\n\n", "</p><p>") + "</p>"}))
+                s.quit()
 
 
 main()

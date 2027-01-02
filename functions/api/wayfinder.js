@@ -521,7 +521,7 @@ async function buildPlan(env, req, raw) {
 /* Jan 1, 2027 (Scottie): every result is emailed when it's ready, never texted. This puts it on a short list that the small job on
    the Mac mini empties every couple of minutes (functions/api/wayfinder-run.js). If that fails, the result still shows on the page. */
 async function mailLater(env, req, kind, pick) {
-  try { await env.ASK_SCOTTIE.put("wfm:" + req.id + ":" + Date.now(), JSON.stringify({ id: req.id, kind, pick, at: Date.now() }), { expirationTtl: 7 * 86400 }); }
+  try { await env.ASK_SCOTTIE.put("wfm:" + req.id + ":" + Date.now(), JSON.stringify({ id: req.id, kind, pick, at: Date.now() }), { expirationTtl: 30 * 86400 }); }
   catch (e) { console.log("wayfinder mail not queued", String(e).slice(0, 200)); }
 }
 
@@ -622,7 +622,7 @@ export async function onRequestPost({ request, env }) {
     if (!m.admin && !same && use.searchesLeft < 1) return json({ error: "no_searches", nextCredits: use.nextCredits }, 429);
     const now = new Date().toISOString();
     const req = {
-      id: newId(), memberId: m.id, firstName: m.firstName, email: m.email, mail,
+      id: newId(), memberId: m.id, firstName: m.firstName, email: m.email, mail, staff: m.admin || undefined,
       createdAt: now, updatedAt: now, status: "searching",
       trip: c.trip, prefs: c.prefs, wallet: walletPoints(m.member),
       shortlist: null, pick: null, plan: null, draft: {}, log: [{ at: now, what: "member started the search" }]

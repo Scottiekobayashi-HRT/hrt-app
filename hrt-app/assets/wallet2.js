@@ -116,7 +116,8 @@
     return { y: y, m: mo, d: dd(y), exact: true, days: dayNum(y, mo, dd(y)) - dayNum(t.y, t.m, t.d) };
   }
   function monYr(r) { return r ? MON[r.m - 1] + " " + r.y : ""; }
-  function monDay(r) { return r && r.d ? MON[r.m - 1] + " " + r.d : (r ? MONTHS[r.m - 1] : ""); }
+  /* Jan 1, 2027 (Scottie): nobody knows the exact day a fee posts, so every annual fee date gets a tilde, even one the member typed in. */
+  function monDay(r) { return r && r.d ? "~" + MON[r.m - 1] + " " + r.d : (r ? MONTHS[r.m - 1] : ""); }
   function openedText(s) { var o = parseOpened(s); return o ? MON[o.m - 1] + " " + o.y : ""; }
 
   function catalog() { return window.HRT_WALLET_CATALOG || { cards: [], benefits: [] }; }
@@ -230,7 +231,7 @@
     var o = e ? parseOpened(e.opened) : null;
     var fd = e && /^(\d{2})-(\d{2})$/.exec(e.feeDate || "");
     var isCustom = !!(c && c.custom);
-    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" + '<span style="font-size: 14.5px; line-height: 1.45; color: #1f5130; background: #e9f5ee; border-radius: 10px; padding: 9px 12px">&#128274; Just the card&#39;s name, never the card number. We don&#39;t ask for your expiration date, security code, or Social Security number.</span>' +
+    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" + '<span style="font-size: 14.5px; line-height: 1.45; color: #1f5130; background: #e9f5ee; border-radius: 10px; padding: 9px 12px">&#128274; Just need the card&#39;s name, no numbers.</span>' +
       '<datalist id="w2cards">' + opts + '</datalist><datalist id="w2hold">' + hopts + "</datalist>" +
       '<div class="hrt-g4" style="' + ST.grid2 + '">' +
       '<label style="' + ST.lab + '">Card<input data-f="card" list="w2cards" value="' + esc(c ? c.name : "") + '" placeholder="Start typing a card name" maxlength="60" style="' + ST.inp + '"></label>' +
@@ -334,9 +335,9 @@
     if (!rows.length) h += '<div style="' + ST.row + '">No annual fees to watch right now. Cards with a fee show up here once they&#39;re in My Cards with the date opened.</div>';
     rows.forEach(function (x) {
       var st = x.e.status, rec = REC[st], act = st === "downgrade" || st === "cancel", soon = act && x.d && x.d.days <= 30, dec = x.e.decision;
-      var date = !x.d ? "" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "") + (x.d.y !== t.y || !x.d.exact ? ", " + x.d.y : "");
+      var date = !x.d ? "" : (x.d.exact ? "~" : "") + MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "") + (x.d.y !== t.y || !x.d.exact ? ", " + x.d.y : "");
       var who = x.e.holder && x.e.holder !== first1 ? " &middot; " + esc(x.e.holder) : "";
-      h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
+      h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : (x.d.exact ? "~" : "") + MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
         '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie&#39;s recommendation: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Action to be taken: TBD") + "</span>" +
         (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
         '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card before it renews, or ask him first.") + '</span><div class="mc-btns">' +
@@ -489,7 +490,7 @@
     h += fees.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + fees.map(function (x) {
       var rec = REC[x.e.status], acting = x.e.status === "downgrade" || x.e.status === "cancel";
       return '<div style="display: flex; gap: 14px; align-items: flex-start; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 12px; padding: 12px 14px">' +
-        '<span style="flex: none; width: 70px; text-align: center; font-size: 13px; font-weight: 700; color: ' + (acting ? "#b4501f" : "#4a5563") + '">' + (acting ? "Act by" : "Fee posts") + "<br>" + (x.d.exact ? MON[x.d.m - 1] + " " + x.d.d : MON[x.d.m - 1] + " " + x.d.y) + "</span>" +
+        '<span style="flex: none; width: 70px; text-align: center; font-size: 13px; font-weight: 700; color: ' + (acting ? "#b4501f" : "#4a5563") + '">' + (acting ? "Act by" : "Fee posts") + "<br>" + (x.d.exact ? "~" + MON[x.d.m - 1] + " " + x.d.d : MON[x.d.m - 1] + " " + x.d.y) + "</span>" +
         '<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b>' + esc(x.c.name) + ": " + money(x.c.fee) + " fee</b>" +
         '<span style="font-size: 15px; color: #b4501f; font-weight: 600">' + (rec ? "Scottie recommends: " + esc(rec.toLowerCase()) : "Scottie hasn&#39;t weighed in yet") + "</span>" +
         (x.e.plan ? '<span style="font-size: 14.5px; color: #4a5563">' + esc(x.e.plan) + "</span>" : "") + "</span></div>";
@@ -539,8 +540,8 @@
   function hMsg(at) { return S.msg && (S.msgAt || "cards") === at ? '<span role="status" style="font-size: 14.5px; font-weight: 600; color: #1f5130; padding: 0 6px">' + esc(S.msg) + "</span>" : ""; }
   function feeOf(e, t) { var c = cardFor(e); return hasFee(c) ? (nextFeeDate(e, t) || nextRenewal(e.opened, t)) : null; }
   function fullDate(r) { return r ? (r.d ? MON[r.m - 1] + " " + r.d + ", " + r.y : MONTHS[r.m - 1] + " " + r.y) : ""; }
-  function plus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, 30); return MON[x.m - 1] + " " + x.d; } var m = r.m % 12 + 1; return "early " + MONTHS[m - 1]; }
-  function minus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, -30); return MON[x.m - 1] + " " + x.d; } var m = (r.m + 10) % 12 + 1; return MONTHS[m - 1]; }
+  function plus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, 30); return "~" + MON[x.m - 1] + " " + x.d; } var m = r.m % 12 + 1; return "early " + MONTHS[m - 1]; }
+  function minus30(r) { if (!r) return ""; if (r.d) { var x = addDays({ y: r.y, m: r.m, d: r.d }, -30); return "~" + MON[x.m - 1] + " " + x.d; } var m = (r.m + 10) % 12 + 1; return MONTHS[m - 1]; }
   function bankPhone(c) { return String(c.phone || "").replace(/\s*\((recon|reconsideration)[^)]*\)/i, "").trim(); }
   function chip(c) {
     return c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="flex: none; width: 40px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: #f6f4f1">' :
@@ -553,11 +554,11 @@
     var c = cardFor(e), f = feeOf(e, t), rec = REC[e.status], bank = c.issuer || "the bank", ph = bankPhone(c);
     var p = '<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 0 14px">';
     p += '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px; color: #1b2430; line-height: 1.25">' + esc(c.name) + "</b>";
-    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
+    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + (f.d ? "~" : "") + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
     if (hasFee(c) && f) {
       var soon = f.days <= 30;
       p += '<div style="background: ' + (soon ? "#fff4ec" : "#f6f8fb") + "; border: 1px solid " + (soon ? "#f2c3a3" : "#e3e9f0") + '; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">';
-      p += '<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + (soon ? "Fee coming up in " + f.days + (f.days === 1 ? " day" : " days") : "Before your fee posts") + "</span>";
+      p += '<span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #c2410c">' + (soon ? "Fee coming up in about " + f.days + (f.days === 1 ? " day" : " days") : "Before your fee posts") + "</span>";
       p += '<b style="font-size: 16px; color: #1b2430">' + (rec ? "Scottie recommends: " + esc(rec) : "Scottie hasn&#39;t weighed in on this card yet") + "</b>";
       if (e.plan) p += '<span style="font-size: 14.5px; color: #3a4452">' + esc(e.plan) + "</span>";
       else if (c.cancelHow) p += '<span style="font-size: 14.5px; color: #3a4452">' + esc(c.cancelHow) + "</span>";
@@ -2059,7 +2060,7 @@
     var f = nextFee(w, t), rec = f && REC[f.e.status], c = active(w).length, li = function (a, b) { return "<li><b>" + a + "</b> " + b + "</li>"; };
     return '<b class="mc-q">You don&#39;t have to keep track of it all. That&#39;s what this dashboard is for.</b><ul class="mc-ul mc-calm">'
       + li("All your cards in one place.", "My Stuff shows " + (c > 1 ? "your " + c + " cards" : "your cards") + " and when you got each one.")
-      + li("No surprises on annual fees.", "You&#39;ll clearly see when each annual fee is due, and you&#39;ll get an alert too. Scottie will tell you if he recommends keeping the card, downgrading it, or canceling it. This is what coaching is all about." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next annual fee: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + " on " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
+      + li("No surprises on annual fees.", "You&#39;ll clearly see when each annual fee is due, and you&#39;ll get an alert too. Scottie will tell you if he recommends keeping the card, downgrading it, or canceling it. This is what coaching is all about." + (f && cardFor(f.e) ? " <span class=\"mc-you\">Your next annual fee: " + nick(f.e) + ", " + money(cardFor(f.e).fee) + ", posts " + monDay(f.f) + "." + (rec ? " Scottie recommends: " + esc(rec.toLowerCase()) + "." : "") + "</span>" : ""))
       + li("One card at a time.", "You never have to figure out which card is next, or when to apply. Scottie does that.")
       + li("Your credits and perks.", "My Stuff lists what your cards come with, and the most valuable ones are at the top.")
       + li("How to use your points.", "Redeem My Points shows you how, step by step, so the points you build turn into real trips.")

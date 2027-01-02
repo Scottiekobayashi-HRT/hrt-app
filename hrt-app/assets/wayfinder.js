@@ -369,7 +369,7 @@
     if (S.okMsg) h += '<p class="wf-ok">' + esc(S.okMsg) + "</p>";
     if (S.usage && S.usage.searchesLeft < 1 && S.usage.oneTime) h += '<div class="wf-box"><b>You&#39;ve used both of your routes.</b> To keep going, choose a Wayfinder plan.' + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
     else if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your routes for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
-    h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p><p>I'll email your results when they're ready. That could be 5 minutes, or it could be an hour.</p>");
+    h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p><p>Your results will come by email soon.</p>");
     var fe = function (k) { return '<span class="wf-ferr" data-err="' + k + '" role="alert">' + esc(S.errs[k] || "") + "</span>"; }, bad = function (k) { return S.errs[k] ? ' aria-invalid="true"' : ""; };
     h += '<div class="wf-card"><h4 class="wf-num"><span>Step 1</span>Your trip</h4><div class="wf-grid">' +
       '<label>From<input data-city data-in="from" value="' + esc(I.from) + '" placeholder="City or airport code"' + bad("from") + ">" + fe("from") + "</label>" +
@@ -454,7 +454,7 @@
     if (!isOpen) return h + "</div>";
     if (r.partial) return h + '<p class="wf-small">Loading this search...</p></div>';
     if (r.status === "searching") {
-      h += bubble("<p>Got it! My team is searching every way your points can get you from " + esc(airportName(t.from)) + " to " + esc(airportName(t.to)) + ".</p><p><b>I&#39;ll email your results" + (r.mail ? " to " + esc(r.mail) : "") + " when they&#39;re ready.</b> That could be 5 minutes, or it could be an hour. You don&#39;t have to keep this page open. They&#39;ll be saved here too.</p>" +
+      h += bubble("<p>Got it! My team is searching every way your points can get you from " + esc(airportName(t.from)) + " to " + esc(airportName(t.to)) + ".</p><p><b>Your results will come by email soon" + (r.mail ? ", to " + esc(r.mail) : "") + ".</b> You don&#39;t have to keep this page open. They&#39;ll be saved here too.</p>" +
         '<p class="wf-small"><a href="#" class="wf-link" data-act="close" data-id="' + esc(r.id) + '">Cancel this search</a></p>');
     } else if (r.shortlist) {
       var none = !(r.shortlist.options || []).length, made = Object.keys(r.plans || {}).length;
