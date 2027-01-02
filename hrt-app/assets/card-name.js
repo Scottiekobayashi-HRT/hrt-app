@@ -1,7 +1,4 @@
-/* Which card did they mean? (Jan 1, 2027, Scottie)
-   SECRECY RULE: never show members a list of card names, or they may apply for one without Scottie's link.
-   They type the name in their own words. Only AFTER they tap Save do we say a name back, and never more than 2, and only when their own
-   words already point to those cards. A bank's name alone ("Chase") never gets a card name back. Used by My Stuff and /welcome. */
+/* Turns what a member types into the card they mean. */
 (function () {
   var SKIP = /^(a|an|the|my|our|his|her|old|new|first|card|cards|credit|from|for|of|visa|signature|infinite|mastercard|mc|world|elite|airlines?|rewards?|rapid|skymiles|honors|bonvoy|personal|one|i|think|and|with)$/;
   var BANK = { chase: 1, amex: 1, capone: 1, boa: 1, barclays: 1, citi: 1 };

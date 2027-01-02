@@ -1504,7 +1504,7 @@
     out.note = val("note").slice(0, 500) || undefined;
     return out;
   }
-  /* Scottie, Jan 1: never show a list of card names. They type it, tap Save, and only then do we say the real name back (assets/card-name.js). */
+  /* Check the card's name before saving it (assets/card-name.js). */
   function cnAsk() {
     var name = val("card"), box = root.querySelector("[data-cn]"), G = window.HRT_CARD_NAME; if (!name || !box || !G) return false;
     if (S.cn && S.cn.typed === name && S.cn.done) return false;

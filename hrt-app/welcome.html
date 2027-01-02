@@ -173,7 +173,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   function addCard() {
     var n = $('#cname').value.trim(); if (!n) return err('Type the card\u2019s name first.', 'cname');
     if (/\d[\d \-]{11,}\d/.test(n)) { $('#cname').value = ''; return err('That looks like a card number. Please type only the card\u2019s name.', 'cname'); }
-    if (!(pick && pick.typed === n)) { /* Scottie's rule: no list of card names. Say the real name back only after they type it. */
+    if (!(pick && pick.typed === n)) {
       var all = (window.HRT_WALLET_CATALOG || {}).cards || [], G = window.HRT_CARD_NAME, g = G ? G.guess(n, all) : { is: 'new', cards: [] };
       if (g.is === 'exact') n = g.cards[0].name;
       else if (g.is !== 'new') {
