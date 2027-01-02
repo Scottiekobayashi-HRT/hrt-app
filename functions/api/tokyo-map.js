@@ -20,7 +20,9 @@ export function isPro(member) {
   const md = member.metaData || {};
   const live = (member.planConnections || []).filter((p) => p.active !== false && !/CANCEL|ENDED|EXPIRED|UNPAID/i.test(String(p.status || ""))).map((p) => p.planId);
   const trial = /^\d{4}-\d{2}-\d{2}$/.test(String(md.proTrialEnd || "")) && today() <= md.proTrialEnd;
-  return live.some((id) => PRO_PLANS.includes(id)) || md.proComp === true || md.atmosComp === true || md.wfComp === true || trial;
+  /* The $100 one-time Wayfinder brings Pro along until 7 days after both routes are used (wayfinder.js sets wfOneEnds). */
+  const one = live.includes("pln_wayfinder-one-trip-2w60d8j") && !(/^\d{4}-\d{2}-\d{2}$/.test(String(md.wfOneEnds || "")) && today() > md.wfOneEnds);
+  return one || live.some((id) => PRO_PLANS.includes(id)) || md.proComp === true || md.atmosComp === true || md.wfComp === true || trial;
 }
 
 async function unlock(bytes, key) {

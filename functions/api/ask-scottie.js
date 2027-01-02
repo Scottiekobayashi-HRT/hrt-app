@@ -122,8 +122,9 @@ async function loadMember(env, token) {
   const plans = activePlans(member);
   const md = member.metaData || {};
   const ohana = plans.some((id) => CLIENT_PLANS.includes(id)) || md.hrtClient === true;
-  const calendar = plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp || !!md.proComp || trialOn(md) || plans.includes("pln_pro-1300olb"); /* Pro includes the full calendar */
-  const pro = plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || !!md.wfComp;
+  const one = plans.includes("pln_wayfinder-one-trip-2w60d8j") && !(/^\d{4}-\d{2}-\d{2}$/.test(String(md.wfOneEnds || "")) && new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Honolulu" }) > md.wfOneEnds); /* the $100 Wayfinder brings Pro along while it lasts */
+  const calendar = one || plans.some((id) => CALENDAR_PLANS.includes(id)) || !!md.atmosComp || !!md.wfComp || !!md.proComp || trialOn(md) || plans.includes("pln_pro-1300olb"); /* Pro includes the full calendar */
+  const pro = one || plans.some((id) => PRO_PLANS.includes(id)) || !!md.proComp || trialOn(md) || !!md.wfComp;
   const cf = member.customFields || {};
   return {
     member,

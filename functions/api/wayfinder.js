@@ -27,7 +27,7 @@
 import { raise } from "../lib/queue.js";
 const WF_PLANS = ["pln_find-your-exact-flights-8t10or0"];
 /* Launch (Dec 23): the $100 one-time Wayfinder. 2 routes in total (one way, up to 5 dates each), no monthly credits,
-   no do-over. It does not include Pro or the calendar. */
+   no do-over. It includes Pro and the calendar until 7 days after both routes are used (endOnePro). */
 const WF_ONE_PLAN = "pln_wayfinder-one-trip-2w60d8j";
 const ONE_TIME_SEARCHES = 2;
 const MS_API = "https://admin.memberstack.com";
@@ -111,6 +111,17 @@ async function loadMember(env, token) {
     wfOne: plans.includes(WF_ONE_PLAN) && !plans.some((id) => WF_PLANS.includes(id)) && md.wfComp !== true,
     admin: md.wfAdmin === true
   };
+}
+
+/* The $100 Wayfinder comes with Pro (Scottie, Jan 1, 2027). When the second route is used, write the day Pro ends, once. Never block a search over it. */
+const ONE_PRO_DAYS = 7;
+export async function endOnePro(env, m) {
+  const md = m.member.metaData || {}; if (/^\d{4}-\d{2}-\d{2}$/.test(String(md.wfOneEnds || ""))) return;
+  try {
+    const r = await fetch(MS_API + "/members/" + encodeURIComponent(m.id), { method: "PATCH", headers: { "x-api-key": env.MEMBERSTACK_SECRET_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ metaData: Object.assign({}, md, { wfOneEnds: addDays(hawaiiDate(), ONE_PRO_DAYS) }) }) });
+    if (!r.ok) console.log("wfOneEnds not saved", r.status);
+  } catch (e) { console.log("wfOneEnds not saved"); }
 }
 
 /* The member's points and miles from their saved wallet (Member JSON "wallet"). */
@@ -633,7 +644,9 @@ export async function onRequestPost({ request, env }) {
     await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 800)));
     rows.push({ id: req.id, from: c.trip.from, to: c.trip.to, at: now, date: c.trip.date, cabin: c.trip.cabin });
     await saveLedger(env, m, rows);
-    return json({ ok: true, request: forMember(req), usage: usageFor(m, rows) });
+    const left = usageFor(m, rows);
+    if (m.wfOne && left.searchesLeft < 1) await endOnePro(env, m); /* both routes used: Pro ends in 7 days, so they can still book */
+    return json({ ok: true, request: forMember(req), usage: left });
   }
 
   /* Do-over: gives the whole flight search back, once per member month. Only while its options are showing,
