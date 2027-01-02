@@ -38,6 +38,7 @@ const MAX_STEPS = 1;         /* booking steps for one option per result (Scottie
 const MAX_PASTE = 400000;    /* characters per pasted results page */
 const CABINS = ["economy", "premium", "business", "first"];
 const NYC = ["JFK", "LGA", "EWR"];
+const MAIL_OK = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
 const PRIORITIES = ["points", "fastest", "stops", "simple"];
 
 const PROGRAM_LABELS = {
@@ -136,7 +137,7 @@ function newId() {
   return "wf" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-async function getReq(env, id) {
+export async function getReq(env, id) {
   if (!/^wf[a-z0-9]{6,24}$/.test(String(id || ""))) return null;
   try { return JSON.parse((await env.ASK_SCOTTIE.get("wf:req:" + id)) || "null"); } catch (e) { return null; }
 }
@@ -158,14 +159,14 @@ async function myIds(env, memberId) {
 
 /* Booking steps by option number, and the options still being written (first one is on the desk now).
    Searches from before Dec 21 had one "plan" for the one "pick". */
-function plansOf(req) { return req.plans || (req.plan && typeof req.pick === "number" ? { [req.pick]: req.plan } : {}); }
+export function plansOf(req) { return req.plans || (req.plan && typeof req.pick === "number" ? { [req.pick]: req.plan } : {}); }
 function waitingOf(req) { return req.queue || (req.status === "picked" && typeof req.pick === "number" ? [req.pick] : []); }
 
 /* What a member is allowed to see of a search: no raw pastes, no drafts, no desk notes. */
 function forMember(req) {
   return {
     id: req.id, status: req.status, createdAt: req.createdAt, updatedAt: req.updatedAt,
-    trip: req.trip, prefs: req.prefs, wallet: req.wallet,
+    trip: req.trip, prefs: req.prefs, wallet: req.wallet, mail: req.mail || req.email || "",
     shortlist: req.shortlist ? stripNotes(req.shortlist) : null,
     plans: Object.fromEntries(Object.entries(plansOf(req)).map(([i, p]) => [i, stripNotes(p)])),
     waiting: waitingOf(req)
@@ -517,6 +518,13 @@ async function buildPlan(env, req, raw) {
   return plan;
 }
 
+/* Jan 1, 2027 (Scottie): every result is emailed when it's ready, never texted. This puts it on a short list that the small job on
+   the Mac mini empties every couple of minutes (functions/api/wayfinder-run.js). If that fails, the result still shows on the page. */
+async function mailLater(env, req, kind, pick) {
+  try { await env.ASK_SCOTTIE.put("wfm:" + req.id + ":" + Date.now(), JSON.stringify({ id: req.id, kind, pick, at: Date.now() }), { expirationTtl: 7 * 86400 }); }
+  catch (e) { console.log("wayfinder mail not queued", String(e).slice(0, 200)); }
+}
+
 /* ------------------------------ checks ------------------------------ */
 
 function checkTrip(body) {
@@ -579,7 +587,7 @@ export async function onRequestGet({ request, env }) {
     await planSince(env, m); usage = usageFor(m, rows);
     rows.slice().reverse().forEach((r) => { if (!have.has(r.id)) reqs.push({ id: r.id, partial: true, status: "closed", createdAt: r.at, trip: { from: r.from, to: r.to, date: r.date || "", cabin: r.cabin || "" } }); });
   } catch (e) { usage = null; }
-  return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, requests: reqs, usage });
+  return json({ ok: true, level: "wf", admin: m.admin, firstName: m.firstName, mail: (await env.ASK_SCOTTIE.get("wf:mail:" + m.id)) || m.email || "", requests: reqs, usage });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -596,6 +604,8 @@ export async function onRequestPost({ request, env }) {
     if (!m.wf && !m.admin) return json({ error: "no_plan" }, 403);
     const c = checkTrip(body);
     if (c.error) return json({ error: c.error }, 400);
+    const mail = String(body.mail || m.email || "").trim().slice(0, 120);
+    if (!MAIL_OK.test(mail)) return json({ error: "mail" }, 400);
     const ids = await myIds(env, m.id);
     let open = 0, today = 0;
     for (const id of ids.slice(0, 20)) {
@@ -612,12 +622,13 @@ export async function onRequestPost({ request, env }) {
     if (!m.admin && !same && use.searchesLeft < 1) return json({ error: "no_searches", nextCredits: use.nextCredits }, 429);
     const now = new Date().toISOString();
     const req = {
-      id: newId(), memberId: m.id, firstName: m.firstName, email: m.email,
+      id: newId(), memberId: m.id, firstName: m.firstName, email: m.email, mail,
       createdAt: now, updatedAt: now, status: "searching",
       trip: c.trip, prefs: c.prefs, wallet: walletPoints(m.member),
       shortlist: null, pick: null, plan: null, draft: {}, log: [{ at: now, what: "member started the search" }]
     };
     await putReq(env, req);
+    await env.ASK_SCOTTIE.put("wf:mail:" + m.id, mail);
     await env.ASK_SCOTTIE.put("wf:mine:" + m.id, JSON.stringify([req.id].concat(ids).slice(0, 800)));
     rows.push({ id: req.id, from: c.trip.from, to: c.trip.to, at: now, date: c.trip.date, cabin: c.trip.cabin });
     await saveLedger(env, m, rows);
@@ -687,7 +698,7 @@ export async function onRequestPost({ request, env }) {
       if (!s) return json({ error: "no_draft" }, 400);
       req.shortlist = s; req.status = "options"; req.pick = null; req.plan = null; req.plans = {}; req.queue = [];
       req.log.push({ at: new Date().toISOString(), what: "desk sent the shortlist" });
-      await putReq(env, req);
+      await putReq(env, req); await mailLater(env, req, "options");
       return json({ ok: true, request: req });
     }
     if (action === "build_plan") {
@@ -701,12 +712,12 @@ export async function onRequestPost({ request, env }) {
     if (action === "send_plan") {
       const p = req.draft && req.draft.plan;
       if (!p) return json({ error: "no_draft" }, 400);
-      req.plans = Object.assign({}, plansOf(req), { [req.pick]: p }); req.plan = null;
+      const done = req.pick; req.plans = Object.assign({}, plansOf(req), { [done]: p }); req.plan = null;
       req.queue = waitingOf(req).filter((i) => i !== req.pick);
       if (req.queue.length) { req.pick = req.queue[0]; req.draft.plan = null; await clearDetails(env, req.id); req.status = "picked"; } /* next option */
       else req.status = "plan";
       req.log.push({ at: new Date().toISOString(), what: "desk sent the game plan" });
-      await putReq(env, req);
+      await putReq(env, req); await mailLater(env, req, "steps", done);
       return json({ ok: true, request: req });
     }
     if (action === "save") return json({ ok: true, request: req });

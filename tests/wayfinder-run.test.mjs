@@ -1,0 +1,8 @@
+import test from "node:test"; import assert from "node:assert";
+import { write } from "../functions/api/wayfinder-run.js";
+const req = { id: "wf1", firstName: "Kai", trip: { from: "HNL", to: "MCO", date: "2027-05-11" }, shortlist: { intro: "I found 1 way.", researcherNotes: "SECRET", options: [{ tag: "Fastest", airline: "United <b>", points: "25,000", taxes: "$45", stops: "1 stop", via: [{ city: "Houston (IAH)" }], duration: "11h", depart: "7:50 PM", arrive: "12:50 PM next day", uses: "25,000 Capital One miles", note: "" }] },
+  plans: { 0: { title: "How to book it", glance: [{ label: "Airline", value: "United" }], flightIntro: "One stop.", legs: [], math: [{ label: "Points", value: "25,000 per person" }], start: "Log in.", steps: ["One", "Two"], take: "Good one.", researcherNotes: "SECRET" } } };
+test("options email", () => { const m = write(req, "options"); assert.equal(m.subject, "Your Wayfinder results: HNL to MCO, May 11, 2027"); assert.match(m.text, /1\. Fastest: United/); assert.match(m.html, /United &lt;b&gt;/); assert.doesNotMatch(m.text + m.html, /SECRET|\u2014|undefined|point\.me|seats\.aero/); });
+test("steps email", () => { const m = write(req, "steps", 0); assert.match(m.subject, /^Your steps to book/); assert.match(m.text, /1\. One\n2\. Two/); assert.doesNotMatch(m.text + m.html, /SECRET|undefined/); });
+test("nothing to send", () => { assert.equal(write({ trip: {} }, "options"), null); assert.equal(write(req, "steps", 3), null); });
+test("no flights found", () => { const m = write({ ...req, shortlist: { options: [] } }, "options"); assert.match(m.text, /Another date/); });

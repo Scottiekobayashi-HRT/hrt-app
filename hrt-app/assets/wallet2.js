@@ -61,8 +61,8 @@
     gold: "background: linear-gradient(135deg, #f5c75a, #d97040); color: #1b2430; text-decoration: none; font-weight: 700; font-size: 16px; padding: 11px 20px; border-radius: 99px; border: 0; cursor: pointer; font-family: inherit; display: inline-block; align-self: flex-start; box-shadow: 0 4px 12px rgba(217,112,64,0.28)",
     link: "font: inherit; font-weight: 600; font-size: 16px; color: #1b2430; background: transparent; border: 0; text-decoration: underline; cursor: pointer; padding: 0",
     box: "background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #d97040",
-    lab: "display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700",
-    inp: "font: inherit; font-size: 16px; font-weight: 400; padding: 9px 12px; border: 1px solid #cfc9c1; border-radius: 10px; background: #ffffff",
+    lab: "display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; font-weight: 700",
+    inp: "font: inherit; box-sizing: border-box; min-width: 0; max-width: 100%; font-size: 16px; font-weight: 400; padding: 9px 12px; border: 1px solid #cfc9c1; border-radius: 10px; background: #ffffff",
     grid2: "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px",
     tblWrap: "overflow-x: auto; border-radius: 14px; background: rgba(255,255,255,0.6); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(27,36,48,0.10)",
     th: "padding: 12px 16px; font-weight: 600",
@@ -207,8 +207,8 @@
     var keepOpen = page === "home" ? S.ui.open : null;
     if (S.sample) {
       /* Design preview: change the sample wallet in memory only. Nothing is saved anywhere. */
-      try { change(S.wallet); } catch (x) {}
-      S.ui = keepOpen ? { open: keepOpen } : {}; S.msg = "Sample wallet: that worked, but nothing is saved in the preview."; paint();
+      try { change(S.wallet); keepSW(); } catch (x) {}
+      S.ui = keepOpen ? { open: keepOpen } : {}; S.msg = "Saved for this test only."; paint();
       return Promise.resolve(S.wallet);
     }
     S.msg = "Saving...";
@@ -230,7 +230,7 @@
     var o = e ? parseOpened(e.opened) : null;
     var fd = e && /^(\d{2})-(\d{2})$/.exec(e.feeDate || "");
     var isCustom = !!(c && c.custom);
-    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" +
+    return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" + '<span style="font-size: 14.5px; line-height: 1.45; color: #1f5130; background: #e9f5ee; border-radius: 10px; padding: 9px 12px">&#128274; Just the card&#39;s name, never the card number. We don&#39;t ask for your expiration date, security code, or Social Security number.</span>' +
       '<datalist id="w2cards">' + opts + '</datalist><datalist id="w2hold">' + hopts + "</datalist>" +
       '<div class="hrt-g4" style="' + ST.grid2 + '">' +
       '<label style="' + ST.lab + '">Card<input data-f="card" list="w2cards" value="' + esc(c ? c.name : "") + '" placeholder="Start typing a card name" maxlength="60" style="' + ST.inp + '"></label>' +
@@ -269,7 +269,7 @@
     if (sel && S.ui.edit) h += cardForm("edit", sel);
     if (sel && S.ui.rm) h += rmBox(sel);
     if (!list.length) {
-      h += '<div style="' + ST.row + '"><span>No cards yet. Add the cards you have now. It takes about 2 minutes.</span></div>';
+      h += '<div style="' + ST.row + '"><span>No cards yet. Add the cards you have now. Just the names, not the numbers. It takes about 2 minutes.</span></div>';
     } else if (S.view === "grid") {
       h += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px">' + list.map(function (e) {
         var c = cardFor(e), r = nextRenewal(e.opened, t);
@@ -471,7 +471,7 @@
       list.map(function (e) {
         var c = cardFor(e), r = nextRenewal(e.opened, t), act = hasFee(c) && r && r.days <= 60 && e.status !== "keep" && e.status !== "keep-for-now";
         return '<tr><td style="' + ST.td + '; font-weight: 600">' + esc(c.name) + '</td><td style="' + ST.td + '">' + esc(owner(e)) + '</td><td style="' + ST.td + '">' + money(c.fee || 0) + (act ? ' <span style="color: #b4501f; font-weight: 800">*</span>' : "") + '</td><td style="' + ST.td + '">' + (!e.opened ? '<span style="' + ST.warn + '">Add the date opened</span>' : hasFee(c) && r ? monYr(r) : "None") + "</td></tr>";
-      }).join("") + "</tbody></table></div>" : '<div style="' + ST.row + '">No cards yet. Add the cards you have now. It takes about 2 minutes.</div>';
+      }).join("") + "</tbody></table></div>" : '<div style="' + ST.row + '">No cards yet. Add the cards you have now. Just the names, not the numbers. It takes about 2 minutes.</div>';
     h += goBtn("wallet", list.length ? "Manage my cards" : "Add my cards") + "</section>";
     /* points */
     var pts = w.points || [], byProg = {};
@@ -597,7 +597,7 @@
     var h = '<section aria-label="My Cards" style="' + H.tile + '">' + H.head("My Cards", "Next fee") + hMsg("cards");
     if (S.ui.add) h += oneCol(cardForm("add", null));
     h += '<div style="' + H.grp + '">';
-    if (!list.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No cards yet. Tap Add a card. It takes about 2 minutes.</div>';
+    if (!list.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No cards yet. Tap Add a card. Just the names, not the numbers. It takes about 2 minutes.</div>';
     h += list.map(function (x, i) {
       var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
       return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
@@ -793,23 +793,23 @@
     return h + "</div>";
   }
   /* Sample wallet for the Design preview (not a real member). Kept in memory only. */
+  /* Jan 1 (Scottie): two made-up people for the draft. HRT_WHO "new" = a newbie with nothing filled in; anything else = an existing
+     member with a Chase, an Amex, and an Atmos card, and no Capital One yet. Edits stay in this browser tab (hrtSampleW). */
   function sampleWallet() {
-    var t = today(), soon = addDays(t, 23), y0 = t.y - 2;
-    var op = function (r, y) { return y + "-" + (r.m < 10 ? "0" : "") + r.m + "-" + (r.d < 10 ? "0" : "") + r.d; };
-    return { cards: [
-      { id: "s1", cardId: "amex-gold", opened: op(soon, y0), status: "keep", plan: "Keep it. The monthly dining and Uber credits cover most of the fee if you use them." },
-      { id: "s2", cardId: "atmos-summit", opened: (t.y - 1) + "-07-02" },
-      { id: "s3", cardId: "atmos-ascent", opened: (t.y - 2) + "-07-15", status: "keep" },
-      { id: "s4", cardId: "amex-hilton-aspire", opened: (t.y - 3) + "-09-08", status: "downgrade", plan: "Downgrade to the no-fee Hilton Honors card unless you use the resort credits." },
-      { id: "s5", cardId: "chase-sapphire-preferred", opened: (t.y - 3) + "-03-14" },
-      { id: "s6", cardId: "chase-freedom-unlimited", opened: (t.y - 4) + "-05" },
-      { id: "s8", cardId: "chase-freedom-flex", opened: (t.y - 1) + "-08" },
-      { id: "s7", cardId: "custom", custom: { name: "Chase Freedom (original)", issuer: "Chase", fee: 0 }, status: "closed", opened: (t.y - 8) + "-02", changedOn: (t.y - 1) + "-06" }
+    var t = today(), op = function (r, y) { return y + "-" + (r.m < 10 ? "0" : "") + r.m + "-" + (r.d < 10 ? "0" : "") + r.d; }, ago = function (n) { return iso(addDays(t, -n)); };
+    if (window.HRT_WHO === "new") return { v: 1, cards: [], points: [] };
+    return { v: 1, cards: [
+      { id: "s1", cardId: "amex-gold", opened: op(addDays(t, 24), t.y - 2), withHrt: true },
+      { id: "s2", cardId: "chase-sapphire-preferred", opened: (t.y - 2) + "-08-14", withHrt: true, status: "keep", plan: "Keep it. It's your best card for booking travel, and the hotel credit covers part of the fee." },
+      { id: "s3", cardId: "atmos-ascent", opened: (t.y - 1) + "-05-20", withHrt: true }
     ], points: [
-      { program: "atmos", balance: 132000, asOf: iso(addDays(t, -6)) }, { program: "amex", balance: 84200, asOf: iso(addDays(t, -6)) },
-      { program: "chase", balance: 61500, asOf: iso(addDays(t, -20)) }
-    ], profile: { spend: "3-4", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, spendAsOf: iso(addDays(t, -40)), goalsAsOf: iso(addDays(t, -40)) }, ops: { nextCard: { date: iso(addDays(t, 58)), bonusPts: 100000, why: "Your last application was in late November. Waiting a few months keeps your approval odds high." } } };
+      { program: "chase", balance: 68500, asOf: ago(12) }, { program: "amex", balance: 41200, asOf: ago(12) }, { program: "atmos", balance: 27800, asOf: ago(5) }
+    ], profile: { spend: "2-3", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, home: "Honolulu", spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) },
+      ops: { nextCard: { date: iso(addDays(t, 45)), bonusPts: 75000, why: "Waiting a few months between applications keeps your approval odds high." } } };
   }
+  var SW = null;
+  function sharedW() { if (!SW) { try { SW = JSON.parse(sessionStorage.getItem("hrtSampleW") || "null"); } catch (e) { SW = null; } if (!SW || !SW.cards) SW = sampleWallet(); } window.HRT_SAMPLE_W = SW; return SW; }
+  function keepSW() { try { sessionStorage.setItem("hrtSampleW", JSON.stringify(SW)); } catch (e) {} }
 
   /* ---------- Home: Build My Points, all of it on one page (Dec 18) ----------
      v2 Home renders <div id="hrtW2" data-page="build" data-tier="pro|free|guest"> when Build My Points is open.
@@ -880,7 +880,7 @@
       return h + "</section>";
     }
     h += bigNum("75,000", "welcome points, a typical next card", worth(75000));
-    if (tier === "guest") h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">The fastest way to build points is a welcome bonus. Join for free, add your cards, and see what you could earn next.</span><button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Join for free to get started</button>';
+    if (tier === "guest") h += '<span style="display: block; font-size: 14.5px; color: #3a4452; padding-bottom: 10px">The fastest way to build points is a welcome bonus. Join for free, add your cards (just the names), and see what you could earn next.</span><button type="button" data-act="go" data-pg="pro" style="' + gold + '; width: 100%">Join for free to get started</button>';
     return h + "</div></section>";
   }
   function buildWhy() {
@@ -1558,6 +1558,7 @@
       try { sessionStorage.setItem("hrtWfPrefill", JSON.stringify({ from: q.from || "", to: q.to || "", date: q.date || "", cabin: q.cabin || "economy" })); } catch (e2) {}
       location.hash = "page=wayfinder"; return; }
     if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
+    if (act === "addSave" || act === "editSave" || act === "rmSwSave") { if ([val("card"), val("note"), val("issuer"), val("swNew"), val("switchTo")].some(function (x) { return /\d[\d \-]{11,}\d/.test(x || ""); })) { S.msg = "That looks like a card number. Please take it out and type only the card's name."; paint(); return; } }
     if (act === "addSave") {
       var f = readCard(null);
       if (f.err) { S.msg = f.err; paint(); return; }
@@ -1660,7 +1661,7 @@
       if (!!a.f !== !!b.f) return a.f ? -1 : 1;
       return a.f && b.f ? a.f.days - b.f.days : 0;
     });
-    if (!rows.length) { el.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 16px; color: #111111"><span>No cards yet. Tap to add your cards.</span><span style="color: #c4c4c7; font-size: 22px; font-weight: 600">&rsaquo;</span></div>'; paintHomeMore(t, SEP); return; }
+    if (!rows.length) { el.innerHTML = '<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 16px; color: #111111"><span>No cards yet. Tap to add your cards. Just the names, not the numbers.</span><span style="color: #c4c4c7; font-size: 22px; font-weight: 600">&rsaquo;</span></div>'; paintHomeMore(t, SEP); return; }
     el.innerHTML = rows.map(function (x, i) {
       var c = x.c, hot = x.f && x.f.days <= 60;
       var pic = c.art ? '<img src="' + esc(c.art) + '" alt="" loading="lazy" style="flex: none; width: 40px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: #f6f4f1">' :
@@ -1831,7 +1832,7 @@
   function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
   var TRACK = ["Apply", "Under review", "Approved", "Minimum spend", "Bonus points", "Next card"];
   var ATSTEP = { apply: 0, review: 1, denied: 1, approved: 2, spend: 3, close: 3, bonus: 4, done: 5, ready: 5 };
-  var NX = { w: null, stage: "apply", ask: false, tell: "", msg: "", tier: "", wf: "" };
+  var NX = { w: null, stage: "", ask: false, tell: "", msg: "", tier: "", wf: "" };
   function addMonths(o, n) { var m = o.m - 1 + n, y = o.y + Math.floor(m / 12); m = m % 12 + 1; return { y: y, m: m, d: Math.min(o.d || 1, daysIn(y, m)) }; }
   function until(s, t) { var d = parseOpened(s); return d && d.d ? { d: d, n: dayNum(d.y, d.m, d.d) - dayNum(t.y, t.m, t.d), txt: MONTHS[d.m - 1] + " " + d.d } : null; }
   /* Save a new answer and remember the one before it, so they can go back. */
@@ -1868,7 +1869,7 @@
     var cs = active(w), p = prof(w), noDate = cs.filter(function (e) { return !e.opened; }).length, bal = (w.points || []).filter(function (x) { return x.balance != null; });
     var pre = !p.checked && cs.some(function (e) { return e.addedBy === "hrt"; });
     var L = [
-      { go: "cards", ok: cs.length > 0, a: cs.length ? "My cards" : "Add the cards I have", b: cs.length ? cs.length + (cs.length === 1 ? " card" : " cards") + " added" : "Every card you have open, even the ones you don&#39;t use." },
+      { go: "cards", ok: cs.length > 0, a: cs.length ? "My cards" : "Add the cards I have", b: cs.length ? cs.length + (cs.length === 1 ? " card" : " cards") + " added" : "Just the names, not the numbers. Every card you have open, even the ones you don&#39;t use." },
       { go: "cards", ok: cs.length > 0 && !noDate, a: cs.length && !noDate ? "When I got each card" : "Add when I got each card", b: cs.length && !noDate ? "All dates are in" : cs.length ? noDate + (noDate === 1 ? " card needs a date" : " cards need a date") + ". A month and year is fine." : "Banks count these dates when they decide." },
       { go: "bal", ok: bal.length > 0, a: bal.length ? "My points and miles" : "Add my points and miles", b: bal.length ? bal.length + (bal.length === 1 ? " balance" : " balances") + " in" : "So we know what you can book now, and what you still need." },
       { go: "spend", ok: !!p.spend, a: p.spend ? "My spend rate" : "Add my spend rate", b: p.spend ? lbl(SPEND, p.spend) + " per month" : "This decides which welcome bonuses you can reach." },
@@ -2212,7 +2213,7 @@
       WHEN.map(function (x) { return '<button type="button" class="mc-b' + (d.when === x[0] ? " pick" : "") + '" data-nx="tripwhen" data-v="' + x[0] + '" aria-pressed="' + (d.when === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><button type="button" class="mc-b on" data-nx="tripsave">Save my trip</button>' + (NX.tripMsg ? ' <span class="mc-sm" style="display:inline" role="status">' + NX.tripMsg + "</span>" : "") + help);
   }
   /* Preview only: sample members, one for each place someone can be */
-  var DEMO = [["new", "Brand new, nothing filled in"], ["pre", "Scottie filled in part of it"], ["apply", "Link sent, needs to apply"], ["steps", "Sent as steps, card name hidden"], ["review", "Under review"], ["approved", "Approved, card in the mail"], ["spend", "Working on minimum spend"],
+  var DEMO = [["", "Same as My Stuff"], ["new", "Brand new, nothing filled in"], ["pre", "Scottie filled in part of it"], ["apply", "Link sent, needs to apply"], ["steps", "Sent as steps, card name hidden"], ["review", "Under review"], ["approved", "Approved, card in the mail"], ["spend", "Working on minimum spend"],
     ["bonus", "Hit it, waiting for the bonus"], ["done", "Bonus points posted"], ["denied", "Denied"], ["sched", "Next card has a date"], ["due", "Next card date is here"], ["pause", "On pause"]];
   function demoWallet(k) {
     var t = today(), w = sampleWallet(), ago = function (n) { return iso(addDays(t, -n)); }, sent = { review: 5, approved: 9, spend: 45, bonus: 80, done: 100, denied: 6 }[k] || 1;
@@ -2232,7 +2233,7 @@
     var smp = el.getAttribute("data-sample") === "1", prev = el.getAttribute("data-prev") === "1", keep = S.wallet, t = today();
     NX.tier = el.getAttribute("data-tier") || ""; NX.wf = el.getAttribute("data-wf") || "";
     if (smp && !prev) { el.innerHTML = '<span class="h2-wait" data-ok="1">Loading...</span>'; el.setAttribute("data-was", "1"); return; } /* a real member whose wallet isn't in yet: never show sample cards */
-    if (smp) { if (!NX.w) { var hs = /[#&]stage=([a-z]+)/.exec(location.hash); if (hs && DEMO.some(function (x) { return x[0] === hs[1]; })) NX.stage = hs[1]; NX.w = demoWallet(NX.stage); } }
+    if (smp) { if (!NX.w) { var hs = /[#&]stage=([a-z]+)/.exec(location.hash); if (hs && DEMO.some(function (x) { return x[0] === hs[1]; })) NX.stage = hs[1]; NX.w = NX.stage ? demoWallet(NX.stage) : sharedW(); } }
     var w = smp ? NX.w : S.sample ? S.realW : S.wallet;
     if (!w) { if (!S.loading && !S.err) load(); if (S.err) el.innerHTML = '<span class="h2-wait" data-ok="1">' + esc(S.err) + "</span>"; return; }
     S.wallet = w; /* creditsAll and friends read S.wallet */
@@ -2248,7 +2249,7 @@
     el.onchange = function (ev) {
       var pk = ev.target.getAttribute("data-pic"), fl = pk && ev.target.files && ev.target.files[0];
       if (fl) { NX.noteAt = pk; shrink(fl).then(function (d) { (NX.pics = NX.pics || {})[pk] = d; NX.noteMsg = ""; redo(); }, function () { NX.noteMsg = "We couldn&#39;t open that picture. Try a screenshot of it."; redo(); }); return; }
-      if (ev.target.hasAttribute("data-nxdemo")) { NX.stage = ev.target.value; NX.w = demoWallet(NX.stage); NX.ask = false; NX.n = {}; NX.pics = {}; NX.th = []; NX.den = 0; NX.more = false; NX.noteMsg = ""; NX.tree = NX.tell = NX.msg = NX.tripMsg = ""; NX.trip = null; paintNext(el); } };
+      if (ev.target.hasAttribute("data-nxdemo")) { NX.stage = ev.target.value; NX.w = NX.stage ? demoWallet(NX.stage) : sharedW(); NX.ask = false; NX.n = {}; NX.pics = {}; NX.th = []; NX.den = 0; NX.more = false; NX.noteMsg = ""; NX.tree = NX.tell = NX.msg = NX.tripMsg = ""; NX.trip = null; paintNext(el); } };
     el.oninput = function (ev) { var k = ev.target.getAttribute("data-nt"); if (k && k.indexOf("note:") === 0) { (NX.n = NX.n || {})[k.slice(5)] = ev.target.value; return; } if (k) { NX.trip = NX.trip || {}; NX.trip[k] = ev.target.value; } };
   }
   /* A button here can take them to another page, so leave a button that brings them right back. */
@@ -2261,7 +2262,7 @@
   function nxSave(el, change, msg, tell) {
     NX.ask = false; NX.tree = "";
     var told = function () { NX.msg = msg; NX.tell = ""; };
-    if (el.getAttribute("data-sample") === "1") { change(NX.w); NX.msg = msg; if (tell) { post({ kind: "status", text: tell }); told(); } paintNext(el); return; }
+    if (el.getAttribute("data-sample") === "1") { change(NX.w); if (NX.w === SW) keepSW(); NX.msg = msg; if (tell) { post({ kind: "status", text: tell }); told(); } paintNext(el); return; }
     NX.msg = "Saving..."; NX.tell = ""; paintNext(el);
     store().update(change).then(function (w) {
       if (S.sample) S.realW = w; else S.wallet = w; NX.msg = msg;
@@ -2355,7 +2356,7 @@
     var pg = el.getAttribute("data-page") || "cards", fn = el.getAttribute("data-first") || "";
     var smp = el.getAttribute("data-sample") === "1";
     if (smp !== !!S.sample) {
-      if (smp) { S.realW = S.wallet; S.wallet = sampleWallet(); S.sample = true; if (!el.getAttribute("data-first")) el.setAttribute("data-first", "Kainoa"); }
+      if (smp) { S.realW = S.wallet; S.wallet = sharedW(); S.sample = true; if (!el.getAttribute("data-first")) el.setAttribute("data-first", "Kainoa"); }
       else { S.wallet = S.realW || null; S.realW = null; S.sample = false; }
       S.ui = {}; S.msg = "";
       if (el === root) { if (!S.wallet && !S.loading) load(); else paint(); return; }

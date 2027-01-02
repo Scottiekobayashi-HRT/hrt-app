@@ -86,6 +86,7 @@
     same_airport: "The two airports are the same. Please pick a different destination.",
     date: "Please pick a date between today and one year from now.",
     too_many_open: "You already have 3 searches in progress. Once one of them has its options, you can start another.",
+    mail: "Please type the email where you want your results.",
     daily_limit: "You've reached today's search limit. Please try again tomorrow.",
     no_plan: "Wayfinder isn't on your account yet.",
     steps_limit: "You already chose an option for this search. To book a different one, search again.",
@@ -128,6 +129,7 @@
   }
 
   /* ------------------------------ sample data (Dec 17 test) ------------------------------ */
+  var SAMPLE_EDIT = false;
   var SAMPLE_WALLET = [{ key: "chase", program: "Chase", balance: 76000, asOf: "2026-12-17" },
     { key: "capone", program: "Capital One", balance: 40000, asOf: "2026-12-17" },
     { key: "atmos", program: "Atmos", balance: 108000, asOf: "2026-12-17" },
@@ -173,7 +175,7 @@
   function sampleLousy(t) {
     return { intro: "Sample result: here's what your points can book from " + airportName(t.from) + " to " + airportName(t.to) + " on " + fmtDay(t.date) + ".", options: [
       { tag: "Fewest points", airline: "Sample airline", points: "48,000 points", taxes: "$86", stops: "2 stops", duration: "29h 25m", depart: "10:40 PM", arrive: "11:05 PM, two days later", overnight: true, via: [{ city: "Los Angeles (LAX)" }, { city: "Seoul (ICN)" }], uses: "48,000 Chase points (transferred to the airline)", payWith: "", note: "Saves 2,000 points, but takes about 10 hours longer." },
-      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Capital One miles (transferred to the airline)", payWith: "" }] };
+      { tag: "Shorter trip", airline: "Sample airline", points: "50,000 points", taxes: "$112", stops: "1 stop", duration: "19h 10m", depart: "6:05 AM", arrive: "8:15 PM next day", overnight: false, via: [{ city: "Los Angeles (LAX)", layover: "2h" }], uses: "50,000 Chase points (transferred to the airline)", payWith: "" }] };
   }
 
   /* ------------------------------ renderers (shared by member screen and desk) ------------------------------ */
@@ -189,7 +191,7 @@
     var side = "", below = "", mine = false, off = false;
     if (r) { /* the member's own result: they choose under the list, and the steps open in the chosen box */
       var has = !!(r.plans || {})[i], on = has && S.steps[r.id + ":" + i];
-      if ((r.waiting || []).indexOf(i) > -1) { mine = true; side = '<span class="wf-opt-wait">Getting your booking steps...</span>'; }
+      if ((r.waiting || []).indexOf(i) > -1) { mine = true; side = '<span class="wf-opt-wait">Getting your booking steps. I&#39;ll email them to you.</span>'; }
       else if (has) { mine = true; side = '<button type="button" class="wf-soft" data-act="steps" data-id="' + esc(r.id) + '" data-v="' + i + '" aria-expanded="' + !!on + '">' + (on ? "Hide the steps" : "See how to book it") + "</button>"; }
       else if (picked(r)) off = true;
       else if (S.sure[r.id] === i) mine = true;
@@ -347,6 +349,7 @@
   }
 
   function walletRows() {
+    if (S.mode !== "live" && window.HRT_SAMPLE_W && !SAMPLE_EDIT) return toRows(window.HRT_SAMPLE_W);
     return S.mode === "live" ? (S.wallet || []) : SAMPLE_WALLET;
   }
 
@@ -366,7 +369,7 @@
     if (S.okMsg) h += '<p class="wf-ok">' + esc(S.okMsg) + "</p>";
     if (S.usage && S.usage.searchesLeft < 1 && S.usage.oneTime) h += '<div class="wf-box"><b>You&#39;ve used both of your routes.</b> To keep going, choose a Wayfinder plan.' + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
     else if (S.usage && S.usage.searchesLeft < 1) h += '<div class="wf-box"><b>You&#39;ve used all your routes for now.</b> Your next ' + esc(String(S.usage.perMonth)) + " will be added " + esc(md(S.usage.nextCredits)) + "." + ((S.usage.open || []).length ? " You can still add dates to " + S.usage.open.map(function (o) { return esc(o.from + " to " + o.to + " (" + (S.usage.datesPerSearch - o.dates) + " left)"); }).join(", ") + "." : "") + "</div>";
-    h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p>");
+    h += bubble("<p>Tell me about your trip, and my team will find the exact flights your points can book, then walk you through booking them, step by step.</p><p>I'll email your results when they're ready. That could be 5 minutes, or it could be an hour.</p>");
     var fe = function (k) { return '<span class="wf-ferr" data-err="' + k + '" role="alert">' + esc(S.errs[k] || "") + "</span>"; }, bad = function (k) { return S.errs[k] ? ' aria-invalid="true"' : ""; };
     h += '<div class="wf-card"><h4 class="wf-num"><span>Step 1</span>Your trip</h4><div class="wf-grid">' +
       '<label>From<input data-city data-in="from" value="' + esc(I.from) + '" placeholder="City or airport code"' + bad("from") + ">" + fe("from") + "</label>" +
@@ -378,7 +381,9 @@
 
     h += '<div class="wf-card"><h4 class="wf-num"><span>Step 2</span>Overnight flights okay?</h4>' + chips("overnight", [["yes", "Yes"], ["no", "No, skip red-eyes"]], I.overnight) + fe("overnight") + "</div>";
 
-    h += '<div class="wf-card"><h4 class="wf-num"><span>Step 3</span>Your points and miles</h4>' +
+    h += '<div class="wf-card"><h4 class="wf-num"><span>Step 3</span>Where should I email your results?</h4><div class="wf-grid"><label>Email<input type="email" data-in="mail" autocomplete="email" maxlength="120" value="' + esc(I.mail != null ? I.mail : S.mail || "") + '" placeholder="you@example.com" id="wf-mail"' + bad("mail") + ">" + fe("mail") + "</label></div></div>";
+
+    h += '<div class="wf-card"><h4 class="wf-num"><span>Step 4</span>Your points and miles</h4>' +
       '<p class="wf-small"><b>Why we ask:</b> Wayfinder only shows flights your points can actually book. Old balances can show you flights you can&#39;t afford, or hide ones you can. Please confirm or update them before every search.</p>';
     var upd = function (r) { return r.asOf ? ' <span class="wf-small">updated ' + esc(fmtStamp(r.asOf + "T12:00:00Z")) + "</span>" : ""; };
     if (S.mode === "live" && S.wallet === null && !S.walletErr) h += '<p class="wf-small">Loading your balances...</p>';
@@ -449,7 +454,7 @@
     if (!isOpen) return h + "</div>";
     if (r.partial) return h + '<p class="wf-small">Loading this search...</p></div>';
     if (r.status === "searching") {
-      h += bubble("<p>Got it! My team is searching every way your points can get you from " + esc(airportName(t.from)) + " to " + esc(airportName(t.to)) + ". Your options will show up right here. Nothing else is needed from you.</p>" +
+      h += bubble("<p>Got it! My team is searching every way your points can get you from " + esc(airportName(t.from)) + " to " + esc(airportName(t.to)) + ".</p><p><b>I&#39;ll email your results" + (r.mail ? " to " + esc(r.mail) : "") + " when they&#39;re ready.</b> That could be 5 minutes, or it could be an hour. You don&#39;t have to keep this page open. They&#39;ll be saved here too.</p>" +
         '<p class="wf-small"><a href="#" class="wf-link" data-act="close" data-id="' + esc(r.id) + '">Cancel this search</a></p>');
     } else if (r.shortlist) {
       var none = !(r.shortlist.options || []).length, made = Object.keys(r.plans || {}).length;
@@ -540,15 +545,16 @@
   }
   function tripOk() {
     var I = S.intake, E = {}, d = document.getElementById("wf-date");
-    root.querySelectorAll("[data-in]").forEach(function (e) { var k = e.getAttribute("data-in"); if (/^(from|to|date)$/.test(k)) I[k] = e.value; }); /* autofill and dictation too */
+    root.querySelectorAll("[data-in]").forEach(function (e) { var k = e.getAttribute("data-in"); if (/^(from|to|date|mail)$/.test(k)) I[k] = e.value; }); /* autofill and dictation too */
     var from = airportCode(I.from), to = airportCode(I.to);
     if (!from) E.from = String(I.from).trim() ? ERRORS.airport : "Where are you flying from?";
     if (!to) E.to = String(I.to).trim() ? ERRORS.airport : "Where do you want to go?";
     if (from && from === to) E.to = "That's the same city you're leaving from.";
     if (d && d.validity && d.validity.badInput) E.date = "Finish the date: month, day, and year."; else if (!I.date) E.date = "Pick a date."; else if (I.date < hiToday() || I.date > addDays(hiToday(), 366)) E.date = ERRORS.date;
     if (!I.overnight) E.overnight = "Please pick yes or no.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(I.mail != null ? I.mail : S.mail || "").trim())) E.mail = ERRORS.mail;
     S.errs = E; paintErrs();
-    var first = ["from", "to", "date", "overnight"].filter(function (k) { return E[k]; })[0];
+    var first = ["from", "to", "date", "overnight", "mail"].filter(function (k) { return E[k]; })[0];
     say(first ? "Almost there. Fix what's in red above, and everything else stays as you left it." : "");
     if (first) { var el = root.querySelector('[data-err="' + first + '"]'); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }
     return !first;
@@ -561,7 +567,7 @@
       S.msg = "Add at least one point or mile balance first. Tap \"Let me update them.\" Wayfinder only searches what your points can book."; render(); return;
     }
     var I = S.intake;
-    var body = { action: "create", trip: { from: airportCode(I.from), to: airportCode(I.to), date: I.date, cabin: I.cabin }, prefs: { overnight: I.overnight === "yes" } };
+    var body = { action: "create", trip: { from: airportCode(I.from), to: airportCode(I.to), date: I.date, cabin: I.cabin }, prefs: { overnight: I.overnight === "yes" }, mail: String(I.mail != null ? I.mail : S.mail || "").trim() };
     S.msg = ""; S.okMsg = "";
     var low = S.warnOk ? null : lowPoints(body.trip, walletRows()); S.warnOk = false; S.warn = null;
     if (low) { low.cabin = body.trip.cabin; S.warn = low; render(); setTimeout(function () { var el = document.getElementById("wf-warn"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); return; }
@@ -570,7 +576,7 @@
       if (op) { op.dates++; } else if (u.searchesLeft < 1) { S.msg = errText({ error: "no_searches", nextCredits: u.nextCredits }); render(); return; } else { u.searchesLeft--; op = { from: body.trip.from, to: body.trip.to, dates: 1 }; u.open.push(op); }
       u.saved = Math.min(u.saved, u.searchesLeft); u.current = { from: op.from, to: op.to, dates: op.dates }; if (op.dates >= u.datesPerSearch) u.open = u.open.filter(function (o) { return o !== op; });
       var now = new Date().toISOString();
-      S.requests.unshift({ id: "sample" + Date.now(), status: "searching", trip: body.trip, prefs: body.prefs, createdAt: now, updatedAt: now, sampleNew: true });
+      S.requests.unshift({ id: "sample" + Date.now(), status: "searching", mail: body.mail, trip: body.trip, prefs: body.prefs, createdAt: now, updatedAt: now, sampleNew: true });
       var fresh = S.requests[0]; setTimeout(function () { if (fresh.status === "searching") { fresh.status = "options"; fresh.shortlist = sampleLousy(fresh.trip); renderTop(); } }, 2500);
       resetIntake(); render(); scrollTo(S.requests[0].id); return;
     }
@@ -612,7 +618,7 @@
       submit();
     };
     if (S.mode === "sample") {
-      SAMPLE_WALLET = S.balRows.map(function (r) { return { key: r.key === "new-other" ? "o-" + Math.random().toString(36).slice(2, 8) : r.key, program: r.program, balance: r.value, asOf: today, other: r.other }; });
+      SAMPLE_EDIT = true; SAMPLE_WALLET = S.balRows.map(function (r) { return { key: r.key === "new-other" ? "o-" + Math.random().toString(36).slice(2, 8) : r.key, program: r.program, balance: r.value, asOf: today, other: r.other }; });
       done(); return;
     }
     var store = window.HRT_WALLET_STORE;
@@ -728,11 +734,11 @@
     waitForMs(40).then(function (m) {
       if (!m) return sample();
       return m.getCurrentMember().then(function (r) {
-        if (!r || !r.data) return sample();
+        if (!r || !r.data || window.HRT_WHO) return sample(); /* the draft's made-up Newbie and Existing member never run a real search */
         return call("GET").then(function (j) {
           if (j.error === "not_configured" || (!j.ok && j._status >= 500)) { S.mode = "error"; S.note = "Wayfinder couldn't connect just now. Please try again in a minute."; render(); return; }
           if (!j.ok || j.level !== "wf") return sample();
-          S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || []; S.usage = j.usage || null;
+          S.mode = "live"; S.first = j.firstName || ""; S.admin = !!j.admin; S.requests = j.requests || []; S.usage = j.usage || null; S.mail = j.mail || "";
           render(); startPoll();
           loadScript("/assets/wallet-store.js").then(function () {
             var store = window.HRT_WALLET_STORE;
@@ -748,6 +754,11 @@
     /* Dec 19 (Scottie): this page is for people who already have Wayfinder, so the preview shows what a subscriber
        sees (their counter, then a new search), not a sales sample. The sample result lives on the sales page. */
     S.mode = "sample"; S.first = "";
+    if (window.HRT_WHO && !window.HRT_SAMPLE_W && !SAMPLE_EDIT) { /* Jan 1: same made-up points as My Stuff, even when this page opens first */
+      var sv = null; try { sv = JSON.parse(sessionStorage.getItem("hrtSampleW") || "null"); } catch (x) { sv = null; }
+      var ago = addDays(hiToday(), -12);
+      window.HRT_SAMPLE_W = sv && sv.cards ? sv : { points: window.HRT_WHO === "new" ? [] : [{ program: "chase", balance: 68500, asOf: ago }, { program: "amex", balance: 41200, asOf: ago }, { program: "atmos", balance: 27800, asOf: addDays(hiToday(), -5) }] };
+    }
     var T = hiToday(), D = function (n) { return addDays(T, n); }, at = function (n, hm) { return D(n) + "T" + hm + ":00-10:00"; };
     var rec = function (n, hm, to, trip, cabin, st, list, plan) { return { id: "rec" + n + hm.replace(":", ""), status: st, trip: { from: "HNL", to: to, date: D(trip), cabin: cabin }, prefs: { overnight: true }, createdAt: at(n, hm), updatedAt: at(n, hm), shortlist: list, plans: plan ? { 0: plan } : {}, waiting: [] }; };
     S.requests = [rec(-2, "19:42", "NRT", 81, "economy", "options"), rec(-2, "19:35", "NRT", 80, "economy", "options"), rec(-3, "08:10", "NRT", 79, "economy", "options"),
@@ -755,6 +766,7 @@
     S.requests.forEach(function (r) { if (!r.shortlist) r.shortlist = sampleLousy(r.trip); });
     var nx = D(18), day = nx.slice(8, 10), back = function (n) { var d = new Date(nx + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 8) + (Number(day) > 28 ? "28" : day); }; /* sample: 18 days to go in this member's month */
     S.usage = { planName: "6 months", planStart: back(-2), planEnd: addDays(back(4), -1), perMonth: 6, searchesLeft: 9, saved: 4, cap: 6, datesPerSearch: 5, nextCredits: nx, current: { from: "HNL", to: "NRT", dates: 3 }, open: [{ from: "HNL", to: "NRT", dates: 3 }], doOver: true };
+    if (window.HRT_WHO === "new") { S.requests = []; S.usage.planStart = back(-1); S.usage.saved = 0; S.usage.searchesLeft = 6; S.usage.current = null; S.usage.open = []; }
     render();
   }
 
