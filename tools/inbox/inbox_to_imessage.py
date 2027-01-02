@@ -62,6 +62,8 @@ def words(m):
         out.append('"' + m["text"] + '"')
     if m.get("photo"):
         out.append("(They added a photo. It's in your inbox.)")
+    if m.get("tried"):
+        out.append('The AI passed this on. It said: "' + m["tried"] + '"')
     return "\n".join(out + [m.get("call") or phone(m.get("email", "")), "Don't reply to this message. It only comes back to you.", END])
 
 

@@ -27,6 +27,8 @@
      Not logged in             nothing (the app asks them to join free)
 --------------------------------------------------------------------------- */
 
+import { logAsk } from "../lib/ask-log.js";
+
 /* Ohana coaching clients (admin-only plan). Their level on the new dashboard is
    still being decided (Dec 16); until then they keep full Ask Scottie access. */
 const CLIENT_PLANS = ["pln_hrt-client-fddt0cb9"];
@@ -1324,6 +1326,7 @@ export async function onRequestPost({ request, env }) {
   const atmosPitch = !m.calendar && reply.indexOf(ATMOS_PITCH) > -1;
   const offer = reply.indexOf(OFFER) > -1 && watch && !watched && alerts.length + watch.length <= MAX_ALERTS;
   reply = noDashes(reply.split(HANDOFF).join("").split(OFFER).join("").split(ATMOS_PITCH).join("").trim());
+  await logAsk(env, { where: body.inbox === true ? "message box" : "chat", q: messages[messages.length - 1].content, a: reply, passed: handoff });
 
   return json({
     reply,

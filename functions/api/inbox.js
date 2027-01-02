@@ -60,20 +60,20 @@ async function save(env, id, m, name) {
   await env.ASK_SCOTTIE.put("ib:" + id + ":" + m.at + "-" + rnd, JSON.stringify(m), { metadata: meta });
 }
 const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
-async function queue(env, m, msg) {
-  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, email: m.email, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 30 * 86400 });
+async function queue(env, m, msg, tried) {
+  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, email: m.email, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo, tried: clean(tried, 400) }), { expirationTtl: 30 * 86400 });
   await raise(env, "ibq:");
 }
-/* Ask Scottie AI's answer, or "" when it hands off or can't be reached. */
+/* Ask Scottie AI's answer. When it hands off, answer is "" and tried is what it said. Both are "" when it can't be reached. */
 async function aiAnswer(request, env, m, now) {
   try {
     const old = (await thread(env, m.id, false)).filter((x) => x.kind === "message" && x.text && x.at < now.at).slice(-5);
     const messages = [...old, now].map((x) => ({ role: x.from === "m" ? "user" : "assistant", content: (x.about ? x.about + ". " : "") + x.text }));
-    if (!messages.length || messages[messages.length - 1].role !== "user") return "";
+    if (!messages.length || messages[messages.length - 1].role !== "user") return { answer: "", tried: "" };
     const r = await askScottie({ env, request: new Request(new URL("/api/ask-scottie", request.url), { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + m.token }, body: JSON.stringify({ messages, inbox: true }) }) });
     const d = r.status === 200 ? await r.json() : null;
-    return d && d.reply && !d.handoff ? clean(d.reply, 3000) : "";
-  } catch (e) { return ""; }
+    const said = clean(d && d.reply, 3000); return d && d.handoff ? { answer: "", tried: said } : { answer: said, tried: "" };
+  } catch (e) { return { answer: "", tried: "" }; }
 }
 /* Only a real JPEG gets in. The page turns every picture into one before it sends it. */
 export function jpeg(s) {
@@ -122,13 +122,13 @@ export async function onRequestPost({ request, env }) {
       await env.ASK_SCOTTIE.put("ibp:" + id, pic, { expirationTtl: PHOTO_DAYS * 86400 }); msg.photo = id;
     }
     await save(env, m.id, msg, m.name);
-    let answer = "";
+    let answer = "", tried = "";
     if (d.ask === true && msg.kind === "message" && !pic) {
       /* the store can take a moment to list a new message, so hand the AI this one directly */
-      answer = await aiAnswer(request, env, m, msg);
+      ({ answer, tried } = await aiAnswer(request, env, m, msg));
       if (answer) await save(env, m.id, { at: Math.max(Date.now(), at + 1), from: "a", kind: "message", text: answer }, "");
     }
-    if (!answer && (msg.kind === "message" || d.push === true)) await queue(env, m, msg);
+    if (!answer && (msg.kind === "message" || d.push === true)) await queue(env, m, msg, tried);
     return json({ sent: true, at, photo: msg.photo, answer });
   } catch (e) { return json({ error: "unavailable" }, 502); }
 }
