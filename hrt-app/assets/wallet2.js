@@ -1754,8 +1754,8 @@
       }).join("") + "</span>";
     };
     var save2 = function (k) { return '<span style="display: flex; gap: 12px; align-items: center"><button type="button" data-act="pfSave" data-at="prof" data-k="' + k + '" style="' + ST.gold + '">Save</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></span>'; };
-    var line = function (a, b) { return '<div style="display: flex; justify-content: space-between; gap: 14px; font-size: 15px; padding: 3px 0"><span style="color: #4a5563">' + a + '</span><b style="text-align: right; overflow-wrap: anywhere">' + b + "</b></div>"; };
-    var none = '<span style="color: #c2410c">Add</span>';
+    var line = function (a, b) { return '<div style="display: flex; justify-content: space-between; gap: 14px; font-size: 15px; padding: 3px 0"><span style="color: #4a5563">' + a + '</span><b style="text-align: right; min-width: 2.6em; overflow-wrap: anywhere">' + b + "</b></div>"; };
+    var none = '<span style="color: #c2410c; white-space: nowrap">Add</span>';
     /* spend rate */
     h += '<div style="' + H.grp + box + '"><b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 16.5px">My spend rate</b>';
     if (ed === "spend") {
