@@ -178,7 +178,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
       if (g.is === 'exact') n = g.cards[0].name;
       else if (g.is !== 'new') {
         var bt = function (v, t) { return '<button class="link" type="button" data-a="cn" data-v="' + esc(v) + '" style="text-align:left">' + t + '</button>'; };
-        $('#cn').innerHTML = '<b>' + esc(G.ask(g, n).replace('tap Save card again', 'tap Add this card again')) + '</b>' + g.cards.map(function (c) { return bt(c.name, (g.is === 'one' ? 'Yes, ' : '') + esc(c.name)); }).join('') + bt(n, g.is === 'one' ? 'No, it\u2019s a different card' : g.is === 'two' ? 'Neither one' : 'I don\u2019t know. Let Scottie figure it out.');
+        $('#cn').innerHTML = '<b>' + esc(G.ask(g, n).replace('tap Save card again', 'tap Add this card again')) + '</b>' + g.cards.map(function (c) { return bt(c.name, (g.is === 'one' ? 'Yes, ' : '') + esc(c.name)); }).join('') + (g.is === 'one' || g.is === 'two' ? bt(n, g.is === 'one' ? 'No, it\u2019s a different card' : 'Neither one') : bt('~skip', 'I don\u2019t know. Let\u2019s just skip this one.'));
         $('#cn').scrollIntoView({ block: 'nearest' }); return false;
       }
     } else n = pick.name;
@@ -207,7 +207,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   $('#sheet').addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'); read();
     if (a === 'back') { D.step--; draw(true); }
-    if (a === 'cn') { pick = { typed: $('#cname').value.trim(), name: b.getAttribute('data-v') }; if (addCard()) { draw(); $('#cname').focus(); } return; }
+    if (a === 'cn') { if (b.getAttribute('data-v') === '~skip') { draw(); $('#cname').focus(); return; } pick = { typed: $('#cname').value.trim(), name: b.getAttribute('data-v') }; if (addCard()) { draw(); $('#cname').focus(); } return; }
     if (a === 'add' && addCard()) { draw(); $('#cname').focus(); }
     if (a === 'del') { D.cards.splice(+b.getAttribute('data-i'), 1); draw(); $('#cname').focus(); }
     if (a === 'less' || a === 'more') { D.people = Math.max(1, Math.min(12, D.people + (a === 'more' ? 1 : -1))); $('#ppl').textContent = D.people; keep(); }

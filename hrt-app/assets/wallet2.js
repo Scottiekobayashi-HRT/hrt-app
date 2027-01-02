@@ -236,9 +236,9 @@
       '<label style="' + ST.lab + '">Card<input data-f="card" autocomplete="off" value="' + esc(c ? c.name : "") + '" placeholder="Type the name on your card" maxlength="60" style="' + ST.inp + '"></label>' +
       '<label style="' + ST.lab + '">Owner<input data-f="holder" list="w2hold" value="' + esc(e ? (e.holder || first) : first) + '" placeholder="Whose card is it?" maxlength="30" style="' + ST.inp + '"></label>' +
       '<label style="' + ST.lab + '">Date opened<input data-f="opened" type="month" value="' + esc(o ? o.y + "-" + (o.m < 10 ? "0" : "") + o.m : "") + '" style="' + ST.inp + '"><span style="display: flex; gap: 8px; align-items: center; font-weight: 400; color: #3a4452"><input data-f="over24" type="checkbox"' + (e && e.over24 && !o ? " checked" : "") + ' style="width: 20px; height: 20px; margin: 0; flex: none">24+ months ago</span></label>' +
-      '<label style="' + ST.lab + '">Annual fee posts on <span style="font-weight: 400; color: #4a5563">(optional)</span><input data-f="feeDate" type="date" value="' + (fd ? "2027-" + fd[1] + "-" + fd[2] : "") + '" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">On what date does your annual fee usually post? <span style="font-weight: 400; color: #4a5563">(optional)</span><input data-f="feeDate" type="date" value="' + (fd ? "2027-" + fd[1] + "-" + fd[2] : "") + '" style="' + ST.inp + '"></label>' +
       "</div>" +
-      '<div data-custom style="' + (isCustom ? "" : "display: none; ") + ST.grid2 + '">' +
+      '<div data-custom style="' + ST.grid2 + (isCustom ? "" : "; display: none") + '">' +
       '<label style="' + ST.lab + '">Bank<input data-f="issuer" value="' + esc(isCustom ? c.issuer : "") + '" placeholder="Like Chase or Bank of Hawaii" maxlength="40" style="' + ST.inp + '"></label>' +
       '<label style="' + ST.lab + '">Annual fee<input data-f="fee" inputmode="decimal" value="' + (isCustom ? esc(c.fee || "") : "") + '" placeholder="0" style="' + ST.inp + '"></label>' +
       '<span style="' + ST.note + '; grid-column: 1 / -1">Scottie will check this card for you.</span></div>' +
@@ -338,7 +338,7 @@
       var who = x.e.holder && x.e.holder !== first1 ? " &middot; " + esc(x.e.holder) : "";
       h += '<article class="fa' + (soon ? " hot" : act ? " act" : "") + '"><div class="fa-d"><small>' + (!x.d ? "Fee date" : act ? "Act by" : "Fee posts") + "</small><b>" + (!x.d ? "Not set" : (x.d.exact ? "~" : "") + MON[x.d.m - 1] + (x.d.exact ? " " + x.d.d : "")) + "</b>" + (x.d && (x.d.y !== t.y || !x.d.exact) ? "<small>" + x.d.y + "</small>" : "") + '</div><div class="fa-b"><b class="fa-t">' + nick(x.e) + ": " + money(x.c.fee) + " annual fee</b>" + (who ? '<span class="fa-w">' + who.replace(" &middot; ", "") + "&#39;s card</span>" : "") +
         '<span class="fa-r' + (rec ? "" : " no") + '">' + (rec ? "Scottie&#39;s recommendation: " + (/^keep/.test(st) ? (st === "keep" ? "keep this card" : "keep this card for now") : esc(rec.toLowerCase()) + " this card" + (act && date ? " by " + date : "")) : "Action to be taken: TBD") + "</span>" +
-        (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? '<p class="fa-p">Add the date you opened this card, and we&#39;ll show you when the annual fee posts. <button type="button" class="mc-x" data-act="goCards">Add the date</button></p>' : "") +
+        (x.e.plan ? '<p class="fa-p">' + esc(x.e.plan) + "</p>" : "") + (!x.d ? feeAsk(x.e) : "") +
         '<div class="fa-a"><span>' + (dec ? "<b>You picked " + esc(dec) + ".</b> Tap a different one to change it." : "Let Scottie know what you plan to do with this card before it renews, or ask him first.") + '</span><div class="mc-btns">' +
         PICKS.map(function (k) { return '<button type="button" class="mc-b' + (dec === k ? " pick" : "") + '" data-act="decide" data-id="' + esc(x.e.id) + '" data-v="' + k + '" aria-pressed="' + (dec === k) + '">' + pickName(k) + "</button>"; }).join("") +
         '<button type="button" class="mc-b' + (S.ui.ask === x.e.id ? " pick" : "") + '" data-act="askHere" data-id="' + esc(x.e.id) + '" aria-expanded="' + (S.ui.ask === x.e.id) + '">Ask Scottie</button></div>' + (amexStep(x.e) ? '<span class="fa-n">' + AMEXNOTE + "</span>" : "") + askHere(x.e) + "</div></div></article>";
@@ -585,9 +585,17 @@
       p += "</div>";
     }
     p += '<span style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" data-act="edit" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">Edit card</button><button type="button" data-act="rm" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">It changed or I closed it</button></span>';
+    if (hasFee(c) && !f && S.ui.edit !== e.id) p += feeAsk(e);
     if (S.ui.edit === e.id) p += oneCol(cardForm("edit", e));
     if (S.ui.rm === e.id) p += rmBox(e);
     return p + "</div>";
+  }
+  /* A card with a fee but no date (they opened it 24+ months ago, or didn't say): just ask, month and day (Scottie, Jan 1). */
+  var FEEQ = "On what date does your annual fee usually post?";
+  function feeAsk(e) {
+    var o = function (a, l) { return '<option value="">' + l + "</option>" + a.map(function (x, i) { return '<option value="' + (i < 9 ? "0" : "") + (i + 1) + '">' + x + "</option>"; }).join(""); }, ds = []; for (var i = 1; i < 32; i++) ds.push(i);
+    var se = ST.inp + "; width: auto; flex: 1 1 110px";
+    return '<div data-feeq style="display: flex; flex-direction: column; gap: 8px; background: #fff7ef; border: 1px solid #efb898; border-radius: 12px; padding: 12px 14px"><b style="font-size: 15.5px">' + FEEQ + '</b><span style="display: flex; flex-wrap: wrap; gap: 8px"><select aria-label="Month" style="' + se + '">' + o(MONTHS, "Month") + '</select><select aria-label="Day" style="' + se + '">' + o(ds, "Day") + '</select><button type="button" data-act="feeSave" data-at="cards" data-id="' + esc(e.id) + '" style="' + ST.pill + '">Save</button></span><span style="font-size: 13.5px; color: #4a5563">Your best guess is fine. Last year&#39;s statement shows it.</span></div>';
   }
   function oneCol(html) { return html.split(ST.grid2).join("display: grid; grid-template-columns: 1fr; gap: 10px").replace(/class="hrt-g4" /g, ""); }
 
@@ -601,8 +609,8 @@
     h += list.map(function (x, i) {
       var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
       return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
-        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere">' + nick(e) + "</span>" +
-        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "Date needed" : "No fee") + "</span>" + H.chev(open) + "</button>" +
+        '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere">' + nick(e) + (hasFee(c) && !x.f ? '<span style="display: block; font-size: 13.5px; font-weight: 600; color: #c2410c; margin-top: 2px">' + FEEQ + "</span>" : "") + "</span>" +
+        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "" : "No fee") + "</span>" + H.chev(open) + "</button>" +
         (open ? cardPanel(e, t) : "") + "</div>";
     }).join("");
     h += "</div>";
@@ -675,7 +683,7 @@
     if (!list.length) h += '<div style="padding: 14px 0; font-size: 15px; color: #8e8e93">No annual fees coming up. Cards with a fee show up here once they&#39;re added.</div>';
     h += list.map(function (x, i) {
       var rec = REC[x.e.status], hot = x.f && x.f.days <= 60;
-      return '<button type="button" data-act="go" data-pg="alerts" style="' + H.row + (i === list.length - 1 ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + nick(x.e) + ", " + money(x.c.fee) + '</span><span style="display: block; font-size: 13px; ' + (rec ? "color: #b4501f; font-weight: 600" : "color: #6e6e73") + '">' + (rec ? '<span style="text-decoration: underline; text-underline-offset: 2px">Scottie&#39;s recommendation: ' + esc(rec.toLowerCase()) + "</span>" : "Action to be taken: <b>TBD</b>") + '</span></span><span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #6e6e73") + '">' + (x.f ? monDay(x.f) : "Add date") + "</span>" + H.chev(false) + "</button>";
+      return '<button type="button" data-act="go" data-pg="alerts" style="' + H.row + (i === list.length - 1 ? "" : "; " + H.sep) + '"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15.5px; font-weight: 500">' + nick(x.e) + ", " + money(x.c.fee) + '</span><span style="display: block; font-size: 13px; ' + (rec ? "color: #b4501f; font-weight: 600" : "color: #6e6e73") + '">' + (rec ? '<span style="text-decoration: underline; text-underline-offset: 2px">Scottie&#39;s recommendation: ' + esc(rec.toLowerCase()) + "</span>" : (x.f ? "Action to be taken: <b>TBD</b>" : FEEQ)) + '</span></span><span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #6e6e73") + '">' + (x.f ? monDay(x.f) : "") + "</span>" + H.chev(false) + "</button>";
     }).join("");
     return h + '</div><button type="button" data-act="go" data-pg="alerts" style="' + H.btn + '">See all renewals and actions <span style="font-size: 20px; line-height: 1">&rsaquo;</span></button></section>';
   }
@@ -1506,7 +1514,7 @@
     S.cn = { typed: name, id: "", done: g.is === "new" ? 1 : 0 };
     var cu = root.querySelector("[data-custom]"); if (cu) cu.style.display = g.is === "new" ? "grid" : "none";
     box.innerHTML = '<b style="font-size: 16px">' + esc(G.ask(g, name)) + '</b><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">' +
-      g.cards.map(function (c) { return btn(c.id, (g.is === "one" ? "Yes, " : "") + esc(c.name)); }).join("") + (no ? btn("no", no) : g.is === "new" ? "" : btn("unsure", "I don&#39;t know. Let Scottie figure it out.")) + "</span>";
+      g.cards.map(function (c) { return btn(c.id, (g.is === "one" ? "Yes, " : "") + esc(c.name)); }).join("") + (no ? btn("no", no) : g.is === "new" ? "" : btn("skip", "I don&#39;t know. Let&#39;s just skip this one.")) + "</span>";
     box.style.cssText = "display: flex; flex-direction: column; gap: 10px; background: #fff7ef; border: 1px solid #efb898; border-radius: 12px; padding: 12px 14px";
     box.scrollIntoView({ behavior: "smooth", block: "nearest" }); return true;
   }
@@ -1574,10 +1582,16 @@
       location.hash = "page=wayfinder"; return; }
     if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
     if (act === "addSave" || act === "editSave" || act === "rmSwSave") { if ([val("card"), val("note"), val("issuer"), val("swNew"), val("switchTo")].some(function (x) { return /\d[\d \-]{11,}\d/.test(x || ""); })) { S.msg = "That looks like a card number. Please take it out and type only the card's name."; paint(); return; } }
+    if (act === "feeSave") {
+      var fs = b.closest("[data-feeq]").querySelectorAll("select"), md = fs[0].value + "-" + fs[1].value;
+      if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(md)) { S.msg = "Pick a month and a day first."; paint(); return; }
+      save(function (w) { var e = w.cards.filter(function (x) { return x.id === id; })[0]; if (e) e.feeDate = md; }, "Saved. Mahalo!"); return;
+    }
     if (act === "cnPick") {
       var pv = b.getAttribute("data-v"), ty = val("card"), cb = root.querySelector("[data-cn]");
+      if (pv === "skip") { S.cn = null; S.ui = page === "home" && S.ui.open ? { open: S.ui.open } : {}; S.msg = "Okay, we skipped that one. You can add it anytime."; paint(); return; }
       if (pv === "no") { S.cn = { typed: ty, id: "", done: 1 }; root.querySelector("[data-custom]").style.display = "grid"; cb.innerHTML = '<b style="font-size: 16px">Okay. Add any other words on the front of your card to the name above, or add the bank and annual fee. Then tap Save card.</b>'; return; }
-      S.cn = { typed: ty, id: pv === "unsure" ? "" : pv, done: 1 };
+      S.cn = { typed: ty, id: pv, done: 1 };
       act = S.ui.edit ? "editSave" : "addSave";
     } else if ((act === "addSave" || act === "editSave") && cnAsk()) return;
     if (act === "addSave") {
@@ -1690,7 +1704,7 @@
       var who = x.e.holder && first && x.e.holder !== first ? ' <span style="color: #8e8e93; font-weight: 400">(' + esc(x.e.holder) + ")</span>" : "";
       return '<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; ' + (i === rows.length - 1 ? "" : SEP) + '">' + pic +
         '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; color: #111111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + esc(shortName(c.name)) + who + "</span>" +
-        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "Date needed" : "No fee") + "</span>" +
+        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "" : "No fee") + "</span>" +
         '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span></div>';
     }).join("");
     paintHomeMore(t, SEP);
