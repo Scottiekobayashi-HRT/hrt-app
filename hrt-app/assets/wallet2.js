@@ -1957,15 +1957,14 @@
       body = late ? "Your date was about " + dl.txt + ". If you made it, your bonus is coming. If you&#39;re not sure, check your bank&#39;s app and tell Scottie." : (n.card ? "Use your " + card + " for everything you already buy" : "Use your new card for everything you already buy") + ". Your bank&#39;s app shows exactly how much you have left.";
       spendFacts(); if (dl && dl.n >= 0) facts.push(["Time left", dl.n <= 1 ? "Almost none" : dl.n < 21 ? "About " + dl.n + " days" : "About " + Math.round(dl.n / 7) + " weeks"]);
       if (!late) { link = "prepay"; } if (!late) list = ["Annual fees, cash advances, and balance transfers don&#39;t count.", "Refunds take away from your total, so go a little over."];
-      B("bonus", "I hit it!"); B("close", "I&#39;m close"); B("track", "I&#39;m on track"); B("help", "I need help getting there");
-      next = "After you hit it, your bonus points post. Then we line up your next card.";
+      B("bonus", "I hit my minimum spend"); B("close", "I&#39;m close"); B("track", "I&#39;m on track"); B("help", "I need help getting there");
+      next = "As soon as you hit it, tap “I hit my minimum spend.” That tells Scottie it&#39;s time to look at the next card, yours or your spouse&#39;s.";
     } else if (st === "bonus") {
-      tag = "Nice work!"; tone = "good"; title = "You hit your minimum spend. Your bonus is next.";
-      body = (pts === "your welcome bonus" ? "Your welcome bonus" : "Your " + pts) + " often post after your next statement closes. Some banks take longer.";
-      if (pts === "your welcome bonus") body = body.replace(" often post ", " often posts ");
-      list = ["Keep the card open, and keep paying the full balance.", "You can start using your other cards again. Build My Points shows the best one for each purchase."];
-      B("done", "My bonus points posted"); B("ready", "I&#39;m ready for my next card"); B("askpause", "I want to pause");
-      next = "Scottie checks your timing for the next card. You don&#39;t have to wait for the points to post to tell him you&#39;re ready.";
+      tag = "Nice work!"; tone = "good"; title = "You hit your minimum spend!";
+      body = "Scottie got the message. He&#39;s looking at the next card, yours or your spouse&#39;s, and he&#39;ll text you when it&#39;s time.";
+      list = [(pts === "your welcome bonus" ? "Your welcome bonus usually posts" : "Your " + pts + " usually post") + " after your next statement closes. Some banks take longer. You don&#39;t have to tell us when it does.", "Keep the card open, and keep paying the full balance.", "You can start using your other cards again. Build My Points shows the best one for each purchase."];
+      B("askpause", "I want to pause"); B("help", "I have a question");
+      next = "Scottie texts you when it&#39;s time for the next card. Every now and then, we&#39;ll remind you to update your points balances.";
     } else if (st === "done") {
       tag = "Bonus earned"; tone = "good"; title = "You earned your welcome bonus. What&#39;s next?";
       body = "First, update your points balance so you can see what you can book. Then tell Scottie how you want to go on.";
@@ -2228,7 +2227,7 @@
       return cbox(k, "good", "Your points went up", "Add your " + fmtNum(b.plus) + " new " + b.name + " points", "They came from your " + b.card + " bonus.", B('<button type="button" class="mc-b on" data-nx="bump">Add them for me</button>' + mbtn("bal", "I&#39;ll type it in")));
     }
     if (X.stage === "done" && !(X.mine && (X.mine.added || X.mine.base != null))) return cbox(k, "hot", "Action needed now", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with. Then he can help you redeem your points for your next trip, and recommend the next card that builds the points you still need. <b>Hint:</b> You recently got a welcome bonus, so your points and miles balances probably need to be updated.", B(mbtn("bal", "Update my points", 1)));
-    if (b) return cbox(k, "", "More points on the way", "About " + fmtNum(b.plus) + " " + b.name + " points are coming", (b.had != null ? "You have " + fmtNum(b.had) + " now, so you&#39;ll have about " + fmtNum(b.had + b.plus) + ". " : "") + "Tap “My bonus points posted” at the top when they show up.", B(mbtn("bal", "Update my points")));
+    if (b) return cbox(k, "", "More points on the way", "About " + fmtNum(b.plus) + " " + b.name + " points are coming", (b.had != null ? "You have " + fmtNum(b.had) + " now, so you&#39;ll have about " + fmtNum(b.had + b.plus) + ". " : "") + "When they show up, update your balance.", B(mbtn("bal", "Update my points")));
     if (old > 45) return cbox(k, "soon", "Time for an update", "Are your points balances still right?", old >= 999 ? "We don&#39;t know when these were last checked." : "You last updated them " + (old >= 60 ? "about " + Math.round(old / 30) + " months ago." : old + " days ago."), B(mbtn("bal", "Update my points", 1)));
     if (sp != null && sp > 180) return cbox(k, "soon", "Time for an update", "Is your spend rate still right?", lbl(SPEND, prof(w).spend) + " per month. You set this over 6 months ago.", B(mbtn("spend", "Update my spend rate", 1)));
     return cbox(k, "", "Up to date", "Have your points and miles changed?", "When your balances are up to date, Scottie knows what you have to work with. Then he can help you redeem your points for your next trip, and recommend the next card that builds the points you still need.", B(mbtn("bal", "Update my points and miles")));
@@ -2249,7 +2248,7 @@
   }
   /* Preview only: sample members, one for each place someone can be */
   var DEMO = [["", "Same as My Stuff"], ["new", "Brand new, nothing filled in"], ["pre", "Scottie filled in part of it"], ["apply", "Link sent, needs to apply"], ["steps", "Sent as steps, card name hidden"], ["review", "Under review"], ["approved", "Approved, card in the mail"], ["spend", "Working on minimum spend"],
-    ["bonus", "Hit it, waiting for the bonus"], ["done", "Bonus points posted"], ["denied", "Denied"], ["sched", "Next card has a date"], ["due", "Next card date is here"], ["pause", "On pause"]];
+    ["bonus", "Hit the minimum spend"], ["denied", "Denied"], ["sched", "Next card has a date"], ["due", "Next card date is here"], ["pause", "On pause"]];
   function demoWallet(k) {
     var t = today(), w = sampleWallet(), ago = function (n) { return iso(addDays(t, -n)); }, sent = { review: 5, approved: 9, spend: 45, bonus: 80, done: 100, denied: 6 }[k] || 1;
     w.v = 1; w.profile = { spend: "3-4", big: ["none"], where: "Tokyo with the kids, then Italy someday", when: "1y", people: 4, home: "Honolulu", spendAsOf: ago(40), goalsAsOf: ago(40), checked: ago(40) };
@@ -2301,7 +2300,7 @@
     NX.msg = "Saving..."; NX.tell = ""; paintNext(el);
     store().update(change).then(function (w) {
       if (S.sample) S.realW = w; else S.wallet = w; NX.msg = msg;
-      return tell ? post({ kind: "status", text: tell, push: /approved|denied|ready for my next|pause|wrong button/i.test(tell) || undefined }).then(told, function () { NX.tell = "Hi Scottie, " + tell; }) : null;
+      return tell ? post({ kind: "status", text: tell, push: /approved|denied|hit my minimum spend|ready for my next|pause|wrong button/i.test(tell) || undefined }).then(told, function () { NX.tell = "Hi Scottie, " + tell; }) : null;
     }, function () { NX.msg = "That didn&#39;t save. Check your connection and try again."; }).then(redo);
   }
   function nxClick(ev) {
