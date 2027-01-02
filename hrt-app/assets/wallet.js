@@ -824,7 +824,6 @@
     function catIndex() { return catalog().cards.reduce(function (m, k) { m[k.id] = k; return m; }, {}); }
   function pickItems(q) {
     var cur = $("wlCard") ? $("wlCard").value : "";
-    /* Scottie, Jan 1: never list card names. Show a name only when the member's own words point to it (card-name.js), 2 at most. */
     var g = window.HRT_CARD_NAME && String(q || "").trim() ? window.HRT_CARD_NAME.guess(q, catalog().cards) : { is: "", cards: [] }, list = g.cards;
     var item = function (id, art, name, sub) {
       return '<li><button type="button" class="wl-pick-i' + (cur === id ? " on" : "") + '" data-wl="pick" data-key="' + esc(id) + '">' + art +
