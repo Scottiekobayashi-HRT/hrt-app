@@ -10,6 +10,7 @@
    The email is only there so the Mac can look up the phone number on its own list. No phone number is ever kept here.
    Kept in the ASK_SCOTTIE store: "ib:<member>:<time>-<random>" for messages, "ibp:<member>:<random>" for photos.
    Photos delete themselves after 90 days, because a bank's letter has private details on it. NOTHING SECRET IS IN THIS FILE. */
+import { raise } from "../lib/queue.js";
 import { onRequestPost as askScottie } from "./ask-scottie.js";
 const MS_API = "https://admin.memberstack.com", PHOTO_DAYS = 90, MAX_TEXT = 1500, MAX_PHOTO = 1500000, PER_DAY = 40;
 const head = { "cache-control": "private, no-store", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" };
@@ -60,7 +61,8 @@ async function save(env, id, m, name) {
 }
 const rand = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function queue(env, m, msg) {
-  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, email: m.email, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 7 * 86400 });
+  await env.ASK_SCOTTIE.put("ibq:" + m.id + ":" + msg.at + "-" + rand(4), JSON.stringify({ name: m.name, email: m.email, at: msg.at, text: msg.text.slice(0, 700), about: msg.about || "", photo: !!msg.photo }), { expirationTtl: 30 * 86400 });
+  await raise(env, "ibq:");
 }
 /* Ask Scottie AI's answer, or "" when it hands off or can't be reached. */
 async function aiAnswer(request, env, m, now) {
