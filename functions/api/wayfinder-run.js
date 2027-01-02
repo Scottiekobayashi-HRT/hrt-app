@@ -2,6 +2,7 @@
    GET  the emails that are ready to go out, already written.   POST {ids: [...]}  takes the ones it sent off the list.
    It proves itself with the same private key as the Trip Watch job. NOTHING SECRET IS IN THIS FILE. */
 import { allowed } from "./trip-watch-run.js";
+import { waiting } from "../lib/queue.js";
 import { getReq, plansOf } from "./wayfinder.js";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 const KEY = /^wfm:[\w-]{3,60}:\d{13}$/, LINK = "https://tools.hawaiirewardtravel.com/#page=wayfinder";
@@ -56,8 +57,8 @@ const run = (fn) => async ({ request, env }) => {
   try { return json(await fn(request, env)); } catch (e) { return json({ error: "unavailable" }, 502); }
 };
 export const onRequestGet = run(async (q, env) => {
-  const page = await env.ASK_SCOTTIE.list({ prefix: "wfm:", limit: 20 }), mails = [], drop = [];
-  for (const k of page.keys) {
+  const keys = await waiting(env, "wfm:", 20), mails = [], drop = [];
+  for (const k of keys) {
     let d = null; try { d = JSON.parse(await env.ASK_SCOTTIE.get(k.name)); } catch (e) { d = null; }
     const req = d && (await getReq(env, d.id)), to = req && (req.mail || req.email), m = to && req.status !== "closed" && write(req, d.kind, d.pick);
     if (m) mails.push({ id: k.name, to, ...m }); else drop.push(k.name);

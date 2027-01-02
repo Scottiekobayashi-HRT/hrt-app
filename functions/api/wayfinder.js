@@ -24,6 +24,7 @@
      search, pastes search results, builds and sends shortlists and game plans.
 --------------------------------------------------------------------------- */
 
+import { raise } from "../lib/queue.js";
 const WF_PLANS = ["pln_find-your-exact-flights-8t10or0"];
 /* Launch (Dec 23): the $100 one-time Wayfinder. 2 routes in total (one way, up to 5 dates each), no monthly credits,
    no do-over. It does not include Pro or the calendar. */
@@ -521,7 +522,7 @@ async function buildPlan(env, req, raw) {
 /* Jan 1, 2027 (Scottie): every result is emailed when it's ready, never texted. This puts it on a short list that the small job on
    the Mac mini empties every couple of minutes (functions/api/wayfinder-run.js). If that fails, the result still shows on the page. */
 async function mailLater(env, req, kind, pick) {
-  try { await env.ASK_SCOTTIE.put("wfm:" + req.id + ":" + Date.now(), JSON.stringify({ id: req.id, kind, pick, at: Date.now() }), { expirationTtl: 30 * 86400 }); }
+  try { await env.ASK_SCOTTIE.put("wfm:" + req.id + ":" + Date.now(), JSON.stringify({ id: req.id, kind, pick, at: Date.now() }), { expirationTtl: 30 * 86400 }); await raise(env, "wfm:"); }
   catch (e) { console.log("wayfinder mail not queued", String(e).slice(0, 200)); }
 }
 
