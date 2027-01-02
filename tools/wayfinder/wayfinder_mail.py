@@ -93,4 +93,17 @@ def main():
                 s.quit()
 
 
+def still_here():
+    """Tells the watchdog service this Mac is up and could reach the website. If these stop, the service emails Scottie."""
+    try:
+        with open(os.path.join(HERE, "heartbeat_url.txt"), encoding="utf-8") as f:
+            url = f.read().strip()
+        if url.startswith("https://hc-ping.com/"):
+            urllib.request.urlopen(url, timeout=20).close()
+    except OSError:
+        pass
+
+
 main()
+if "--test" not in sys.argv and "--dry-run" not in sys.argv:
+    still_here()
