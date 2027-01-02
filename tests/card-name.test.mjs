@@ -1,0 +1,8 @@
+import test from "node:test"; import assert from "node:assert"; import fs from "node:fs";
+const m = { exports: {} }; new Function("module", fs.readFileSync(new URL("../hrt-app/assets/card-name.js", import.meta.url), "utf8"))(m);
+const src = fs.readFileSync(new URL("../hrt-app/data/wallet-catalog.js", import.meta.url), "utf8"), cards = JSON.parse(src.slice(src.indexOf("=") + 1).trim().replace(/;$/, "")).cards, G = m.exports, ids = (t) => { const g = G.guess(t, cards); return g.is + ":" + g.cards.map((c) => c.id).join(","); };
+test("a bank or a family alone never gets a name back", () => { for (const t of ["Chase", "amex", "Capital One", "bank of america", "credit card", "Visa"]) assert.equal(ids(t), "bank:"); for (const t of ["southwest", "united", "delta", "ink", "marriott", "bilt"]) assert.equal(ids(t), "more:"); });
+test("never more than 2 names", () => { const w = new Set(cards.flatMap((c) => (c.issuer + " " + c.name).split(/\s+/))); for (const t of w) assert.ok(G.guess(t, cards).cards.length <= 2, t); });
+test("own words, typos and nicknames", () => { assert.equal(ids("saphire prefered"), "one:chase-sapphire-preferred"); assert.equal(ids("sapphire"), "two:chase-sapphire-preferred,chase-sapphire-reserve"); assert.equal(ids("Amex plat biz"), "one:amex-business-platinum"); assert.equal(ids("Costco Citi"), "new:"); assert.equal(ids("Chase Amazon"), "new:"); });
+test("every full name finds itself", () => { for (const c of cards) assert.equal(G.guess(c.name.replace(/ Card$/, ""), cards).cards[0]?.id, c.id, c.name); });
+test("no page lists the card names", () => { for (const f of ["assets/wallet2.js", "welcome.html"]) assert.ok(!/w2cards|id="catalog"/.test(fs.readFileSync(new URL("../hrt-app/" + f, import.meta.url), "utf8")), f); });

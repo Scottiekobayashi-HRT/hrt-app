@@ -226,25 +226,25 @@
   function cardForm(kind, e) {
     var w = S.wallet, c = e ? cardFor(e) : null, hs = holders(w);
     var title = kind === "add" ? "Add a card" : "Edit " + esc(c.name);
-    var opts = (catalog().cards || []).map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("");
     var hopts = hs.map(function (h) { return '<option value="' + esc(h) + '">'; }).join("");
     var o = e ? parseOpened(e.opened) : null;
     var fd = e && /^(\d{2})-(\d{2})$/.exec(e.feeDate || "");
     var isCustom = !!(c && c.custom);
     return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" + '<span style="font-size: 14.5px; line-height: 1.45; color: #1f5130; background: #e9f5ee; border-radius: 10px; padding: 9px 12px">&#128274; Just need the card&#39;s name, no numbers.</span>' +
-      '<datalist id="w2cards">' + opts + '</datalist><datalist id="w2hold">' + hopts + "</datalist>" +
+      '<datalist id="w2hold">' + hopts + "</datalist>" +
       '<div class="hrt-g4" style="' + ST.grid2 + '">' +
-      '<label style="' + ST.lab + '">Card<input data-f="card" list="w2cards" value="' + esc(c ? c.name : "") + '" placeholder="Start typing a card name" maxlength="60" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Card<input data-f="card" autocomplete="off" value="' + esc(c ? c.name : "") + '" placeholder="Type the name on your card" maxlength="60" style="' + ST.inp + '"></label>' +
       '<label style="' + ST.lab + '">Owner<input data-f="holder" list="w2hold" value="' + esc(e ? (e.holder || first) : first) + '" placeholder="Whose card is it?" maxlength="30" style="' + ST.inp + '"></label>' +
-      '<label style="' + ST.lab + '">Date opened<input data-f="opened" type="month" value="' + esc(o ? o.y + "-" + (o.m < 10 ? "0" : "") + o.m : "") + '" style="' + ST.inp + '"></label>' +
+      '<label style="' + ST.lab + '">Date opened<input data-f="opened" type="month" value="' + esc(o ? o.y + "-" + (o.m < 10 ? "0" : "") + o.m : "") + '" style="' + ST.inp + '"><span style="display: flex; gap: 8px; align-items: center; font-weight: 400; color: #3a4452"><input data-f="over24" type="checkbox"' + (e && e.over24 && !o ? " checked" : "") + ' style="width: 20px; height: 20px; margin: 0; flex: none">24+ months ago</span></label>' +
       '<label style="' + ST.lab + '">Annual fee posts on <span style="font-weight: 400; color: #4a5563">(optional)</span><input data-f="feeDate" type="date" value="' + (fd ? "2027-" + fd[1] + "-" + fd[2] : "") + '" style="' + ST.inp + '"></label>' +
       "</div>" +
       '<div data-custom style="' + (isCustom ? "" : "display: none; ") + ST.grid2 + '">' +
       '<label style="' + ST.lab + '">Bank<input data-f="issuer" value="' + esc(isCustom ? c.issuer : "") + '" placeholder="Like Chase or Bank of Hawaii" maxlength="40" style="' + ST.inp + '"></label>' +
       '<label style="' + ST.lab + '">Annual fee<input data-f="fee" inputmode="decimal" value="' + (isCustom ? esc(c.fee || "") : "") + '" placeholder="0" style="' + ST.inp + '"></label>' +
-      '<span style="' + ST.note + '; grid-column: 1 / -1">We don&#39;t have this card on our list yet. Add its bank and fee, and Scottie will check it.</span></div>' +
-      (kind === "edit" ? '<label style="' + ST.lab + '">Downgraded or switched to<input data-f="switchTo" list="w2cards" placeholder="Only if this card changed, like the original Chase Freedom" maxlength="60" style="' + ST.inp + '"><span style="font-size: 13.5px; font-weight: 400; color: #4a5563">The new card moves to My Cards. The old one moves to Downgraded or switched, so Scottie can still count it for bank rules.</span></label>' : "") +
+      '<span style="' + ST.note + '; grid-column: 1 / -1">Scottie will check this card for you.</span></div>' +
+      (kind === "edit" ? '<label style="' + ST.lab + '">Downgraded or switched to<input data-f="switchTo" autocomplete="off" placeholder="Only if this card changed" maxlength="60" style="' + ST.inp + '"><span style="font-size: 13.5px; font-weight: 400; color: #4a5563">The new card moves to My Cards. The old one moves to Downgraded or switched, so Scottie can still count it for bank rules.</span></label>' : "") +
       '<label style="' + ST.lab + '">Notes<textarea data-f="note" rows="2" maxlength="500" style="' + ST.inp + '; resize: vertical">' + esc(e && e.note || "") + "</textarea></label>" +
+      '<div data-cn role="status" style="display: none"></div>' +
       '<div style="display: flex; gap: 14px; align-items: center"><button type="button" data-act="' + (kind === "add" ? "addSave" : "editSave") + '" style="' + ST.gold + '">' + (kind === "add" ? "Save card" : "Save changes") + '</button><button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div></div>';
   }
   function rmBox(e) {
@@ -253,9 +253,8 @@
       '<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #3a4452">' +
       '<span><button type="button" data-act="rmClosed" style="' + ST.pill + '">I closed it</button> It moves to Closed cards. Scottie still counts it for bank rules like Chase 5/24.</span>' +
       '<span><button type="button" data-act="rmSwOpen" style="' + ST.pill + '">I downgraded or switched it</button> Tell us the new card. The new card goes in My Cards; this one moves to Downgraded or switched.</span>' +
-      (S.ui.sw ? '<span style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><input data-f="swNew" list="w2cards" placeholder="Like the original Chase Freedom" maxlength="60" style="' + ST.inp + '; flex: 1; min-width: 220px"><button type="button" data-act="rmSwSave" style="' + ST.gold + '">Save</button></span>' : "") +
+      (S.ui.sw ? '<span style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><input data-f="swNew" autocomplete="off" placeholder="Type the new card&#39;s name" maxlength="60" style="' + ST.inp + '; flex: 1; min-width: 220px"><button type="button" data-act="rmSwSave" style="' + ST.gold + '">Save</button></span>' : "") +
       '<span><button type="button" data-act="rmDelete" style="' + ST.pill + '">It was never mine. Delete it.</button> For a card added by mistake. It&#39;s gone for good, with no history kept.</span></div>' +
-      '<datalist id="w2cards">' + (catalog().cards || []).map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join("") + "</datalist>" +
       '<button type="button" data-act="close" style="' + ST.link + '">Cancel</button></div>';
   }
 
@@ -298,7 +297,7 @@
         : '<div style="' + ST.row + '">No downgraded or switched cards yet.</div>') + "</section>";
     h += '<section style="' + ST.secW + '"><h2 style="' + ST.h2 + '">Closed cards</h2><p style="' + ST.p + '">Cards you closed. They show here so Scottie can count them for bank rules.</p>' +
       (cl.length ? '<div style="display: flex; flex-direction: column; gap: 8px">' + cl.map(function (e) {
-        return '<div style="' + ST.row + '"><span><b>' + esc(cardFor(e).name) + '</b> <span style="color: #4a5563">&middot; ' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : "") + (e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></span></div>";
+        return '<div style="' + ST.row + '"><span><b>' + esc(cardFor(e).name) + '</b> <span style="color: #4a5563">&middot; ' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : e.over24 ? " &middot; opened 24+ months ago" : "") + (e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></span></div>";
       }).join("") + "</div>" : '<div style="' + ST.row + '">No closed cards yet.</div>') + "</section>";
     return h;
   }
@@ -554,7 +553,7 @@
     var c = cardFor(e), f = feeOf(e, t), rec = REC[e.status], bank = c.issuer || "the bank", ph = bankPhone(c);
     var p = '<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 0 14px">';
     p += '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px; color: #1b2430; line-height: 1.25">' + esc(c.name) + "</b>";
-    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + (f.d ? "~" : "") + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
+    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + (f.d ? "~" : "") + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : e.over24 ? " &middot; opened 24+ months ago" : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
     if (hasFee(c) && f) {
       var soon = f.days <= 30;
       p += '<div style="background: ' + (soon ? "#fff4ec" : "#f6f8fb") + "; border: 1px solid " + (soon ? "#f2c3a3" : "#e3e9f0") + '; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">';
@@ -603,7 +602,7 @@
       var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
       return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
         '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere">' + nick(e) + "</span>" +
-        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" + H.chev(open) + "</button>" +
+        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "Date needed" : "No fee") + "</span>" + H.chev(open) + "</button>" +
         (open ? cardPanel(e, t) : "") + "</div>";
     }).join("");
     h += "</div>";
@@ -612,7 +611,7 @@
     if (closed.length) {
       h += '<button type="button" data-act="hClosed" aria-expanded="' + !!S.ui.closed + '" style="font: inherit; background: transparent; border: 0; color: #4a5563; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; align-self: center">' + (S.ui.closed ? "Hide" : "Show") + " closed and downgraded cards (" + closed.length + ")</button>";
       if (S.ui.closed) h += '<div style="' + H.grp + '">' + closed.map(function (e, i) {
-        return '<div style="padding: 10px 0; font-size: 14.5px; ' + (i === closed.length - 1 ? "" : H.sep) + '"><b style="font-weight: 600">' + esc(shortName(cardFor(e).name)) + '</b> <span style="color: #8e8e93">' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : "") + (e.switchedTo ? " &middot; changed to " + esc(e.switchedTo) : e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></div>";
+        return '<div style="padding: 10px 0; font-size: 14.5px; ' + (i === closed.length - 1 ? "" : H.sep) + '"><b style="font-weight: 600">' + esc(shortName(cardFor(e).name)) + '</b> <span style="color: #8e8e93">' + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : e.over24 ? " &middot; opened 24+ months ago" : "") + (e.switchedTo ? " &middot; changed to " + esc(e.switchedTo) : e.changedOn ? " &middot; closed " + esc(openedText(e.changedOn)) : "") + "</span></div>";
       }).join("") + '<div style="padding: 8px 0 10px; font-size: 13px; color: #8e8e93">Scottie still counts these for bank rules like Chase 5/24.</div></div>';
     }
     return h + "</section>";
@@ -1480,7 +1479,7 @@
   function val(f) { var el = root.querySelector('[data-f="' + f + '"]'); return el ? String(el.value || "").trim() : ""; }
   function monthOf(t) { return t.y + "-" + (t.m < 10 ? "0" : "") + t.m; }
   function readCard(existing) {
-    var name = val("card"), c = matchCard(name), out = {};
+    var name = val("card"), cn = S.cn && S.cn.typed === name ? S.cn : null, c = cn ? byId()[cn.id] || null : matchCard(name), out = {};
     if (!name) return { err: "Type the card's name." };
     if (c) { out.cardId = c.id; out.custom = undefined; }
     else {
@@ -1490,17 +1489,32 @@
     }
     var op = val("opened");
     out.opened = /^\d{4}-\d{2}$/.test(op) ? (existing && existing.opened && existing.opened.indexOf(op) === 0 ? existing.opened : op) : "";
+    var o24 = root.querySelector('[data-f="over24"]'); out.over24 = !out.opened && o24 && o24.checked ? true : undefined;
     var fd = /^\d{4}-(\d{2})-(\d{2})$/.exec(val("feeDate"));
     out.feeDate = fd ? fd[1] + "-" + fd[2] : undefined;
     out.holder = val("holder").slice(0, 30) || undefined;
     out.note = val("note").slice(0, 500) || undefined;
     return out;
   }
+  /* Scottie, Jan 1: never show a list of card names. They type it, tap Save, and only then do we say the real name back (assets/card-name.js). */
+  function cnAsk() {
+    var name = val("card"), box = root.querySelector("[data-cn]"), G = window.HRT_CARD_NAME; if (!name || !box || !G) return false;
+    if (S.cn && S.cn.typed === name && S.cn.done) return false;
+    var was = S.ui.edit && cardFor((S.wallet.cards || []).filter(function (x) { return x.id === S.ui.edit; })[0] || {}); if (was && was.name === name) return false;
+    var g = G.guess(name, catalog().cards || []); if (g.is === "exact") { S.cn = { typed: name, id: g.cards[0].id, done: 1 }; return false; }
+    var btn = function (id, t) { return '<button type="button" data-act="cnPick" data-v="' + esc(id) + '" style="' + ST.pill + '; text-align: left">' + t + "</button>"; }, no = g.is === "one" ? "No, it&#39;s a different card" : g.is === "two" ? "Neither one" : "";
+    S.cn = { typed: name, id: "", done: g.is === "new" ? 1 : 0 };
+    var cu = root.querySelector("[data-custom]"); if (cu) cu.style.display = g.is === "new" ? "grid" : "none";
+    box.innerHTML = '<b style="font-size: 16px">' + esc(G.ask(g, name)) + '</b><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">' +
+      g.cards.map(function (c) { return btn(c.id, (g.is === "one" ? "Yes, " : "") + esc(c.name)); }).join("") + (no ? btn("no", no) : g.is === "new" ? "" : btn("unsure", "I don&#39;t know. Let Scottie figure it out.")) + "</span>";
+    box.style.cssText = "display: flex; flex-direction: column; gap: 10px; background: #fff7ef; border: 1px solid #efb898; border-radius: 12px; padding: 12px 14px";
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" }); return true;
+  }
   function apply(e, f) {
     Object.keys(f).forEach(function (k) { if (k === "err") return; if (f[k] === undefined) delete e[k]; else e[k] = f[k]; });
   }
   function newCardFrom(name, from) {
-    var c = matchCard(name), e = { id: store().newId(), opened: from.opened || "" };
+    var g = window.HRT_CARD_NAME && window.HRT_CARD_NAME.guess(name, catalog().cards || []), c = g && (g.is === "one" || g.is === "exact") ? g.cards[0] : matchCard(name), e = { id: store().newId(), opened: from.opened || "" };
     if (from.holder) e.holder = from.holder;
     if (c) e.cardId = c.id; else { e.cardId = "custom"; e.custom = { name: name.slice(0, 60), fee: 0 }; }
     return e;
@@ -1530,10 +1544,10 @@
     }
     if (profClick(act, b, t)) return;
     if (act === "coach") { if (window.HRT_MYNEXT_GO) window.HRT_MYNEXT_GO.coach(); return; }
-    if (act === "add") { S.ui = { add: true }; S.msgAt = "cards"; paint(); return; }
+    if (act === "add") { S.cn = null; S.ui = { add: true }; S.msgAt = "cards"; paint(); return; }
     if (act === "close") { S.ui = page === "home" && S.ui.open && (S.ui.edit || S.ui.rm) ? { open: S.ui.open } : {}; paint(); return; }
     if (act === "view") { S.view = b.getAttribute("data-v"); try { localStorage.setItem("hrtW2view", S.view); } catch (e) {} paint(); return; }
-    if (act === "edit") { S.ui = { edit: id, open: page === "home" ? id : undefined }; paint(); return; }
+    if (act === "edit") { S.cn = null; S.ui = { edit: id, open: page === "home" ? id : undefined }; paint(); return; }
     if (act === "rm") { S.ui = { rm: id, open: page === "home" ? id : undefined }; paint(); return; }
     if (act === "rmSwOpen") { S.ui.sw = true; paint(); return; }
     if (act === "goCards") { location.hash = "page=wallet"; return; }
@@ -1560,6 +1574,12 @@
       location.hash = "page=wayfinder"; return; }
     if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
     if (act === "addSave" || act === "editSave" || act === "rmSwSave") { if ([val("card"), val("note"), val("issuer"), val("swNew"), val("switchTo")].some(function (x) { return /\d[\d \-]{11,}\d/.test(x || ""); })) { S.msg = "That looks like a card number. Please take it out and type only the card's name."; paint(); return; } }
+    if (act === "cnPick") {
+      var pv = b.getAttribute("data-v"), ty = val("card"), cb = root.querySelector("[data-cn]");
+      if (pv === "no") { S.cn = { typed: ty, id: "", done: 1 }; root.querySelector("[data-custom]").style.display = "grid"; cb.innerHTML = '<b style="font-size: 16px">Okay. Add any other words on the front of your card to the name above, or add the bank and annual fee. Then tap Save card.</b>'; return; }
+      S.cn = { typed: ty, id: pv === "unsure" ? "" : pv, done: 1 };
+      act = S.ui.edit ? "editSave" : "addSave";
+    } else if ((act === "addSave" || act === "editSave") && cnAsk()) return;
     if (act === "addSave") {
       var f = readCard(null);
       if (f.err) { S.msg = f.err; paint(); return; }
@@ -1635,10 +1655,10 @@
     if (pq) { S.pf = S.pf || {}; S.pf[pq] = ev.target.value; return; }
     var wq = ev.target.getAttribute && ev.target.getAttribute("data-wfq");
     if (wq) { S.wfq = S.wfq || {}; S.wfq[wq] = ev.target.value; return; }
-    if (ev.target.getAttribute && ev.target.getAttribute("data-f") === "card") {
-      var box = root.querySelector("[data-custom]");
-      if (box) box.style.display = !ev.target.value.trim() || matchCard(ev.target.value) ? "none" : "grid";
-    }
+    var ff = ev.target.getAttribute && ev.target.getAttribute("data-f");
+    if (ff === "card") { S.cn = null; var bx = root.querySelector("[data-cn]"); if (bx) { bx.style.display = "none"; bx.innerHTML = ""; } }
+    if (ff === "opened" && ev.target.value) { var ov = root.querySelector('[data-f="over24"]'); if (ov) ov.checked = false; }
+    if (ff === "over24" && ev.target.checked) { var om = root.querySelector('[data-f="opened"]'); if (om) om.value = ""; }
   }
 
 
@@ -1670,7 +1690,7 @@
       var who = x.e.holder && first && x.e.holder !== first ? ' <span style="color: #8e8e93; font-weight: 400">(' + esc(x.e.holder) + ")</span>" : "";
       return '<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; ' + (i === rows.length - 1 ? "" : SEP) + '">' + pic +
         '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; color: #111111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + esc(shortName(c.name)) + who + "</span>" +
-        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : "No fee") + "</span>" +
+        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "Date needed" : "No fee") + "</span>" +
         '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span></div>';
     }).join("");
     paintHomeMore(t, SEP);
