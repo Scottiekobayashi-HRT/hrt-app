@@ -198,7 +198,7 @@
     var st = store();
     if (!st || !window.$memberstackDom) { setTimeout(load, 300); return; }
     S.loading = true; S.err = ""; paint();
-    st.load().then(function (w) { S.loading = false; if (S.sample) S.realW = w; else S.wallet = w; paint(); }, function (e) {
+    st.load().then(function (w) { S.loading = false; if (S.sample) S.realW = w; else S.wallet = w; paint(); redo(); }, function (e) {
       S.loading = false;
       S.err = e && e.code === "NEWER_VERSION" ? "Your wallet was saved by a newer version of the dashboard. Refresh the page." : "We couldn't load your wallet right now. Refresh the page, or message Scottie at 808-354-5216.";
       paint();
@@ -229,7 +229,6 @@
     var hopts = hs.map(function (h) { return '<option value="' + esc(h) + '">'; }).join("");
     var o = e ? parseOpened(e.opened) : null;
     var fd = e && /^(\d{2})-(\d{2})$/.exec(e.feeDate || "");
-    var isCustom = !!(c && c.custom);
     return '<div style="' + ST.box + '"><b style="font-family: Montserrat, sans-serif; font-size: 18px">' + title + "</b>" + '<span style="font-size: 14.5px; line-height: 1.45; color: #1f5130; background: #e9f5ee; border-radius: 10px; padding: 9px 12px">&#128274; Just need the card&#39;s name, no numbers.</span>' +
       '<datalist id="w2hold">' + hopts + "</datalist>" +
       '<div class="hrt-g4" style="' + ST.grid2 + '">' +
@@ -238,10 +237,6 @@
       '<label style="' + ST.lab + '">Date opened<input data-f="opened" type="month" value="' + esc(o ? o.y + "-" + (o.m < 10 ? "0" : "") + o.m : "") + '" style="' + ST.inp + '"><span style="display: flex; gap: 8px; align-items: center; font-weight: 400; color: #3a4452"><input data-f="over24" type="checkbox"' + (e && e.over24 && !o ? " checked" : "") + ' style="width: 20px; height: 20px; margin: 0; flex: none">24+ months ago</span></label>' +
       '<label style="' + ST.lab + '">On what date does your annual fee usually post? <span style="font-weight: 400; color: #4a5563">(optional)</span><input data-f="feeDate" type="date" value="' + (fd ? "2027-" + fd[1] + "-" + fd[2] : "") + '" style="' + ST.inp + '"></label>' +
       "</div>" +
-      '<div data-custom style="' + ST.grid2 + (isCustom ? "" : "; display: none") + '">' +
-      '<label style="' + ST.lab + '">Bank<input data-f="issuer" value="' + esc(isCustom ? c.issuer : "") + '" placeholder="Like Chase or Bank of Hawaii" maxlength="40" style="' + ST.inp + '"></label>' +
-      '<label style="' + ST.lab + '">Annual fee<input data-f="fee" inputmode="decimal" value="' + (isCustom ? esc(c.fee || "") : "") + '" placeholder="0" style="' + ST.inp + '"></label>' +
-      '<span style="' + ST.note + '; grid-column: 1 / -1">Scottie will check this card for you.</span></div>' +
       (kind === "edit" ? '<label style="' + ST.lab + '">Downgraded or switched to<input data-f="switchTo" autocomplete="off" placeholder="Only if this card changed" maxlength="60" style="' + ST.inp + '"><span style="font-size: 13.5px; font-weight: 400; color: #4a5563">The new card moves to My Cards. The old one moves to Downgraded or switched, so Scottie can still count it for bank rules.</span></label>' : "") +
       '<label style="' + ST.lab + '">Notes<textarea data-f="note" rows="2" maxlength="500" style="' + ST.inp + '; resize: vertical">' + esc(e && e.note || "") + "</textarea></label>" +
       '<div data-cn role="status" style="display: none"></div>' +
@@ -553,7 +548,7 @@
     var c = cardFor(e), f = feeOf(e, t), rec = REC[e.status], bank = c.issuer || "the bank", ph = bankPhone(c);
     var p = '<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 0 14px">';
     p += '<b style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 17px; color: #1b2430; line-height: 1.25">' + esc(c.name) + "</b>";
-    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : "No annual fee") + (f ? " &middot; posts " + (f.d ? "~" : "") + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : e.over24 ? " &middot; opened 24+ months ago" : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
+    p += '<span style="font-size: 14px; color: #4a5563">' + (hasFee(c) ? money(c.fee) + " annual fee" : c.custom ? "Saved the way you typed it. Scottie will take a look" : "No annual fee") + (f ? " &middot; posts " + (f.d ? "~" : "") + fullDate(f) : "") + " &middot; " + esc(owner(e)) + (e.opened ? " &middot; opened " + esc(openedText(e.opened)) : e.over24 ? " &middot; opened 24+ months ago" : ' &middot; <span style="color: #b4501f; font-weight: 600">add the date opened</span>') + "</span>";
     if (hasFee(c) && f) {
       var soon = f.days <= 30;
       p += '<div style="background: ' + (soon ? "#fff4ec" : "#f6f8fb") + "; border: 1px solid " + (soon ? "#f2c3a3" : "#e3e9f0") + '; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">';
@@ -610,7 +605,7 @@
       var e = x.e, c = cardFor(e), open = S.ui.open === e.id, hot = x.f && x.f.days <= 60, last = i === list.length - 1;
       return '<div style="' + (last ? "" : H.sep) + '"><button type="button" data-act="hOpen" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" style="' + H.row + '">' + chip(c) +
         '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere">' + nick(e) + (hasFee(c) && !x.f ? '<span style="display: block; font-size: 13.5px; font-weight: 600; color: #c2410c; margin-top: 2px">' + FEEQ + "</span>" : "") + "</span>" +
-        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "" : "No fee") + "</span>" + H.chev(open) + "</button>" +
+        '<span style="flex: none; font-size: 13.5px; ' + (hot ? "color: #c2410c; font-weight: 700" : "color: #8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) || c.custom ? "" : "No fee") + "</span>" + H.chev(open) + "</button>" +
         (open ? cardPanel(e, t) : "") + "</div>";
     }).join("");
     h += "</div>";
@@ -1491,9 +1486,8 @@
     if (!name) return { err: "Type the card's name." };
     if (c) { out.cardId = c.id; out.custom = undefined; }
     else {
-      var fee = parseFloat(val("fee").replace(/[^0-9.]/g, ""));
-      out.cardId = "custom"; out.custom = { name: name.slice(0, 60), issuer: val("issuer").slice(0, 40) || undefined, fee: isFinite(fee) ? Math.min(fee, 10000) : 0 };
-      if (!out.custom.issuer) delete out.custom.issuer;
+      var oc = existing && existing.cardId === "custom" && existing.custom || {};
+      out.cardId = "custom"; out.custom = { name: name.slice(0, 60), fee: +oc.fee || 0 }; if (oc.issuer) out.custom.issuer = oc.issuer;
     }
     var op = val("opened");
     out.opened = /^\d{4}-\d{2}$/.test(op) ? (existing && existing.opened && existing.opened.indexOf(op) === 0 ? existing.opened : op) : "";
@@ -1511,10 +1505,10 @@
     var was = S.ui.edit && cardFor((S.wallet.cards || []).filter(function (x) { return x.id === S.ui.edit; })[0] || {}); if (was && was.name === name) return false;
     var g = G.guess(name, catalog().cards || []); if (g.is === "exact") { S.cn = { typed: name, id: g.cards[0].id, done: 1 }; return false; }
     var btn = function (id, t) { return '<button type="button" data-act="cnPick" data-v="' + esc(id) + '" style="' + ST.pill + '; text-align: left">' + t + "</button>"; }, no = g.is === "one" ? "No, it&#39;s a different card" : g.is === "two" ? "Neither one" : "";
-    S.cn = { typed: name, id: "", done: g.is === "new" ? 1 : 0 };
-    var cu = root.querySelector("[data-custom]"); if (cu) cu.style.display = g.is === "new" ? "grid" : "none";
+    if (g.is === "new") return false; /* not on our list: save it just the way they typed it, and Scottie reads it (Jan 1) */
+    S.cn = { typed: name, id: "", done: 0 };
     box.innerHTML = '<b style="font-size: 16px">' + esc(G.ask(g, name)) + '</b><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">' +
-      g.cards.map(function (c) { return btn(c.id, (g.is === "one" ? "Yes, " : "") + esc(c.name)); }).join("") + (no ? btn("no", no) : g.is === "new" ? "" : btn("skip", "I don&#39;t know. Let&#39;s just skip this one.")) + "</span>";
+      g.cards.map(function (c) { return btn(c.id, (g.is === "one" ? "Yes, " : "") + esc(c.name)); }).join("") + (no ? btn("no", no) : btn("skip", "I don&#39;t know. Let&#39;s just skip this one.")) + "</span>";
     box.style.cssText = "display: flex; flex-direction: column; gap: 10px; background: #fff7ef; border: 1px solid #efb898; border-radius: 12px; padding: 12px 14px";
     box.scrollIntoView({ behavior: "smooth", block: "nearest" }); return true;
   }
@@ -1581,7 +1575,7 @@
       try { sessionStorage.setItem("hrtWfPrefill", JSON.stringify({ from: q.from || "", to: q.to || "", date: q.date || "", cabin: q.cabin || "economy" })); } catch (e2) {}
       location.hash = "page=wayfinder"; return; }
     if (act === "dd") { var dk = b.getAttribute("data-k"); S.dd = S.dd || {}; S.dd[dk] = !S.dd[dk]; paint(); return; }
-    if (act === "addSave" || act === "editSave" || act === "rmSwSave") { if ([val("card"), val("note"), val("issuer"), val("swNew"), val("switchTo")].some(function (x) { return /\d[\d \-]{11,}\d/.test(x || ""); })) { S.msg = "That looks like a card number. Please take it out and type only the card's name."; paint(); return; } }
+    if (act === "addSave" || act === "editSave" || act === "rmSwSave") { if ([val("card"), val("note"), val("swNew"), val("switchTo")].some(function (x) { return /\d[\d \-]{11,}\d/.test(x || ""); })) { S.msg = "That looks like a card number. Please take it out and type only the card's name."; paint(); return; } }
     if (act === "feeSave") {
       var fs = b.closest("[data-feeq]").querySelectorAll("select"), md = fs[0].value + "-" + fs[1].value;
       if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(md)) { S.msg = "Pick a month and a day first."; paint(); return; }
@@ -1590,8 +1584,7 @@
     if (act === "cnPick") {
       var pv = b.getAttribute("data-v"), ty = val("card"), cb = root.querySelector("[data-cn]");
       if (pv === "skip") { S.cn = null; S.ui = page === "home" && S.ui.open ? { open: S.ui.open } : {}; S.msg = "Okay, we skipped that one. You can add it anytime."; paint(); return; }
-      if (pv === "no") { S.cn = { typed: ty, id: "", done: 1 }; root.querySelector("[data-custom]").style.display = "grid"; cb.innerHTML = '<b style="font-size: 16px">Okay. Add any other words on the front of your card to the name above, or add the bank and annual fee. Then tap Save card.</b>'; return; }
-      S.cn = { typed: ty, id: pv, done: 1 };
+      S.cn = { typed: ty, id: pv === "no" ? "" : pv, done: 1 };
       act = S.ui.edit ? "editSave" : "addSave";
     } else if ((act === "addSave" || act === "editSave") && cnAsk()) return;
     if (act === "addSave") {
@@ -1704,7 +1697,7 @@
       var who = x.e.holder && first && x.e.holder !== first ? ' <span style="color: #8e8e93; font-weight: 400">(' + esc(x.e.holder) + ")</span>" : "";
       return '<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; ' + (i === rows.length - 1 ? "" : SEP) + '">' + pic +
         '<span style="flex: 1; min-width: 0; font-size: 15.5px; font-weight: 500; color: #111111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">' + esc(shortName(c.name)) + who + "</span>" +
-        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) ? "" : "No fee") + "</span>" +
+        '<span style="flex: none; font-size: 13px; color: ' + (hot ? "#c2410c; font-weight: 700" : "#8e8e93") + '">' + (x.f ? monDay(x.f) : hasFee(c) || c.custom ? "" : "No fee") + "</span>" +
         '<span style="color: #c4c4c7; font-size: 22px; font-weight: 600; line-height: 1">&rsaquo;</span></div>';
     }).join("");
     paintHomeMore(t, SEP);
@@ -1961,7 +1954,7 @@
       next = "As soon as you hit it, tap “I hit my minimum spend.” That tells Scottie it&#39;s time to look at the next card, yours or your spouse&#39;s.";
     } else if (st === "bonus") {
       tag = "Nice work!"; tone = "good"; title = "You hit your minimum spend!";
-      body = "Scottie got the message. He&#39;s looking at the next card, yours or your spouse&#39;s, and he&#39;ll text you when it&#39;s time.";
+      body = "Scottie: &ldquo;I got your message, and I&#39;m looking at " + nextWho(w) + ". I&#39;ll text you when it&#39;s time.&rdquo;";
       list = [(pts === "your welcome bonus" ? "Your welcome bonus usually posts" : "Your " + pts + " usually post") + " after your next statement closes. Some banks take longer. You don&#39;t have to tell us when it does.", "Keep the card open, and keep paying the full balance.", "You can start using your other cards again. Build My Points shows the best one for each purchase."];
       B("askpause", "I want to pause"); B("help", "I have a question");
       next = "Scottie texts you when it&#39;s time for the next card. Every now and then, we&#39;ll remind you to update your points balances.";
@@ -2113,7 +2106,7 @@
     return fetch("/api/inbox" + (q || ""), { method: body ? "POST" : "GET", headers: { "content-type": "application/json", authorization: "Bearer " + tk }, body: body ? JSON.stringify(body) : undefined }).then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return q && q.indexOf("?photo=") === 0 ? r.blob() : r.json(); });
   }
   function isSmp() { var el = document.getElementById("hrtMyNext"); return !el || el.getAttribute("data-sample") === "1"; }
-  function redo() { var el = document.getElementById("hrtMyNext"); if (el) paintNext(el); }
+  function redo() { ["hrtMyNext", "hrtNow"].forEach(function (i) { var el = document.getElementById(i); if (el) paintNext(el); }); }
   function post(m) { /* the preview has no login, so there it only looks sent */
     var show = function (d) { (NX.th = NX.th || []).push({ at: d && d.at || new Date().getTime(), from: "m", kind: m.kind, text: m.text, about: m.about, photo: d && d.photo, pic: d && d.photo ? "" : m.photo }); };
     return isSmp() ? Promise.resolve().then(function () { show(); return {}; }) : api("", m).then(function (d) { show(d); if (d.answer) NX.th.push({ at: d.at + 1, from: "a", kind: "message", text: d.answer }); return d; });
@@ -2263,7 +2256,75 @@
     if (k !== "apply" && k !== "review" && k !== "denied") w.ops.now.deadline = iso(addMonths(ap, 3));
     return w;
   }
+  /* ---------- The bar above the 8 tiles (Scottie, Jan 1, 9:25 PM): meet them where they are ----------
+     One question from Scottie about the step they're on, answered with one tap. Same data and same taps as My Coaching.
+     An annual fee that needs a decision shows too. Two looks on the draft: a = question and buttons, b = the path with a check on each step. */
+  function nextWho(w) { var hs = {}; active(w).forEach(function (e) { hs[owner(e)] = 1; }); return Object.keys(hs).length > 1 ? "the next card for your household" : "your next card"; }
+  function feeDue(w, t) { return active(w).map(function (e) { return { e: e, f: feeOf(e, t) }; }).filter(function (x) { return x.f && x.f.days <= 60 && !x.e.decision && !/^keep/.test(x.e.status || ""); }).sort(function (a, b) { return a.f.days - b.f.days; })[0] || null; }
+  function paintNow(el) {
+    var smp = el.getAttribute("data-sample") === "1", prev = el.getAttribute("data-prev") === "1", keep = S.wallet, t = today(), done = '<i data-ok="1" hidden></i>';
+    if (smp && !prev) { el.innerHTML = done; return; }
+    if (smp && !NX.w) { var hs = /[#&]stage=([a-z]+)/.exec(location.hash); if (hs && DEMO.some(function (x) { return x[0] === hs[1]; })) NX.stage = hs[1]; NX.w = NX.stage ? demoWallet(NX.stage) : sharedW(); }
+    var w = smp ? NX.w : S.sample ? S.realW : S.wallet; if (!w) { if (!S.loading && !S.err) load(); el.innerHTML = S.err ? done : ""; return; }
+    S.wallet = w;
+    var X = nowOf(w, t), n = X.n || {}, st = X.stage, I = infoOf(w, t), fee = feeDue(w, t), age = balAge(w, t), p = prof(w), q = "", sub = "", B = [], hot = 0, step = -1;
+    var nx = function (k, l, on, v) { B.push('<button type="button" class="nb-b' + (on ? " on" : "") + '" data-nx="' + k + '"' + (v ? ' data-v="' + v + '"' : "") + ">" + l + "</button>"); }, mn = function (k, l, on) { B.push('<button type="button" class="nb-b' + (on ? " on" : "") + '" data-mn="' + k + '">' + l + "</button>"); };
+    var dl = n.deadline ? until(n.deadline, t) : null, named = n.card && (n.named || !/^(apply|review|denied)$/.test(st)) ? "the " + esc(n.card) : "", loan = (p.big || []).indexOf && bigOf(p).indexOf("loan") > -1;
+    var feeQ = function () { var c = cardFor(fee.e), rec = REC[fee.e.status]; return { q: "Your " + nick(fee.e) + " fee (" + money(c.fee) + ") posts " + monDay(fee.f) + ". " + (rec ? "I recommend: " + esc(rec.toLowerCase()) + "." : "What would you like to do?"), b: PICKS.map(function (k) { return '<button type="button" class="nb-b' + (fee.e.status === k ? " on" : "") + '" data-nowfee="' + k + '" data-id="' + esc(fee.e.id) + '">' + pickName(k) + "</button>"; }).join("") + '<button type="button" class="nb-b" data-mn="fee">Ask first</button>' }; };
+    if (st === "apply") { hot = 1; step = 0; q = "Did you apply for the card I sent you?"; sub = "Use my link first. Then tap what the bank said."; if (n.applyUrl) B.push('<a class="nb-b on" href="' + esc(n.applyUrl) + '" target="_blank" rel="noopener sponsored">Open my link &rsaquo;</a>'); nx("approved", "Approved"); nx("review", "Under review"); nx("denied", "Denied"); mn("coach", "Not yet"); }
+    else if (st === "review") { step = 0; q = "Did you hear back from the bank?"; sub = "Most answers come in 7 to 10 days."; nx("approved", "Approved", 1); nx("denied", "Denied"); mn("coach", "Still waiting. What now?"); }
+    else if (st === "denied") { hot = 1; step = 0; q = "Denied isn&#39;t always the final answer."; sub = "Let&#39;s see if we can turn it around."; mn("coach", "Show me what to do", 1); nx("approved", "I got approved after all"); }
+    else if (st === "approved") { step = 2; q = "You&#39;re approved! Did your new card come in the mail yet?"; sub = "Your time to earn the welcome bonus has already started."; nx("spend", "My card has arrived", 1); mn("coach", "Not yet"); nx("bonus", "I hit my minimum spend"); }
+    else if (st === "spend" || st === "close") { step = 2; hot = dl && dl.n <= 14 ? 1 : 0; q = dl && dl.n < 0 ? "Did you reach your minimum spend?" : "How&#39;s your minimum spend going?"; sub = (n.spend ? money(n.spend) + (dl ? " by about " + dl.txt : "") + (named ? " on " + named : "") + "." : "Keep using " + (named || "your new card") + " for everything you already buy."); nx("bonus", "I hit my minimum spend", 1); nx("track", "I&#39;m on pace"); mn("coach", "I need help"); }
+    else if (st === "bonus" || st === "done") { step = 3; q = "Nice work! I got your message, and I&#39;m looking at " + nextWho(w) + "."; sub = "I&#39;ll text you when it&#39;s time. Nothing to do right now."; nx("askpause", "I need to pause"); }
+    else if (st === "ready") { step = 3; q = "Got it. I&#39;m checking the timing for " + nextWho(w) + "."; sub = "I&#39;ll text you when it&#39;s time."; nx("askpause", "I need to pause instead"); }
+    else if (st === "pause") { q = X.pu ? "You&#39;re on pause until " + X.pu.txt + ". Still good?" : "You&#39;re on pause. Still good?"; sub = loan ? "Please don&#39;t apply for any cards until your loan closes." : "Take the time you need."; nx("ready", loan ? "My loan closed. I&#39;m ready" : "I&#39;m ready now"); nx("askpause", "I need more time"); }
+    else if (I.done < I.all && (I.done < 3 || st === "none")) { var m = I.list.filter(function (x) { return !x.ok; })[0]; hot = I.done === 0 ? 1 : 0; q = I.done === 0 ? "Aloha! Let&#39;s start with your cards." : "You&#39;re almost set up. " + I.done + " of " + I.all + " done."; sub = I.done === 0 ? "Just the names, not the numbers. It takes about 2 minutes." : "Next: " + m.a.charAt(0).toLowerCase() + m.a.slice(1) + "."; mn(m.go, m.a + " &rsaquo;", 1); }
+    else if (fee && st !== "due" && st !== "back") { var F = feeQ(); q = F.q; hot = fee.f.days <= 30 ? 1 : 0; B.push(F.b); fee = null; }
+    else if (age != null && age > 45) { var soon = p.when === "6m"; hot = soon ? 1 : 0; q = soon ? "You&#39;re getting close to booking. Are your points balances right?" : "Are your points balances still right?"; sub = soon ? "I need the real numbers to help you redeem them." : age >= 999 ? "I don&#39;t know when these were last checked." : "You last updated them about " + Math.round(age / 30) + (Math.round(age / 30) === 1 ? " month" : " months") + " ago."; mn("bal", "Update my balances", 1); B.push('<button type="button" class="nb-b" data-nowbal="1">They&#39;re still right</button>'); }
+    else if (st === "sched") { q = "Nothing to do right now. Your next card is around " + MONTHS[X.u.d.m - 1] + "."; sub = "I&#39;ll text you when it&#39;s time. Please don&#39;t apply for anything else before then."; nx("askpause", "I need to pause"); mn("coach", "Something changed"); }
+    else { q = st === "back" ? "Welcome back! Ready for your next card?" : "Ready for your next card?"; sub = "Tap it, and I&#39;ll look at your timing."; nx("ready", "I&#39;m ready for my next card", 1); nx("askpause", "I need to pause"); }
+    if (NX.sure) { q = NX.sure.q; sub = "I want to make sure I have this right."; B = ['<button type="button" class="nb-b on" data-nx="' + NX.sure.k + '">Yes, that&#39;s right</button><button type="button" class="nb-b" data-nowno="1">No, I have a question</button>']; }
+    else B.push('<button type="button" class="nb-b nb-q" data-nowask="1">I have a question</button>');
+    var look = smp ? NX.look || "a" : "a", path = "";
+    if (look === "b" && step > -1) { var L = ["Apply", "Approved", "Minimum spend", "Next card"], at = st === "apply" || st === "review" || st === "denied" ? (st === "apply" ? 0 : 1) : step; path = '<ol class="nb-path">' + L.map(function (x, i) { return '<li class="' + (i < at ? "ok" : i === at ? "on" : "") + '"' + (i === at ? ' aria-current="step"' : "") + "><i>" + (i < at ? "&#10003;" : i + 1) + "</i><span>" + x + (i === 1 && st === "review" ? " (waiting)" : i === 1 && st === "denied" ? " (denied)" : "") + "</span></li>"; }).join("") + "</ol>"; }
+    var msg = NX.tell ? 'That saved, but it didn&#39;t reach me. <a href="' + sms(NX.tell) + '">Text me instead</a>' : NX.msg && NX.msg !== "Nice work!" ? NX.msg : "";
+    var h = '<section class="nb' + (hot ? " hot" : "") + '" aria-label="My next step"><img class="nb-me" src="/v2/img/scottie-cutout.png?v=c2" alt="Scottie"><div class="nb-c">' + path + '<b class="nb-t">' + q + "</b>" + (sub ? '<span class="nb-s">' + sub + "</span>" : "") +
+      (NX.ask ? '<div class="nb-w"><b>No problem. When should I check back?</b>' + howLong() + "</div>" : '<div class="nb-r">' + B.join("") + "</div>") + (msg ? '<span class="nb-m" role="status">' + msg + "</span>" : "") + "</div>";
+    if (fee) { var F2 = feeQ(); h += '<div class="nb-also"><b>' + F2.q + '</b><div class="nb-r">' + F2.b + "</div></div>"; }
+    h += "</section>";
+    if (smp) h = '<div class="nb-demo">Preview only. Look: <button type="button" data-look="a" aria-pressed="' + (look === "a") + '">A</button><button type="button" data-look="b" aria-pressed="' + (look === "b") + '">B</button> Show me: <select data-nowdemo>' + DEMO.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === NX.stage ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></div>" + h;
+    S.wallet = keep; el.innerHTML = '<div data-ok="1">' + h + "</div>";
+    el.onclick = nowClick;
+    el.onchange = function (ev) { if (!ev.target.hasAttribute("data-nowdemo")) return; NX.stage = ev.target.value; NX.w = NX.stage ? demoWallet(NX.stage) : sharedW(); NX.ask = false; NX.sure = null; NX.msg = NX.tell = NX.tree = ""; redo(); };
+    el.oninput = function (ev) { var k = ev.target.getAttribute("data-nt"); if (k && k.indexOf("note:") === 0) (NX.n = NX.n || {})[k.slice(5)] = ev.target.value; };
+  }
+  function nowClick(ev) {
+    var b = ev.target.closest("button"), el = ev.currentTarget, t = today(); if (!b) return;
+    var A = function (k) { return b.getAttribute(k); }, askBox = function () { var a = document.getElementById("askBox"); if (a) { a.focus(); a.scrollIntoView({ block: "center", behavior: "smooth" }); } };
+    if (A("data-look")) { NX.look = A("data-look"); paintNow(el); return; }
+    if (A("data-nowask")) { askBox(); return; }
+    if (A("data-nowno")) { var f = NX.sure && NX.sure.ask; NX.sure = null; paintNow(el); if (f) f(); return; }
+    if (A("data-nowbal")) { nxSave(el, function (x) { (x.points || []).forEach(function (q) { if (q.balance != null) q.asOf = iso(t); }); }, "Mahalo! That helps me."); return; }
+    if (A("data-nowfee")) { var v = A("data-nowfee"), id = A("data-id"), fw = el.getAttribute("data-sample") === "1" ? NX.w : S.sample ? S.realW : S.wallet, fc = fw.cards.filter(function (c) { return c.id === id; })[0], nm = fc ? shortName(cardFor(fc).name) : "card"; nxSave(el, function (x) { var e = x.cards.filter(function (c) { return c.id === id; })[0]; if (e) e.decision = v; }, "Got it. You picked " + v + ". The steps are in My Renewal Fees.", "I plan to " + v + " my " + nm + " before its annual fee posts."); return; }
+    NX.sure = null; nxClick(ev);
+  }
+  /* They can type it in the Ask Scottie bar too: "I hit my minimum spend." Check first, then save it the same way as a tap. Questions go to the AI. */
+  function nowTyped(q, ask) {
+    var el = document.getElementById("hrtNow"), x = String(q || "").toLowerCase(), t = today(); if (!el || !el.querySelector(".nb")) return false;
+    if (/\?|^(how|what|when|where|why|who|which|if|can|could|should|do|does|did|is|are|will|would)\b/.test(x)) return false;
+    var w = el.getAttribute("data-sample") === "1" ? NX.w : S.sample ? S.realW : S.wallet; if (!w) return false; var st = nowOf(w, t).stage, k = "", s1 = "";
+    if (/\b(hit|met|reached|finished|completed|made|done)\b.*\b(min|minimum|mrs|msr)\b/.test(x) && !/\b(not|haven'?t|didn'?t|almost|close)\b/.test(x) && /^(approved|spend|close)$/.test(st)) { k = "bonus"; s1 = "It sounds like you hit your minimum spend. Is that right?"; }
+    else if (/\b(denied|declined|rejected)\b/.test(x) && /^(apply|review)$/.test(st)) { k = "denied"; s1 = "It sounds like the bank said no. Is that right?"; }
+    else if (/\bunder review\b|\bpending\b/.test(x) && st === "apply") { k = "review"; s1 = "It sounds like your application is under review. Is that right?"; }
+    else if (/\bapproved\b/.test(x) && !/\b(not|wasn'?t|haven'?t)\b/.test(x) && /^(apply|review|denied)$/.test(st)) { k = "approved"; s1 = "It sounds like you were approved! Is that right?"; }
+    else if (/\bready\b.*\bcard\b/.test(x) && !/\bnot\b/.test(x) && /^(none|due|back|sched|pause)$/.test(st)) { k = "ready"; s1 = "You&#39;re ready for your next card. Is that right?"; }
+    if (!k) return false;
+    NX.sure = { k: k, q: s1, ask: ask }; NX.msg = NX.tell = ""; NX.ask = false; paintNow(el); el.scrollIntoView({ block: "center", behavior: "smooth" }); return true;
+  }
+  window.HRT_NOW = { typed: nowTyped };
   function paintNext(el) {
+    if (el.id === "hrtNow") { paintNow(el); return; }
     var smp = el.getAttribute("data-sample") === "1", prev = el.getAttribute("data-prev") === "1", keep = S.wallet, t = today();
     NX.tier = el.getAttribute("data-tier") || ""; NX.wf = el.getAttribute("data-wf") || "";
     if (smp && !prev) { el.innerHTML = '<span class="h2-wait" data-ok="1">Loading...</span>'; el.setAttribute("data-was", "1"); return; } /* a real member whose wallet isn't in yet: never show sample cards */
@@ -2296,16 +2357,16 @@
   function nxSave(el, change, msg, tell) {
     NX.ask = false; NX.tree = "";
     var told = function () { NX.msg = msg; NX.tell = ""; };
-    if (el.getAttribute("data-sample") === "1") { change(NX.w); if (NX.w === SW) keepSW(); NX.msg = msg; if (tell) { post({ kind: "status", text: tell }); told(); } paintNext(el); return; }
-    NX.msg = "Saving..."; NX.tell = ""; paintNext(el);
+    if (el.getAttribute("data-sample") === "1") { change(NX.w); if (NX.w === SW) keepSW(); NX.msg = msg; if (tell) { post({ kind: "status", text: tell }); told(); } redo(); return; }
+    NX.msg = "Saving..."; NX.tell = ""; redo();
     store().update(change).then(function (w) {
       if (S.sample) S.realW = w; else S.wallet = w; NX.msg = msg;
       return tell ? post({ kind: "status", text: tell, push: /approved|denied|hit my minimum spend|ready for my next|pause|wrong button/i.test(tell) || undefined }).then(told, function () { NX.tell = "Hi Scottie, " + tell; }) : null;
     }, function () { NX.msg = "That didn&#39;t save. Check your connection and try again."; }).then(redo);
   }
   function nxClick(ev) {
-    var el = document.getElementById("hrtMyNext"), b = ev.target.closest("[data-mn]"), g = window.HRT_MYNEXT_GO, t = today();
-    if (b) { if (b.getAttribute("data-mn") === "top") { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; } if (g && g[b.getAttribute("data-mn")]) { g[b.getAttribute("data-mn")](); wayBack(); } return; }
+    var el = ev.currentTarget && ev.currentTarget.id === "hrtNow" ? ev.currentTarget : document.getElementById("hrtMyNext"), b = ev.target.closest("[data-mn]"), g = window.HRT_MYNEXT_GO, t = today();
+    if (b) { if (b.getAttribute("data-mn") === "top") { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; } if (g && g[b.getAttribute("data-mn")]) { g[b.getAttribute("data-mn")](); if (el.id !== "hrtNow") wayBack(); } return; }
     b = ev.target.closest("[data-nx]"); if (!b) return;
     var k = b.getAttribute("data-nx"), w = el.getAttribute("data-sample") === "1" ? NX.w : S.sample ? S.realW : S.wallet, X = nowOf(w, t), cd = X.n && X.n.card && (X.n.named || !/^(apply|review|denied)$/.test(X.stage)) ? "my " + X.n.card : "the card you sent me", hi = "Hi Scottie, ";
     var text = function (m) { location.href = sms(m); };
@@ -2381,6 +2442,7 @@
     var why = k === "pause" && NX.tree ? NX.tree : "";
     nxSave(el, function (x) { var y = nowOf(x, t); setStep(x, { key: y.key, stage: SAY[0], on: iso(t), say: (SAY[1]).slice(0, 200) }); if (ut) x.step.until = iso(ut); if (k === "plan") x.step.plan = "t" + v; if (k === "done" && y.n.program) { var bq = (x.points || []).filter(function (z) { return z.program === y.n.program; })[0]; x.step.base = bq && bq.balance != null ? bq.balance : 0; } if (why) x.step.why = why; }, SAY[2], cap(SAY[1]));
   }
+  function checkNow() { var el = document.getElementById("hrtNow"); if (!el) return; var fl = el.getAttribute("data-sample") + "|" + el.getAttribute("data-prev"); if (el.querySelector("[data-ok]") && el.__fl === fl) return; el.__fl = fl; paintNow(el); }
   function checkNext() { var el = document.getElementById("hrtMyNext"); if (!el) return; var wb = document.getElementById("hrtWayBack"); if (wb && el.offsetParent) wb.remove(); var fl = el.getAttribute("data-sample") + "|" + el.getAttribute("data-tier") + "|" + el.getAttribute("data-wf"); if (el.querySelector("[data-ok]") && el.__fl === fl) return; el.__fl = fl; if (!first && el.getAttribute("data-first")) first = el.getAttribute("data-first"); paintNext(el); }
 
   /* ---------- mount ---------- */
@@ -2409,8 +2471,8 @@
     if (pg !== page || fn !== first || tr !== S.tier) { page = pg; first = fn; S.tier = tr; S.ui = {}; S.msg = ""; paint(); }
   }
   function start() {
-    new MutationObserver(function () { check(); checkHome(); checkNext(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample", "data-tier", "data-wf", "data-prev"] });
-    check(); checkHome(); checkNext();
+    new MutationObserver(function () { check(); checkHome(); checkNext(); checkNow(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-page", "data-first", "data-sample", "data-tier", "data-wf", "data-prev"] });
+    check(); checkHome(); checkNext(); checkNow();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.HRT_WALLET2 = { _test: { nextRenewal: nextRenewal, nextFeeDate: nextFeeDate, periodEnd: periodEnd, matchCard: matchCard, shortName: shortName } };
