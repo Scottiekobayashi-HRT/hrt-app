@@ -794,7 +794,7 @@
       '<h3 class="wl-h3">' + (entry ? "Edit card" : "Add a card") + "</h3>" +
       (entry ? '<div class="wl-pick-cur">' + (ec ? artHtml(ec, "sm") : "") + "<b>" + esc(ec ? ec.name : "Card") + "</b></div>" +
         '<input type="hidden" id="wlCard" value="' + esc(entry.cardId) + '">'
-      : '<div class="wl-pick"><label class="wl-lab">Which card?<input type="search" id="wlPickQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Type a card, like Sapphire or Venture"></label>' +
+      : '<div class="wl-pick"><label class="wl-lab">Which card?<input type="search" id="wlPickQ" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Type the name on your card"></label>' +
         '<input type="hidden" id="wlCard" value=""><ul class="wl-pick-list" id="wlPickList">' + pickItems("") + "</ul></div>") +
       '<div class="wl-custom" id="wlCustom"' + (entry && entry.cardId === "custom" ? "" : " hidden") + ">" +
       '<label class="wl-lab">Card name<input id="wlCName" maxlength="60" placeholder="e.g. Chase Ink Business Preferred" value="' + esc(cu.name || "") + '"></label>' +
@@ -821,19 +821,17 @@
       '<button class="wl-btn" type="button" data-wl="cancel">Cancel</button></div></form>';
   }
 
-  /* Card search for Add a card: type "sapphire", "plat" or "venture x". Every word must match. */
-  function catIndex() { return catalog().cards.reduce(function (m, k) { m[k.id] = k; return m; }, {}); }
+    function catIndex() { return catalog().cards.reduce(function (m, k) { m[k.id] = k; return m; }, {}); }
   function pickItems(q) {
-    var words = String(q || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
     var cur = $("wlCard") ? $("wlCard").value : "";
-    var list = catalog().cards.slice().sort(function (a, b) { return a.issuer.localeCompare(b.issuer) || a.name.localeCompare(b.name); })
-      .filter(function (c) { var h = (c.issuer + " " + c.name).toLowerCase(); return words.every(function (w) { return h.indexOf(w) > -1; }); });
+    /* Scottie, Jan 1: never list card names. Show a name only when the member's own words point to it (card-name.js), 2 at most. */
+    var g = window.HRT_CARD_NAME && String(q || "").trim() ? window.HRT_CARD_NAME.guess(q, catalog().cards) : { is: "", cards: [] }, list = g.cards;
     var item = function (id, art, name, sub) {
       return '<li><button type="button" class="wl-pick-i' + (cur === id ? " on" : "") + '" data-wl="pick" data-key="' + esc(id) + '">' + art +
         '<span class="wl-pick-t"><b>' + esc(name) + "</b><span>" + esc(sub) + '</span></span><span class="wl-pick-ok" aria-hidden="true">&#10003;</span></button></li>';
     };
     return list.map(function (c) { return item(c.id, artHtml(c, "sm"), c.name, c.issuer + " \u00b7 " + (c.fee ? money(c.fee) + " a year" : "No annual fee")); }).join("") +
-      (list.length ? "" : '<li class="wl-pick-none">No match in our card list.</li>') +
+      (list.length ? "" : '<li class="wl-pick-none">' + (!g.is ? "Type the name on your card." : g.is === "new" ? "We don't know that card yet. Add it below." : "Type a few more of the words on the front of your card.") + "</li>") +
       item("custom", '<span class="wl-pick-plus" aria-hidden="true">+</span>', "Other card", "Not on our list? Add it by name");
   }
 
