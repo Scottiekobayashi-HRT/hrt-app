@@ -140,8 +140,8 @@
     if (v.sdSample) coach.push({ cls: "sw-umber sw-face", go: "nextcard", k: "Your next card", art: face, t: "Scottie's pick for you is ready.", c: "See my next card" });
     coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Applying at the wrong time can cost you a welcome bonus.", c: "See why" });
     if (free) coach.push({ cls: "sw-umber sw-face", go: "coach", k: "Free coaching", art: face, t: "Let Scottie be your coach.", s: "It's free for Ohana Members.", c: "Is it right for you?" });
-    if (v.sdSample) coach.push({ cls: "sw-wine", go: "fee", k: "Your renewal fee, due Feb 10", t: "Keep, downgrade, or cancel?", s: "See what your card is still worth to you.", c: "Help me decide" });
-    coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Is your card still worth its annual fee?", s: "You can keep it, downgrade it, or cancel it.", c: "Help me decide" });
+    if (v.sdSample) coach.push({ cls: "sw-wine", go: "fee", k: "Your renewal fee, due Feb 10", t: "Scottie has a recommendation for you.", c: "Show me the steps" });
+    coach.push({ cls: "sw-wine", go: "coach", k: "Good to know", t: "Is your card still worth its annual fee?", s: "Scottie tells you whether to keep it, downgrade it, or cancel it.", c: "See how" });
     var tools = [
       { cls: "sw-plum", go: "calendar", k: "Scottie's Atmos Points Calendar", art: calArt(), t: "See which days cost the fewest points.", s: "Open Atmos seats from Honolulu, updated every morning.", c: hasCal ? "Open my calendar" : "Open the calendar" },
       { cls: "sw-plum", go: "wayfinder", k: "Scottie's Wayfinder", art: bubble("wf"), t: hasWf ? "Where to next?" : "With Wayfinder, Scottie will find your flights and show you how to book them.", c: hasWf ? "Search a route" : "See how it works" },
