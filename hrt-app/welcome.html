@@ -83,7 +83,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var fresh = function () { return { step: 1, first: '', last: '', kind: '', other: '', who: '', cell: '', email: '', ok: false, cards: [], none: false, spend: '', big: [], where: '', when: '', people: 2, watched: false, q: '', how: 'Phone', slot: '', talk: false, done: false }; };
+  var fresh = function () { return { step: 1, first: '', last: '', kind: '', other: '', cell2: '', who: '', cell: '', email: '', ok: false, cards: [], none: false, spend: '', big: [], where: '', when: '', people: 2, watched: false, q: '', how: 'Phone', slot: '', talk: false, done: false }; };
   var D = fresh(), back = false;
   try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.step) { D = Object.assign(fresh(), o); back = D.step > 1 && !D.done; } } catch (e) {}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
@@ -110,9 +110,9 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
       return head((back ? 'Welcome back! ' : 'Aloha! ') + 'Let\u2019s get you set up.', 'Five short steps, about 15 minutes with the video. You can stop and come back anytime.') +
         '<div class="f"><label for="first">First name</label><input id="first" type="text" autocomplete="given-name" data-mic="off" value="' + esc(D.first) + '"></div>' +
         '<div class="f"><label for="last">Last name</label><input id="last" type="text" autocomplete="family-name" data-mic="off" value="' + esc(D.last) + '"></div>' +
-        '<div class="f"><label for="cell">Mobile number</label><input id="cell" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(D.cell) + '"><p class="hint">Don\u2019t worry, we won\u2019t be calling you out of the blue. I mostly communicate by text. No spam, and you can opt out anytime.</p></div>' +
+        '<div class="f"><label for="cell">Mobile number</label><input id="cell" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(D.cell) + '"><p class="hint">Don\u2019t worry, we won\u2019t be calling you out of the blue. I mostly communicate by text. No spam, and you can opt out anytime.</p><p class="hint">This is also how you\u2019ll log in. We\u2019ll text you a code. There\u2019s no password to remember.</p></div>' +
         '<fieldset class="f"><legend>Is that an iPhone or an Android?</legend>' + chips('kind', ['iPhone', 'Android'], D.kind) + '</fieldset>' +
-        '<div class="f"><label for="email">Email</label><input id="email" type="email" inputmode="email" autocomplete="email" value="' + esc(D.email) + '"><p class="hint">This will be your login.</p></div>' +
+        '<div class="f"><label for="email">Email</label><input id="email" type="email" inputmode="email" autocomplete="email" value="' + esc(D.email) + '"><p class="hint">For your Wayfinder results, Trip Watch alerts, and a backup way to log in.</p></div>' +
         '<label class="check"><input type="checkbox" id="ok"' + (D.ok ? ' checked' : '') + '><span>Yes, you can text me about my cards and trips. Many of the texts are automated, and I can tell you to stop anytime.</span></label>' + nav('Next: my cards');
     },
     2: function () {
@@ -128,7 +128,8 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
     3: function () {
       return head('What do you spend, and where do you want to go?', 'This helps me match a card to what you already spend, so you never have to stretch for a bonus.') +
         '<fieldset class="f"><legend>How much do you normally charge on credit cards each month?</legend><p class="hint">Groceries, gas, insurance, bills, eating out, etc. If you share finances, include your whole household.</p>' + chips('spend', ['Under $1,000', '$1,000 to $1,500', '$1,500 to $1,750', '$1,750 to $2,000', '$2,000 to $3,000', '$3,000 to $4,000', '$4,000 to $6,000', '$6,000 to $10,000', 'More than $10,000'], D.spend) + '</fieldset>' +
-        '<div class="f"><label for="other">Is there another adult at home who might want cards too?</label><input id="other" type="text" autocomplete="off" data-mic="off" placeholder="Their first name" value="' + esc(D.other) + '"><p class="hint">Couples can take turns and earn points faster. You can leave this blank.</p></div>' +
+        '<div class="box"><div class="f"><label for="other">Does anyone else in your household want to play?</label><p class="hint">Two people can each earn their own welcome bonuses, so the points can add up about twice as fast. One login keeps everyone\u2019s cards together in one place.</p><input id="other" type="text" autocomplete="off" data-mic="off" placeholder="Their first name" value="' + esc(D.other) + '"></div>' +
+        '<div class="f"><label for="cell2">Their cell number</label><input id="cell2" type="tel" inputmode="tel" autocomplete="off" value="' + esc(D.cell2) + '"><p class="hint">So they can log in to the same dashboard from their own phone. You can leave both of these blank.</p></div></div>' +
         '<fieldset class="f"><legend>Any big one-off expenses coming up?</legend><p class="hint">If you\u2019re getting a loan, we may wait before you apply for anything.</p>' + chips('big', ['Applying for a loan (home, refi, auto, etc.)', 'Big one-off purchase', 'Nothing I can see'], D.big, true) + '</fieldset>' +
         '<div class="f"><label for="where2">Where would you love to go?</label><input id="where2" type="text" placeholder="Example: Tokyo to see family" value="' + esc(D.where) + '"></div>' +
         '<fieldset class="f"><legend>When?</legend>' + chips('when', ['Within 6 months', 'Within a year', '1 to 2 years', 'Just dreaming'], D.when) + '</fieldset>' +
@@ -154,13 +155,14 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
     var booked = D.slot && (call() || D.talk), next = 'If it\u2019s time for a card, you\u2019ll get the link. If it\u2019s better to wait, I\u2019ll tell you why, and you\u2019re in the Ohana either way.';
     return head('Mahalo, ' + esc(D.first) + '! You\u2019re almost Ohana.', booked ? 'I\u2019ll talk to you ' + esc(D.slot) + ', by ' + D.how.toLowerCase() + '. We\u2019ll go over your first step then. ' + next : 'I\u2019ll go over what you sent, then text you your first step. ' + next) +
       '<div class="box"><h2>What you told me</h2><dl><dt>Mobile</dt><dd>' + esc(D.cell) + '</dd><dt>Cards</dt><dd>' + (D.cards.length || 'None yet') + '</dd><dt>Spending</dt><dd>' + esc(D.spend) + ' per month</dd><dt>Trip</dt><dd>' + esc(D.where || 'Not sure yet') + ', ' + D.people + (D.people === 1 ? ' person' : ' people') + '</dd>' + (D.q ? '<dt>Question</dt><dd>' + esc(D.q) + '</dd>' : '') + '</dl></div>' +
+      '<div class="box"><h2>Check your email</h2><p>I just sent a hello to <b>' + esc(D.email) + '</b>. You don\u2019t have to do anything with it.</p>' + (D.fixed ? '<p class="hint" role="status">Got it. I sent another one.</p>' : '') + '<div class="f"><label for="email2">Don\u2019t see it? Check your spam folder, or fix your email here.</label><input id="email2" type="email" inputmode="email" autocomplete="email" value="' + esc(D.email) + '"></div><p class="err" id="err" role="alert" hidden></p><div><button class="btn" type="button" data-a="resend">Send it again</button></div></div>' +
       '<div class="nav"><a class="btn" style="text-decoration:none" href="/#as=free&go=home">Open my dashboard</a><button class="link" type="button" data-a="again">Start over (test)</button></div>';
   }
 
   function read() { /* what's on screen goes into D */
     var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : null; }, c = function (id) { var e = document.getElementById(id); return e ? e.checked : null; };
     var set = function (k, v) { if (v !== null) D[k] = v; }, r = function (n) { var e = $('input[name=' + n + ']:checked'); return e ? e.value : ($('input[name=' + n + ']') ? '' : null); };
-    set('first', g('first')); set('last', g('last')); set('other', g('other')); set('kind', r('kind')); set('who', r('who')); set('cell', g('cell')); set('email', g('email')); set('ok', c('ok')); set('none', c('none')); set('where', g('where2')); set('watched', c('watched')); set('q', g('q'));
+    set('first', g('first')); set('last', g('last')); set('other', g('other')); set('cell2', g('cell2')); set('email', g('email2')); set('kind', r('kind')); set('who', r('who')); set('cell', g('cell')); set('email', g('email')); set('ok', c('ok')); set('none', c('none')); set('where', g('where2')); set('watched', c('watched')); set('q', g('q'));
     set('spend', r('spend')); set('when', r('when')); set('how', r('how')); set('slot', r('slot'));
     if ($('input[name=big]')) D.big = [].map.call(document.querySelectorAll('input[name=big]:checked'), function (e) { return e.value; });
     keep();
@@ -175,6 +177,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
     var s = D.step;
     if (s === 1) { if (!D.first) return err('What should I call you?', 'first'); if (!D.last) return err('Please add your last name.', 'last'); if (D.cell.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) return err('Please check your number. It should have 10 digits.', 'cell'); if (!D.kind) return err('Pick iPhone or Android.'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email)) return err('Please check your email address.', 'email'); if (!D.ok) return err('Check the box so I can text you.', 'ok'); }
     if (s === 2) { if ($('#cname').value.trim() && !addCard()) return false; if (!D.cards.length && !D.none) return err('Add a card, or check the box if you don\u2019t have any.', 'cname'); }
+    if (s === 3 && D.cell2 && D.cell2.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length !== 10) return err('Please check their number. It should have 10 digits.', 'cell2');
     if (s === 3 && !D.spend) return err('Pick about how much you spend each month.');
     if (s === 4 && !D.watched) return err('Watch the video, then check the box.', 'watched');
     if (s === 5 && (call() || D.talk) && !D.slot) return err('Pick a time for our call.');
@@ -196,6 +199,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
     if (a === 'add' && addCard()) { draw(); $('#cname').focus(); }
     if (a === 'del') { D.cards.splice(+b.getAttribute('data-i'), 1); draw(); $('#cname').focus(); }
     if (a === 'less' || a === 'more') { D.people = Math.max(1, Math.min(12, D.people + (a === 'more' ? 1 : -1))); $('#ppl').textContent = D.people; keep(); }
+    if (a === 'resend') { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(D.email)) return err('Please check your email address.', 'email2'); D.fixed = true; draw(); }
     if (a === 'talk') { D.talk = true; draw(); }
     if (a === 'again') { D = fresh(); draw(true); }
   });

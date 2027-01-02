@@ -1,0 +1,16 @@
+import test from "node:test"; import assert from "node:assert";
+import { judge, digits, newCode, onRequestPost } from "../functions/api/login.js";
+test("guess rules", () => { const r = { hash: "a", tries: 0, exp: 100 }; assert.equal(judge(r, "a", 50), "ok"); assert.equal(judge(r, "b", 50), "wrong"); assert.equal(judge(r, "a", 101), "expired"); assert.equal(judge({ ...r, tries: 5 }, "a", 50), "locked"); assert.equal(judge(null, "a", 1), "expired"); });
+test("numbers and codes", () => { assert.equal(digits("+1 (808) 555-0100"), "8085550100"); for (let i = 0; i < 200; i++) assert.match(newCode(), /^\d{6}$/); });
+const H = "https://v2-test.hrt-app.pages.dev"; const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } }; };
+const call = (env, body, host = H, origin = host) => onRequestPost({ env, request: new Request(host + "/api/login", { method: "POST", headers: { origin }, body: JSON.stringify(body) }) });
+test("never runs on the live site, from another site, or with a live key", async () => { const env = { ASK_SCOTTIE: kv(), MEMBERSTACK_SECRET_KEY: "sk_sb_x" };
+  assert.equal((await call(env, { step: "send", phone: "8085550100" }, "https://tools.hawaiirewardtravel.com")).status, 404); assert.equal((await call(env, { step: "send" }, H, "https://x.com")).status, 403);
+  assert.equal((await call({ ...env, MEMBERSTACK_SECRET_KEY: "sk_live" }, { step: "send", phone: "8085550100" })).status, 503); });
+test("full run, code works once, password never leaves", async () => { const env = { ASK_SCOTTIE: kv(), MEMBERSTACK_SECRET_KEY: "sk_sb_x" }, real = globalThis.fetch; let pw;
+  globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); pw = b.password; return new Response(JSON.stringify(/admin/.test(u) ? { data: { id: "mem_1" } } : { data: { tokens: { accessToken: "T" }, member: { id: "mem_1" } } })); };
+  try { const s = await (await call(env, { step: "send", phone: "(808) 555-0100" })).json(), code = s.text.slice(0, 6), bad = code === "000000" ? "111111" : "000000";
+    assert.equal((await (await call(env, { step: "check", id: s.id, code: bad })).json()).error, "wrong"); const t = await (await call(env, { step: "check", id: s.id, code })).text(); assert.match(t, /"token":"T"/); assert.ok(!t.includes(pw));
+    assert.equal((await (await call(env, { step: "check", id: s.id, code })).json()).error, "wrong"); assert.equal((await (await call(env, { step: "send", phone: "8085551234" })).json()).text, undefined);
+    const z = await (await call(env, { step: "send", phone: "8085550100" })).json(), c2 = z.text.slice(0, 6), b2 = c2 === "000000" ? "111111" : "000000"; let last; for (let i = 0; i < 5; i++) last = (await (await call(env, { step: "check", id: z.id, code: b2 })).json()).error; assert.equal(last, "locked"); assert.equal((await (await call(env, { step: "check", id: z.id, code: c2 })).json()).error, "locked");
+  } finally { globalThis.fetch = real; } });
