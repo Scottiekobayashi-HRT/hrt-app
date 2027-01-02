@@ -61,7 +61,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
 </style>
 </head>
 <body>
-<div class="test"><span>Test page. One made-up member. No text is really sent.</span></div>
+<div class="test"><span>Private test page. Only a few people can log in here.</span></div>
 <div class="wrap">
   <div class="brand"><img src="/assets/scottie.jpg" alt=""><b>Hawaii Reward Travel</b></div>
   <form class="sheet" id="sheet" novalidate></form>
@@ -71,20 +71,21 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:va
   'use strict';
   var F = document.getElementById('sheet'), S = { step: 'phone', id: '', text: '', phone: '', busy: false };
   var $ = function (s) { return F.querySelector(s); }, esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var MSG = { phone: 'Please check your number. It should have 10 digits.', wrong: 'That code didn\u2019t work. Check it and try again, or get a new one.', locked: 'Too many tries. Please get a new code.', slow_down: 'Too many codes today. Please try again tomorrow.' };
+  var MSG = { phone: 'Please check your number. It should have 10 digits.', wrong: 'That code didn\u2019t work. Check it and try again, or get a new one.', locked: 'Too many tries. Please get a new code.', slow_down: 'That\u2019s a lot of codes. Please wait an hour and try again.', minute: 'We just sent one. Please wait a minute before you ask for another.', not_ready: 'Real numbers aren\u2019t connected yet. For now, use (808) 555-0100.' };
   function draw(err) {
     var e = '<p class="err" id="err" role="alert"' + (err ? '' : ' hidden') + '>' + esc(err) + '</p>';
     F.innerHTML = S.step === 'phone' ?
-      '<div><h1 tabindex="-1">Aloha! Let\u2019s log you in.</h1><p class="lead">Type your cell number, and we\u2019ll text you a code. There\u2019s no password to remember.</p></div><div class="f"><label for="cell">Cell number</label><input id="cell" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(S.phone) + '"></div>' + e + '<div class="nav"><button class="btn" type="submit">Text me a code</button><span></span></div><p class="hint">For this test, use (808) 555-0100.</p>' :
-      '<div><h1 tabindex="-1">Check your texts.</h1><p class="lead">If ' + esc(S.phone) + ' is on our list, a 6-digit code is on its way. It works for 10 minutes.</p></div>' + (S.text ? '<div><p class="hint">Pretend text message:</p><div class="sms">' + esc(S.text) + '</div></div>' : '') +
+      '<div><h1 tabindex="-1">Aloha! Let\u2019s log you in.</h1><p class="lead">Type your cell number, and we\u2019ll text you a code. There\u2019s no password to remember.</p></div><div class="f"><label for="cell">Cell number</label><input id="cell" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(S.phone) + '"></div>' + e + '<div class="nav"><button class="btn" type="submit">Text me a code</button><span></span></div><p class="hint">Want a pretend member? Use (808) 555-0100.</p>' :
+      '<div><h1 tabindex="-1">Check your texts.</h1><p class="lead">If ' + esc(S.phone) + ' is on our list, a 6-digit code is on its way. It works for 10 minutes.</p><p class="hint" id="late" role="status" style="margin-top:8px"></p></div>' + (S.text ? '<div><p class="hint">Pretend text message:</p><div class="sms">' + esc(S.text) + '</div></div>' : '') +
       '<div class="f"><label for="code">6-digit code</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>' + e + '<div class="nav"><button class="btn" type="submit">Log in</button><button class="link" type="button" id="again">Get a new code</button></div>';
-    var f = $('input'); if (f) f.focus();
+    note(); var f = $('input'); if (f) f.focus();
   }
+  function note() { var l = document.getElementById('late'); if (l && S.late) l.textContent = 'No text yet? If we have your email, we may have sent a code there instead. Check your spam folder too.'; }
   function post(b) { return fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); }
   function go(p, ok) { if (S.busy) return; S.busy = true; var b = $('.btn'); b.disabled = true; b.textContent = 'One moment...'; p().then(function (j) { S.busy = false; if (j.ok) ok(j); else draw(MSG[j.error] || 'Something went wrong. Please try again.' + (j.why ? ' (' + j.why + ')' : '')); }).catch(function () { S.busy = false; draw('We couldn\u2019t connect. Please try again.'); }); }
   F.addEventListener('submit', function (ev) {
     ev.preventDefault();
-    if (S.step === 'phone') { S.phone = $('#cell').value.trim(); go(function () { return post({ step: 'send', phone: S.phone }); }, function (j) { S.id = j.id; S.text = j.text || ''; S.step = 'code'; draw(); }); return; }
+    if (S.step === 'phone') { S.phone = $('#cell').value.trim(); go(function () { return post({ step: 'send', phone: S.phone }); }, function (j) { S.id = j.id; S.text = j.text || ''; S.step = 'code'; S.late = false; draw(); if (!S.text) { var id = j.id; setTimeout(function () { if (S.id !== id || S.step !== 'code') return; post({ step: 'late', id: id }).catch(function () {}); S.late = true; note(); }, 21000); } }); return; }
     var c = $('#code').value.replace(/\D/g, ''); if (c.length !== 6) { draw('The code has 6 digits.'); return; }
     go(function () { return post({ step: 'check', id: S.id, code: c }); }, function (j) {
       try { localStorage.setItem('_ms-mid', j.token); localStorage.setItem('_ms-mem', JSON.stringify(j.member)); localStorage.removeItem('hrtWho'); localStorage.removeItem('hrtStaffView'); } catch (x) {}
